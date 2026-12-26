@@ -1,33 +1,26 @@
 // =====================================================================
-// pagamento — cobra um pedido do site pelo Mercado Pago.
+// pagamento — cobra um pedido do site pelo Banco Inter (Pix e boleto).
 //
 // O site chama com POST {acao, numero, chave, ...}. "chave" é o código
-// secreto que o banco devolveu ao criar o pedido: sem ela ninguém paga
-// nem consulta pedido de outra pessoa.
+// secreto que o banco de dados devolveu ao criar o pedido: sem ela
+// ninguém paga nem consulta pedido de outra pessoa.
 //
 // Ações:
-//   pagar .... cria a cobrança: metodo = pix | boleto | cartao
-//              pix     -> devolve QR Code e o código copia e cola
-//              boleto  -> devolve o link do boleto e a linha digitável
-//              cartao  -> recebe SÓ o token do cartão (o número, a
-//                         validade e o CVV ficam no Mercado Pago)
-//   conferir . pergunta ao Mercado Pago se o pagamento já entrou
+//   pagar .... metodo = pix    -> QR Code + Pix copia e cola (vale 1 hora)
+//              metodo = boleto -> boleto com Pix (vence em 3 dias)
+//   pdf ...... devolve o PDF do boleto do pedido (base64)
+//   conferir . pergunta ao Inter se o pagamento já entrou
 //              (reserva caso o aviso automático demore)
 //
-// O valor cobrado é SEMPRE o total que o banco calculou, nunca um valor
-// vindo do navegador.
-//
-// Segredos: MP_ACCESS_TOKEN (Mercado Pago > Suas integrações > Credenciais)
+// O valor cobrado é SEMPRE o total calculado pelo banco de dados.
 // Publicar:  supabase functions deploy pagamento --no-verify-jwt
 // =====================================================================
-import { admin, cors, json, ErroHttp, SUPABASE_URL } from "../_shared/comum.ts";
-import { mp, aplicarPagamento, cpfValido, statusDoPedido } from "../_shared/mp.ts";
-
-const BOLETO_ID = Deno.env.get("MP_BOLETO_ID") ?? "bolbradesco";
-const AVISO_URL = `${SUPABASE_URL}/functions/v1/pagamento-webhook`;
-const METODO_DO_PEDIDO: Record<string, string> = { pix: "Pix", cartao: "Cartão", boleto: "Boleto" };
+import QRCode from "npm:qrcode@1.5.4";
+import { admin, cors, json, ErroHttp } from "../_shared/comum.ts";
+import { inter, PIX_KEY, txidDoPedido, conferirPix, conferirBoleto, cpfValido } from "../_shared/inter.ts";
 
 const texto = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const METODO_DO_PEDIDO: Record<string, string> = { pix: "Pix", boleto: "Boleto" };
 
 async function carregarPedido(numero: unknown, chave: unknown) {
   const n = Number(numero);
@@ -35,126 +28,121 @@ async function carregarPedido(numero: unknown, chave: unknown) {
   if (!Number.isInteger(n) || n <= 0 || !/^[0-9a-f-]{36}$/i.test(k)) throw new ErroHttp(400, "Pedido inválido.");
   await admin.rpc("expirar_pedidos_pendentes");
   const { data: p } = await admin.from("pedidos")
-    .select("id, numero, status, total, pagamento, pagamento_status, pagamento_id, clientes(nome, email, cep, logradouro, numero, bairro, cidade, uf)")
+    .select("id, numero, status, total, pagamento, pagamento_status, pagamento_id, clientes(nome, email, whatsapp, cep, logradouro, numero, complemento, bairro, cidade, uf)")
     .eq("numero", n).eq("chave", k).eq("origem", "site").maybeSingle();
   if (!p) throw new ErroHttp(404, "Pedido não encontrado.");
   return p as Record<string, any>;
 }
 
-function separarNome(nome: string) {
-  const partes = nome.trim().split(/\s+/);
-  return { first_name: partes[0] ?? "Cliente", last_name: partes.slice(1).join(" ") || partes[0] || "Cliente" };
+// data de hoje + n dias no fuso de Fortaleza (AAAA-MM-DD)
+function diaMais(n: number) {
+  const d = new Date(Date.now() + n * 864e5);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza" }).format(d);
 }
 
-// resposta para o site: só o necessário para a tela de pagamento
-function resposta(pay: Record<string, any>) {
-  const st = statusDoPedido(String(pay.status));
-  const r: Record<string, unknown> = { status: st, status_mp: pay.status, detalhe: pay.status_detail ?? null };
-  const td = pay.point_of_interaction?.transaction_data;
-  if (td?.qr_code) {
-    r.pix = { codigo: td.qr_code, qr_base64: td.qr_code_base64 ?? null, expira: pay.date_of_expiration ?? null };
+async function pix(p: Record<string, any>) {
+  if (!PIX_KEY) throw new ErroHttp(503, "Pix ainda não configurado. Fale com a gente no WhatsApp.");
+  const txid = txidDoPedido(p.id);
+  let c: any = null;
+  // já existe para este pedido? devolve a mesma cobrança (sem Pix duplicado)
+  try { c = await inter("GET", `/pix/v2/cob/${txid}`); } catch { c = null; }
+  if (!c || c.status !== "ATIVA" || !c.pixCopiaECola) {
+    if (c && c.status === "CONCLUIDA") { await conferirPix(txid); return { status: "aprovado" }; }
+    c = await inter("PUT", `/pix/v2/cob/${txid}`, {
+      calendario: { expiracao: 3600 },
+      valor: { original: Number(p.total).toFixed(2) },
+      chave: PIX_KEY,
+      solicitacaoPagador: `Pedido Nuvella nº ${p.numero}`,
+    });
   }
-  if (pay.payment_type_id === "ticket") {
-    r.boleto = {
-      url: pay.transaction_details?.external_resource_url ?? null,
-      linha: pay.barcode?.content ?? pay.transaction_details?.digitable_line ?? null,
-      vence: pay.date_of_expiration ?? null,
-    };
+  if (!c.pixCopiaECola) throw new ErroHttp(502, "O banco não devolveu o código Pix. Tente de novo.");
+  await admin.from("pedidos").update({ pagamento: "Pix", pagamento_id: "pix:" + txid }).eq("id", p.id);
+  const png = await QRCode.toDataURL(c.pixCopiaECola, { margin: 1, width: 440, errorCorrectionLevel: "M" });
+  return { status: "pendente", pix: { codigo: c.pixCopiaECola, qr_base64: String(png).split(",")[1] ?? null } };
+}
+
+async function boleto(p: Record<string, any>, b: Record<string, any>) {
+  const cpf = texto(b.cpf, 20).replace(/\D/g, "");
+  if (!cpfValido(cpf)) throw new ErroHttp(400, "CPF inválido. Confira os números.");
+  const cli = p.clientes ?? {};
+  const cep = String(cli.cep ?? "").replace(/\D/g, "");
+  if (cep.length !== 8 || !cli.logradouro || !cli.cidade) throw new ErroHttp(400, "Para o boleto, o endereço precisa ter CEP, rua e cidade.");
+  if (Number(p.total) < 2.5) throw new ErroHttp(400, "O boleto precisa ser de pelo menos R$ 2,50. Use o Pix.");
+
+  let codigo = String(p.pagamento_id ?? "").startsWith("bol:") ? String(p.pagamento_id).slice(4) : "";
+  if (!codigo) {
+    const zap = String(cli.whatsapp ?? "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+    const criado = await inter("POST", "/cobranca/v3/cobrancas", {
+      seuNumero: String(p.numero).slice(-15),
+      valorNominal: Number(Number(p.total).toFixed(2)),
+      dataVencimento: diaMais(3),
+      numDiasAgenda: 1,
+      pagador: {
+        cpfCnpj: cpf, tipoPessoa: "FISICA",
+        nome: texto(cli.nome, 100), endereco: texto(cli.logradouro, 100),
+        numero: texto(cli.numero, 10) || "s/n",
+        ...(cli.complemento ? { complemento: texto(cli.complemento, 30) } : {}),
+        ...(cli.bairro ? { bairro: texto(cli.bairro, 60) } : {}),
+        cidade: texto(cli.cidade, 60), uf: (texto(cli.uf, 2) || "CE").toUpperCase(), cep,
+        ...(cli.email ? { email: texto(cli.email, 50) } : {}),
+        ...(zap.length >= 10 ? { ddd: zap.slice(0, 2), telefone: zap.slice(2, 11) } : {}),
+      },
+      mensagem: { linha1: `Pedido Nuvella nº ${p.numero}` },
+      formasRecebimento: ["BOLETO", "PIX"],
+    });
+    codigo = String(criado.codigoSolicitacao ?? "");
+    if (!codigo) throw new ErroHttp(502, "O banco não confirmou o boleto. Tente de novo.");
+    await admin.from("pedidos").update({ pagamento: "Boleto", pagamento_id: "bol:" + codigo }).eq("id", p.id);
   }
-  return r;
+  // a emissão é assíncrona: consulta algumas vezes até a linha digitável aparecer
+  let r: any = {};
+  for (const espera of [0, 800, 1600, 3000]) {
+    if (espera) await new Promise((ok) => setTimeout(ok, espera));
+    r = await inter("GET", `/cobranca/v3/cobrancas/${encodeURIComponent(codigo)}`).catch(() => r);
+    if (r.cobranca?.situacao === "FALHA_EMISSAO") {
+      await admin.from("pedidos").update({ pagamento_id: null }).eq("id", p.id);
+      throw new ErroHttp(400, "O banco não conseguiu emitir o boleto. Confira o CPF e o endereço.");
+    }
+    if (r.boleto?.linhaDigitavel) break;
+  }
+  if (["RECEBIDO", "MARCADO_RECEBIDO"].includes(String(r.cobranca?.situacao))) { await conferirBoleto(codigo); return { status: "aprovado" }; }
+  return {
+    status: "pendente",
+    boleto: {
+      linha: r.boleto?.linhaDigitavel ?? null,
+      pix: r.pix?.pixCopiaECola ?? null,
+      vence: r.cobranca?.dataVencimento ?? diaMais(3),
+      pronto: !!r.boleto?.linhaDigitavel,
+    },
+  };
 }
 
 async function pagar(b: Record<string, any>) {
   const p = await carregarPedido(b.numero, b.chave);
   if (p.pagamento_status === "aprovado") return { status: "aprovado" };
   if (p.status === "cancelado") throw new ErroHttp(409, "Esse pedido expirou sem pagamento. Monte o carrinho de novo, por favor.");
-
   const metodo = texto(b.metodo, 10);
-  if (!METODO_DO_PEDIDO[metodo]) throw new ErroHttp(400, "Forma de pagamento inválida.");
-  const total = Math.round(Number(p.total) * 100) / 100;
-  if (!(total > 0)) throw new ErroHttp(400, "Pedido sem valor.");
+  if (!METODO_DO_PEDIDO[metodo]) throw new ErroHttp(400, "Escolha Pix ou boleto.");
+  if (!(Number(p.total) > 0)) throw new ErroHttp(400, "Pedido sem valor.");
+  return metodo === "pix" ? pix(p) : boleto(p, b);
+}
 
-  // Pix ou boleto já gerados para este pedido: devolve o mesmo, sem cobrança duplicada
-  if (p.pagamento_id && p.pagamento === METODO_DO_PEDIDO[metodo] && metodo !== "cartao") {
-    try {
-      const antigo = await mp(`/v1/payments/${encodeURIComponent(p.pagamento_id)}`);
-      if (["pending", "in_process"].includes(String(antigo.status))) return resposta(antigo);
-    } catch { /* gera outro */ }
-  }
-
-  const cli = p.clientes ?? {};
-  const email = texto(cli.email, 120);
-  if (!email) throw new ErroHttp(400, "O pedido está sem e-mail.");
-  const nome = separarNome(texto(cli.nome, 80));
-  const base: Record<string, unknown> = {
-    transaction_amount: total,
-    description: `Pedido Nuvella nº ${p.numero}`,
-    external_reference: p.id,
-    notification_url: AVISO_URL,
-    statement_descriptor: "NUVELLA",
-    metadata: { numero: p.numero },
-  };
-  let corpo: Record<string, unknown>;
-  let idem: string;
-
-  if (metodo === "pix") {
-    const expira = new Date(Date.now() + 60 * 60 * 1000).toISOString().replace("Z", "-00:00");
-    corpo = { ...base, payment_method_id: "pix", date_of_expiration: expira, payer: { email, ...nome } };
-    idem = `${p.id}-pix`;
-  } else if (metodo === "boleto") {
-    const cpf = texto(b.cpf, 20).replace(/\D/g, "");
-    if (!cpfValido(cpf)) throw new ErroHttp(400, "CPF inválido. Confira os números.");
-    const cep = String(cli.cep ?? "").replace(/\D/g, "");
-    if (cep.length !== 8) throw new ErroHttp(400, "Para o boleto, o endereço precisa ter CEP.");
-    const vence = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().replace("Z", "-00:00");
-    corpo = {
-      ...base, payment_method_id: BOLETO_ID, date_of_expiration: vence,
-      payer: {
-        email, ...nome, identification: { type: "CPF", number: cpf },
-        address: {
-          zip_code: cep, street_name: texto(cli.logradouro, 120), street_number: texto(cli.numero, 20) || "s/n",
-          neighborhood: texto(cli.bairro, 80), city: texto(cli.cidade, 80), federal_unit: texto(cli.uf, 2) || "CE",
-        },
-      },
-    };
-    idem = `${p.id}-boleto-${cpf.slice(-4)}`;
-  } else {
-    // cartão: só o token. Número, validade e CVV nunca chegam aqui.
-    const c = b.cartao ?? {};
-    const token = texto(c.token, 100);
-    const metodoCartao = texto(c.payment_method_id, 40);
-    const parcelas = Math.min(12, Math.max(1, Math.floor(Number(c.installments) || 1)));
-    if (!token || !metodoCartao) throw new ErroHttp(400, "Dados do cartão incompletos.");
-    const doc = c.payer?.identification ?? {};
-    const docNum = texto(doc.number, 20).replace(/\D/g, "");
-    corpo = {
-      ...base, token, payment_method_id: metodoCartao, installments: parcelas,
-      issuer_id: c.issuer_id ? String(c.issuer_id).slice(0, 20) : undefined,
-      payer: {
-        email: texto(c.payer?.email, 120) || email,
-        identification: docNum ? { type: texto(doc.type, 10) || "CPF", number: docNum } : undefined,
-      },
-    };
-    idem = `${p.id}-cartao-${token.slice(-24)}`;
-  }
-
-  // registra a forma escolhida (a cliente pode trocar de Pix para cartão, por exemplo)
-  if (p.pagamento !== METODO_DO_PEDIDO[metodo]) {
-    await admin.from("pedidos").update({ pagamento: METODO_DO_PEDIDO[metodo] }).eq("id", p.id);
-  }
-  const pay = await mp("/v1/payments", { method: "POST", body: JSON.stringify(corpo), idem });
-  await aplicarPagamento(pay);
-  return resposta(pay);
+async function pdf(b: Record<string, any>) {
+  const p = await carregarPedido(b.numero, b.chave);
+  const id = String(p.pagamento_id ?? "");
+  if (!id.startsWith("bol:")) throw new ErroHttp(404, "Este pedido não tem boleto.");
+  const r = await inter("GET", `/cobranca/v3/cobrancas/${encodeURIComponent(id.slice(4))}/pdf`);
+  if (!r.pdf) throw new ErroHttp(409, "O boleto ainda está sendo emitido. Tente de novo em alguns segundos.");
+  return { pdf: String(r.pdf), nome: `boleto-nuvella-${p.numero}.pdf` };
 }
 
 async function conferir(b: Record<string, any>) {
   const p = await carregarPedido(b.numero, b.chave);
   if (p.pagamento_status === "aprovado") return { status: "aprovado" };
   if (p.status === "cancelado") return { status: "expirado" };
-  if (!p.pagamento_id) return { status: "pendente" };
-  const pay = await mp(`/v1/payments/${encodeURIComponent(p.pagamento_id)}`);
-  const atual = await aplicarPagamento(pay);
-  return { status: (atual as any)?.pagamento_status ?? statusDoPedido(String(pay.status)) };
+  const id = String(p.pagamento_id ?? "");
+  const atual = id.startsWith("pix:") ? await conferirPix(id.slice(4)) : id.startsWith("bol:") ? await conferirBoleto(id.slice(4)) : null;
+  return { status: atual?.pagamento_status ?? "pendente" };
 }
 
 // limite simples por IP contra abuso (memória da instância)
@@ -175,6 +163,7 @@ Deno.serve(async (req) => {
     limitar(req);
     const b = await req.json().catch(() => ({}));
     if (b.acao === "pagar") return json(await pagar(b));
+    if (b.acao === "pdf") return json(await pdf(b));
     if (b.acao === "conferir") return json(await conferir(b));
     throw new ErroHttp(400, "Ação desconhecida.");
   } catch (e) {

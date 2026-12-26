@@ -35,31 +35,48 @@ Para ver sem banco: abra `index.html?demo` e `painel/index.html?demo`.
 
 1. A cliente escolhe cor, cor da faixa (quando tem), modelo e quantidade. O carrinho limita ao estoque. Peças de cor escolhida (simples, com faixa, xuxinha) aparecem no carrinho com o desenho nas cores dela.
 2. Em **Dados** ela informa nome, WhatsApp, e-mail e o endereço. **A loja entrega só em Fortaleza**: a cidade já vem fixa, o CEP precisa começar com 6 e o banco recusa outra cidade.
-3. Ela escolhe **Pix, cartão (crédito ou débito) ou boleto**. A função `criar_pedido_site` grava o pedido como *aguardando pagamento*, confere preço, cor, modelo e estoque e reserva o estoque.
+3. Ela escolhe **Pix ou boleto** (pelo Banco Inter; cartão fica para depois, porque o Inter não tem cartão para site). A função `criar_pedido_site` grava o pedido como *aguardando pagamento*, confere preço, cor, modelo e estoque e reserva o estoque.
 4. Na tela **Pagamento**:
-   - **Pix:** aparece o QR Code e o código copia e cola, que valem por 1 hora.
-   - **Cartão:** abre o formulário seguro do Mercado Pago (número, validade, CVV, CPF, crédito ou débito, até 3 parcelas). Os dados vão direto para o Mercado Pago e viram um token; a loja nunca vê o cartão.
-   - **Boleto:** a cliente informa o CPF, o boleto é gerado na hora (link do PDF e linha digitável) e o Mercado Pago também manda por e-mail. Vence em 3 dias.
-5. **O pedido só é confirmado quando o dinheiro entra.** O Mercado Pago avisa a loja (webhook), a loja confere o pagamento direto na API dele e marca o pedido como **Pago**. A tela da cliente muda sozinha para *Pedido confirmado*, com o botão do WhatsApp que manda só: "Olá! Sou Maria. Finalizei o pedido no site, meu número é 1234."
-6. Sem pagamento, o pedido é cancelado sozinho e o estoque volta: Pix e cartão depois de 1 hora, boleto depois de 4 dias. Se a cliente fechar a página, ao abrir o carrinho de novo ela volta para a tela de pagamento.
+   - **Pix:** o Inter cria a cobrança na sua conta e aparece o QR Code e o código copia e cola, que valem por 1 hora.
+   - **Boleto:** a cliente informa o CPF e o Inter emite o boleto na hora, com Pix junto (bolepix). Ela baixa o PDF, copia a linha digitável ou paga pelo Pix do boleto. Vence em 3 dias.
+5. **O pedido só é confirmado quando o dinheiro entra.** O Inter avisa a loja (webhook), a loja confere a cobrança direto na API do Inter e só então marca o pedido como **Pago**. Se o aviso atrasar, o próprio site pergunta ao Inter a cada 20 segundos. A tela da cliente muda sozinha para *Pedido confirmado*, com o botão do WhatsApp que manda só: "Olá! Sou Maria. Finalizei o pedido no site, meu número é 1234."
+6. Sem pagamento, o pedido é cancelado sozinho e o estoque volta: Pix depois de 1 hora, boleto depois de 4 dias. Se a cliente fechar a página, ao abrir o carrinho de novo ela volta para a tela de pagamento.
 7. Em **Acompanhar pedido** a cliente digita o número e o WhatsApp e vê se o pagamento entrou e a linha do tempo: Pedido recebido, Em produção, Pronto, A caminho e Entregue.
 
 No painel, cada pedido do site mostra o selo **Pago** ou **Aguardando pagamento**. Só comece a produção dos pedidos pagos. Cancelar devolve o estoque; reabrir baixa de novo.
 
-## Pagamento pelo site (Mercado Pago): como ligar
+## Pagamento pelo site (Banco Inter Empresas): como ligar
 
-1. Crie (ou use) a sua conta do Mercado Pago como vendedor e cadastre uma **chave Pix** nela.
-2. Em [Suas integrações](https://www.mercadopago.com.br/developers/panel/app), crie uma aplicação "Nuvella" (pagamentos on-line, Checkout Transparente/Bricks).
-3. Em **Credenciais de produção**:
-   - copie a **Public Key** para `MP_PUBLIC_KEY` no `config.js` (ela é pública, pode ir para o GitHub);
-   - copie o **Access Token** para o Supabase em *Edge Functions > Secrets* com o nome `MP_ACCESS_TOKEN`. **Nunca** coloque o Access Token no site ou no GitHub.
-4. No Supabase, confira o segredo `PAINEL_URL` = `https://enzokaleb01.github.io` (libera o site a chamar o pagamento) e publique as duas funções:
+Só você consegue fazer esta parte, porque ela entra na sua conta do banco. As chaves **nunca** vão para o chat, o site ou o GitHub: só para os Secrets do Supabase.
+
+1. No **Internet Banking do Inter Empresas** (computador), vá em *Soluções para sua empresa > Nova integração* (ou *Conta Digital > Integrações*).
+   - Nome: "Nuvella site".
+   - Marque as permissões: **Emissão e cancelamento de cobranças (Pix)**, **Consulta de cobranças (Pix)**, **Consulta de Pix**, **Webhook Pix (alterar e consultar)** e **Boleto com Pix / Cobrança: emitir, consultar e webhook**.
+   - Confirme com o código do app. Baixe o pacote: ele traz o **certificado (.crt)**, a **chave (.key)**, o **Client ID** e o **Client Secret**. Guarde num lugar seguro.
+2. Tenha uma **chave Pix** cadastrada na conta Inter Empresas (CNPJ, e-mail ou aleatória).
+3. No Supabase (projeto da loja), em *Edge Functions > Secrets*, crie:
+
+   | Nome | O que colar |
+   |---|---|
+   | `INTER_CLIENT_ID` | Client ID da integração |
+   | `INTER_CLIENT_SECRET` | Client Secret da integração |
+   | `INTER_CERT` | o texto inteiro do arquivo `.crt` (de `-----BEGIN CERTIFICATE-----` até o fim) |
+   | `INTER_KEY` | o texto inteiro do arquivo `.key` (de `-----BEGIN ... PRIVATE KEY-----` até o fim) |
+   | `INTER_PIX_KEY` | a sua chave Pix do Inter |
+   | `INTER_WEBHOOK_SECRET` | uma senha longa e aleatória, só letras e números (mínimo 16; ex.: gere em um gerador de senhas com 40 caracteres) |
+   | `INTER_CONTA` | (só se tiver mais de uma conta) o número da conta corrente, sem traço |
+   | `INTER_AMBIENTE` | (opcional) `sandbox` para testar no ambiente de testes do Inter; deixe sem para usar a conta real |
+   | `PAINEL_URL` | `https://enzokaleb01.github.io` (libera o site a chamar o pagamento) |
+
+4. Publique as duas funções:
    `supabase functions deploy pagamento --no-verify-jwt`
    `supabase functions deploy pagamento-webhook --no-verify-jwt`
-5. No Mercado Pago, em *Webhooks*, cadastre `https://lwczufewpptvcxyyybcp.supabase.co/functions/v1/pagamento-webhook` com o evento **Pagamentos**. Copie a **assinatura secreta** para o segredo `MP_WEBHOOK_SECRET` no Supabase. Sem ela, o aviso é recusado.
-6. Teste antes com as **credenciais de teste** e os cartões de teste do Mercado Pago. Depois troque pelas de produção.
+5. **Cadastre os avisos do Inter** (uma vez só): abra no navegador
+   `https://lwczufewpptvcxyyybcp.supabase.co/functions/v1/pagamento-webhook?t=SEU_INTER_WEBHOOK_SECRET&acao=registrar`
+   Deve aparecer `"pix":"cadastrado","boleto":"cadastrado"`. Não compartilhe esse endereço.
+6. Teste com um pedido de valor baixo pago por você mesmo (Pix). O pedido deve virar **Pago** no painel em segundos. O valor cai direto na conta Inter.
 
-Se o seu Mercado Pago usar outro código para boleto, defina o segredo `MP_BOLETO_ID` (o padrão é `bolbradesco`).
+Se der "Pagamento ainda não configurado", falta algum segredo. Se der "O banco recusou", a mensagem do Inter aparece logo depois (geralmente permissão da integração não marcada ou chave Pix de outra conta).
 
 ## Monte a sua
 
@@ -85,7 +102,7 @@ Na página inicial, a cliente escolhe touca simples, touca com faixa ou xuxinha,
 - O front só tem a chave pública (publishable/anon). RLS ligado em todas as tabelas; a loja lê apenas as colunas públicas dos produtos e não consegue ler clientes nem pedidos.
 - Preço, total, atacado e estoque são calculados no banco (triggers e função `SECURITY DEFINER`). Mexer no navegador não muda o valor gravado.
 - Opinião tem honeypot, limite de 10 a cada 10 minutos, bloqueio de links e fica visível só pelo primeiro nome. O acompanhamento exige número **e** WhatsApp do pedido e não mostra nome nem endereço.
-- **Pagamento:** o valor cobrado é sempre o total calculado pelo banco. O cartão é digitado no formulário do Mercado Pago e vira um token, então a loja não recebe nem guarda número, validade ou CVV (o CPF vai só para o Mercado Pago). O Access Token fica só no Supabase. O aviso do Mercado Pago tem a assinatura conferida e, mesmo assim, o pagamento é buscado direto na API antes de marcar como pago. Cada pedido tem uma chave secreta: só o navegador de quem comprou consegue pagar ou consultar o status. Só o servidor ou a administradora mudam os dados de pagamento.
+- **Pagamento (Banco Inter):** o valor cobrado é sempre o total calculado pelo banco de dados. Certificado, chave e Client Secret do Inter ficam só nos Secrets do Supabase e toda chamada ao Inter usa o certificado (mTLS). O aviso do Inter não é assinado, então o endereço dele tem uma senha secreta e, mesmo assim, a cobrança é consultada direto na API do Inter antes de marcar como pago, conferindo que o valor pago cobre o total. O CPF do boleto vai só para o Inter e não é gravado no banco da loja. Cada pedido tem uma chave secreta: só o navegador de quem comprou consegue pagar ou consultar o status. Só o servidor ou a administradora mudam os dados de pagamento.
 - Pedido do site tem honeypot, limite de 30 pedidos a cada 10 minutos e 5 por hora por WhatsApp, e validação de nome, WhatsApp, e-mail, CEP e endereço.
 - Fotos vão para o bucket `produtos` do Storage: qualquer um vê, só admin envia, troca ou apaga (até 2 MB, WebP/JPG/PNG).
 - Nada de `innerHTML` com dados: tudo é montado com `textContent`. Os tokens do Google ficam só na Edge Function.

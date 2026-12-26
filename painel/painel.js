@@ -343,7 +343,7 @@ function criarApiDemo() {
       entrega_tipo: cli.cidade.startsWith("Fortaleza") ? "entrega_local" : "envio", pagamento_quando: escolhe(["agora", "na_entrega"]),
       endereco_entrega: cli.cidade.startsWith("Fortaleza") ? null : "Rua Exemplo, 100, Centro, " + cli.cidade + ", CEP 62010-000",
       codigo_rastreio: null,
-      cidade: cli.cidade, pagamento: escolhe(["Pix", "Pix", "Cartão", "Boleto"]), observacoes: rnd() < 0.3 ? "Tamanho G, cabelo cacheado (exemplo)" : null,
+      cidade: cli.cidade, pagamento: escolhe(["Pix", "Pix", "Pix", "Boleto"]), observacoes: rnd() < 0.3 ? "Tamanho G, cabelo cacheado (exemplo)" : null,
       total: itens.reduce((s, i) => s + i.subtotal, 0), google_evento_id: null, criado_em: criado.toISOString(),
       clientes: cli, itens_pedido: itens
     });
@@ -355,9 +355,9 @@ function criarApiDemo() {
   pedidos.forEach((p) => {
     if (p.origem !== "site") return;
     p.pagamento_status = p.status === "cancelado" ? "expirado" : p.status === "novo" && rnd() < 0.4 ? "pendente" : "aprovado";
-    if (p.pagamento_status === "aprovado") { p.pagamento_detalhe = p.pagamento === "Cartão" ? "Crédito · visa · 2x" : p.pagamento; p.pago_em = p.criado_em; }
+    if (p.pagamento_status === "aprovado") { p.pagamento_detalhe = p.pagamento + " · Inter"; p.pago_em = p.criado_em; }
   });
-  const boletos = pedidos.filter((p) => p.pagamento === "Cartão").slice(0, 5).map((p, i) => ({
+  const boletos = pedidos.filter((p) => p.pagamento === "Boleto").slice(0, 5).map((p, i) => ({
     id: uuid(), pedido_id: p.id, cliente_id: p.cliente_id, valor: p.total,
     vencimento: hojeISO().slice(0, 8) + String(5 + i * 5).padStart(2, "0"), status: i < 2 ? "pago" : "pendente",
     nome_arquivo: "boleto-exemplo-" + p.numero + ".pdf", drive_link: null, pedidos: { numero: p.numero }, clientes: { nome: p.clientes.nome }

@@ -218,8 +218,8 @@ alter table public.pedidos add column if not exists estoque_baixado  boolean not
 alter table public.pedidos add column if not exists pagamento_quando text check (pagamento_quando in ('agora','na_entrega'));
 alter table public.pedidos add column if not exists producao_em      timestamptz;
 alter table public.pedidos add column if not exists pronto_em        timestamptz;
--- 26/12: pagamento pelo próprio site (Mercado Pago). Dados do cartão NUNCA passam por aqui:
--- o cartão vira um token no navegador, direto no Mercado Pago.
+-- 26/12: pagamento pelo próprio site, pelo Banco Inter (Pix e boleto). Quem marca "pago" é só
+-- o servidor (Edge Function), depois de conferir a cobrança direto na API do Inter.
 alter table public.pedidos add column if not exists pagamento_status text
   check (pagamento_status in ('pendente','aprovado','recusado','expirado','estornado'));
 alter table public.pedidos add column if not exists pagamento_id      text check (char_length(pagamento_id) <= 40);
@@ -578,7 +578,8 @@ begin
                             case when v_cep is not null then 'CEP ' || substr(v_cep,1,5) || '-' || substr(v_cep,6) end);
   end if;
   -- 26/12: pagamento sempre pelo site, antes da produção
-  if v_pag is null or v_pag not in ('Pix', 'Cartão', 'Boleto') then raise exception 'Escolha Pix, cartão ou boleto.'; end if;
+  -- 26/12 (tarde): pelo Banco Inter, só Pix e boleto (o Inter não tem cartão para site)
+  if v_pag is null or v_pag not in ('Pix', 'Boleto') then raise exception 'Escolha Pix ou boleto.'; end if;
   v_quando := 'agora';
   if char_length(v_obs) > 1000 then v_obs := left(v_obs, 1000); end if;
   if jsonb_typeof(v_itens) <> 'array' or jsonb_array_length(v_itens) not between 1 and 30 then

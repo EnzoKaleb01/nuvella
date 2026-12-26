@@ -904,8 +904,7 @@
         blocoEnd,
         h("p", { class: "grupo-tit" }, "Forma de pagamento"),
         h("div", { class: "escolhas" },
-          escolha("pagamento", "Pix", "Pix", "QR Code na hora, aprovação em segundos", (salvo.pagamento || "Pix") === "Pix"),
-          escolha("pagamento", "Cartão", "Cartão de crédito ou débito", "Ambiente seguro do Mercado Pago", salvo.pagamento === "Cartão"),
+          escolha("pagamento", "Pix", "Pix", "QR Code na hora, aprovação em segundos", salvo.pagamento !== "Boleto"),
           escolha("pagamento", "Boleto", "Boleto", "Vence em 3 dias. O pedido começa quando compensar", salvo.pagamento === "Boleto")),
         campo("Observações", h("textarea", { name: "observacoes", rows: 3, maxlength: 500, placeholder: "Ex.: é para presente, preciso até sexta" }), true),
         // isca para robôs: pessoas não veem este campo
@@ -953,7 +952,7 @@
     if (!e.logradouro) return ["logradouro", "Escreva a rua."];
     if (!e.numero) return ["numero", "Escreva o número (ou s/n)."];
     if (!e.bairro) return ["bairro", "Escreva o bairro."];
-    if (!["Pix", "Cartão", "Boleto"].includes(d.pagamento)) return ["pagamento", "Escolha Pix, cartão ou boleto."];
+    if (!["Pix", "Boleto"].includes(d.pagamento)) return ["pagamento", "Escolha Pix ou boleto."];
     if (!d.itens.length) return [null, "Seu carrinho está vazio."];
     return null;
   }
@@ -1005,7 +1004,7 @@
       localStorage.setItem(CHAVE_CLIENTE, JSON.stringify({ nome: d.nome, whatsapp: d.whatsapp, email: d.email,
         pagamento: d.pagamento, endereco: d.endereco, ultimo_numero: r.demo ? null : String(r.numero) }));
     } catch { /* ignore */ }
-    const metodo = { Pix: "pix", "Cartão": "cartao", Boleto: "boleto" }[d.pagamento];
+    const metodo = d.pagamento === "Boleto" ? "boleto" : "pix";
     // guarda o pedido aguardando pagamento: se fechar a página, dá para voltar e pagar
     salvarPendente({ numero: r.numero, chave: r.chave, total: Number(r.total), metodo, demo: !!r.demo,
       nome: d.nome, whatsapp: d.whatsapp, itens: (r.itens || itensLocais()).map((i, k) => Object.assign({}, i, { codigo: (carrinho[k] || {}).codigo || i.codigo })),
@@ -1015,12 +1014,11 @@
     passo = "pagar"; renderGaveta();
   }
 
-  /* ---------- pagamento pelo site (Mercado Pago) ----------
-     Pix: QR Code + copia e cola. Cartão: formulário do próprio Mercado Pago
-     (Card Payment Brick): número, validade e CVV vão direto para ele e viram
-     um token; a loja nunca vê nem guarda o cartão. Boleto: gerado na hora e
-     enviado também por e-mail. O pedido só é confirmado quando o Mercado Pago
-     avisa que o dinheiro entrou. */
+  /* ---------- pagamento pelo site (Banco Inter) ----------
+     Pix: QR Code + copia e cola, cobrança criada na conta Inter Empresas.
+     Boleto: emitido na hora pelo Inter (com Pix junto), PDF para baixar.
+     O pedido só é confirmado quando o Inter avisa que o dinheiro entrou
+     (e o servidor confere direto na API do banco antes de aceitar). */
   const CHAVE_PEND = "nuv-pedido-pendente-v1";
   const salvarPendente = (p) => { try { p ? localStorage.setItem(CHAVE_PEND, JSON.stringify(p)) : localStorage.removeItem(CHAVE_PEND); } catch { /* ignore */ } };
   const lerPendente = () => {
@@ -1029,7 +1027,7 @@
     if (Date.now() - (p.criado || 0) > (p.metodo === "boleto" ? 4 * 864e5 : 3600e3)) { salvarPendente(null); return null; }
     return p;
   };
-  let timerPag = null, contaPag = 0, brickCartao = null;
+  let timerPag = null, contaPag = 0;
   function pararConferencia() { if (timerPag) clearInterval(timerPag); timerPag = null; }
 
   async function chamarPagamento(corpo) {
@@ -1048,7 +1046,6 @@
   function pagamentoAprovado() {
     const pend = lerPendente();
     pararConferencia();
-    if (brickCartao) { try { brickCartao.unmount(); } catch { /* ignore */ } brickCartao = null; }
     if (!pend) return;
     ultimoPedido = { nome: pend.nome, whatsapp: pend.whatsapp, numero: pend.numero, total: pend.total, itens: pend.itens, metodo: pend.metodo, demo: pend.demo };
     salvarPendente(null);
@@ -1061,7 +1058,7 @@
     avisar("O tempo para pagar acabou e o pedido foi cancelado. Monte de novo quando quiser.");
   }
 
-  // confere a cada 4 s no banco; a cada 20 s pergunta direto ao Mercado Pago (reserva do aviso automático)
+  // confere a cada 4 s no banco; a cada 20 s pergunta direto ao Inter (reserva do aviso automático)
   function conferirPagamento() {
     pararConferencia(); contaPag = 0;
     const pend = lerPendente();
@@ -1093,6 +1090,8 @@
     return h("div", { class: "codigo-pag" }, h("span", { class: "rot" }, rotulo),
       h("textarea", { readonly: true, rows: 3, "aria-label": rotulo, onfocus: (e) => e.target.select() }, codigo), bt);
   };
+  // replaceChildren escreveria "null" na tela: ignora os itens vazios
+  const trocar = (el, ...itens) => el.replaceChildren(...itens.filter((x) => x !== null && x !== undefined && x !== false));
   const carregando = (txt) => h("div", { class: "pag-carregando" }, h("span", { class: "giro", "aria-hidden": "true" }), txt);
   const botaoDemo = () => h("button", { class: "btn btn-sec btn-cheio", type: "button", onclick: pagamentoAprovado }, "Simular pagamento aprovado (demonstração)");
 
@@ -1104,7 +1103,7 @@
       if (r.status === "aprovado") return pagamentoAprovado();
       if (!r.pix || !r.pix.codigo) throw new Error("O Pix não foi gerado. Tente de novo.");
       const b64 = /^[A-Za-z0-9+/=]+$/.test(r.pix.qr_base64 || "") ? r.pix.qr_base64 : null;
-      area.replaceChildren(
+      trocar(area,
         h("div", { class: "pix-qr" }, b64 ? h("img", { src: "data:image/png;base64," + b64, alt: "QR Code do Pix", width: 220, height: 220 })
                                           : h("div", { class: "qr-demo", "aria-label": "QR Code de demonstração" }, icone("pix"))),
         h("ol", { class: "pix-passos" },
@@ -1118,65 +1117,6 @@
     } catch (e) { erro.textContent = e.message; erro.hidden = false; area.replaceChildren(); }
   }
 
-  function carregarSdkMP() {
-    if (window.MercadoPago) return Promise.resolve();
-    return new Promise((ok, falha) => {
-      const s = document.createElement("script");
-      s.src = "https://sdk.mercadopago.com/js/v2"; s.onload = ok; s.onerror = () => falha(new Error("Não deu para abrir o pagamento com cartão. Confira a internet."));
-      document.head.append(s);
-    });
-  }
-  async function telaCartao(area, erro) {
-    const pend = lerPendente();
-    if (DEMO) {
-      area.replaceChildren(
-        h("div", { class: "cartao-demo" }, icone("cadeado"),
-          h("p", null, h("b", null, "Aqui aparece o formulário seguro do Mercado Pago."),
-            " A cliente digita número, validade, CVV e CPF, escolhe crédito ou débito e as parcelas. Os dados vão direto para o Mercado Pago: a loja não vê nem guarda o cartão.")),
-        botaoDemo());
-      return;
-    }
-    if (!CFG.MP_PUBLIC_KEY) { erro.textContent = "Cartão ainda não disponível. Escolha Pix ou boleto."; erro.hidden = false; return; }
-    area.replaceChildren(carregando("Abrindo o pagamento seguro…"), h("div", { id: "mpCartao" }));
-    try {
-      await carregarSdkMP();
-      const mpObj = new window.MercadoPago(CFG.MP_PUBLIC_KEY, { locale: "pt-BR" });
-      if (brickCartao) { try { brickCartao.unmount(); } catch { /* ignore */ } }
-      brickCartao = await mpObj.bricks().create("cardPayment", "mpCartao", {
-        initialization: { amount: pend.total },
-        customization: {
-          visual: { style: { theme: "default", customVariables: { baseColor: "#7A2E4E", borderRadiusMedium: "12px" } } },
-          paymentMethods: { maxInstallments: 3, types: { included: ["credit_card", "debit_card"] } }
-        },
-        callbacks: {
-          onReady: () => { const c = area.querySelector(".pag-carregando"); if (c) c.remove(); },
-          onError: () => { erro.textContent = "Confira os dados do cartão."; erro.hidden = false; },
-          onSubmit: async (dadosCartao) => {
-            erro.hidden = true;
-            try {
-              const r = await chamarPagamento({ acao: "pagar", metodo: "cartao", cartao: dadosCartao });
-              if (r.status === "aprovado") { pagamentoAprovado(); return; }
-              if (r.status_mp === "in_process" || r.status_mp === "pending") {
-                area.replaceChildren(carregando("Pagamento em análise pelo banco. A confirmação aparece aqui sozinha."));
-                conferirPagamento(); return;
-              }
-              throw new Error(MOTIVO_RECUSA[r.detalhe] || "O cartão foi recusado. Confira os dados ou use outro cartão.");
-            } catch (e) { erro.textContent = e.message; erro.hidden = false; throw e; }
-          }
-        }
-      });
-    } catch (e) { erro.textContent = e.message || "Não deu para abrir o cartão."; erro.hidden = false; }
-  }
-  const MOTIVO_RECUSA = {
-    cc_rejected_insufficient_amount: "Saldo ou limite insuficiente. Tente outro cartão ou o Pix.",
-    cc_rejected_bad_filled_security_code: "O código de segurança (CVV) está errado.",
-    cc_rejected_bad_filled_date: "A validade do cartão está errada.",
-    cc_rejected_bad_filled_other: "Confira os dados do cartão.",
-    cc_rejected_call_for_authorize: "O banco pediu autorização. Ligue para o banco e tente de novo.",
-    cc_rejected_high_risk: "O pagamento foi recusado por segurança. Tente o Pix.",
-    cc_rejected_duplicated_payment: "Esse pagamento já foi feito. Confira seu extrato."
-  };
-
   function telaBoleto(area, erro) {
     const cpf = h("input", { type: "text", inputmode: "numeric", autocomplete: "off", maxlength: 14, placeholder: "000.000.000-00", id: "f-cpf" });
     cpf.addEventListener("input", (e) => {
@@ -1189,23 +1129,42 @@
       if (!cpfValido(cpf.value)) { erro.textContent = "CPF inválido. Confira os números."; erro.hidden = false; cpf.focus(); return; }
       bt.disabled = true; bt.textContent = "Gerando o boleto…";
       try {
-        const r = DEMO ? { boleto: { url: null, linha: "23793.38128 60000.000003 00000.000400 1 99990000002000" } }
+        const r = DEMO ? { boleto: { pronto: true, linha: "07790.00116 12345.678901 23456.789012 1 99990000002000", pix: "00020126580014BR.GOV.BCB.PIX0136demo-nuvella-boleto5204000053039865802BR5925NUVELLA6009FORTALEZA62070503***6304ABCD" } }
                        : await chamarPagamento({ acao: "pagar", metodo: "boleto", cpf: cpf.value });
         if (r.status === "aprovado") return pagamentoAprovado();
         if (!r.boleto) throw new Error("O boleto não foi gerado. Tente de novo.");
-        const url = /^https:\/\//.test(r.boleto.url || "") ? r.boleto.url : null;
-        area.replaceChildren(
-          h("div", { class: "boleto-ok" }, icone("check"), h("p", null, h("b", null, "Boleto gerado."), " Também enviamos para o seu e-mail.")),
-          url ? h("a", { class: "btn btn-pri btn-cheio", href: url, target: "_blank", rel: "noopener" }, "Abrir o boleto (PDF)") : null,
+        const btPdf = h("button", { class: "btn btn-pri btn-cheio", type: "button" }, "Baixar o boleto (PDF)");
+        btPdf.addEventListener("click", () => baixarPdf(btPdf, erro));
+        trocar(area,
+          h("div", { class: "boleto-ok" }, icone("check"), h("p", null, h("b", null, r.boleto.pronto ? "Boleto gerado." : "Boleto pedido ao banco."),
+            r.boleto.pronto ? " Pague pelo código de barras ou pelo Pix do próprio boleto." : " A linha digitável aparece em alguns segundos: toque em “Gerar boleto” de novo se não aparecer.")),
+          DEMO ? null : btPdf,
           r.boleto.linha ? caixaCodigo("Linha digitável", r.boleto.linha) : null,
-          h("p", { class: "pag-nota" }, "Vence em 3 dias. O pedido entra em produção quando o boleto compensar (até 2 dias úteis depois do pagamento). Você pode fechar esta janela: acompanhe em \u201cAcompanhar pedido\u201d."),
+          r.boleto.pix ? caixaCodigo("Pix do boleto (copia e cola)", r.boleto.pix) : null,
+          h("p", { class: "pag-nota" }, "Vence em 3 dias. Pagando pelo Pix do boleto, a confirmação sai na hora; pelo código de barras, até 2 dias úteis. Você pode fechar esta janela: acompanhe em \u201cAcompanhar pedido\u201d."),
           DEMO ? botaoDemo() : null);
+        if (!r.boleto.pronto) { bt.disabled = false; bt.textContent = "Gerar boleto"; area.append(campo("CPF", cpf), bt); }
         conferirPagamento();
       } catch (e) { erro.textContent = e.message; erro.hidden = false; bt.disabled = false; bt.textContent = "Gerar boleto"; }
     });
-    area.replaceChildren(
-      h("p", { class: "pag-nota" }, "O banco exige o CPF de quem paga para emitir o boleto. Ele vai só para o Mercado Pago."),
+    trocar(area,
+      h("p", { class: "pag-nota" }, "O banco exige o CPF de quem paga para emitir o boleto. Ele vai direto para o Banco Inter e não fica no site."),
       campo("CPF", cpf), bt);
+  }
+  // PDF do boleto: o servidor busca no Inter e devolve em base64
+  async function baixarPdf(bt, erro) {
+    erro.hidden = true; bt.disabled = true; const t = bt.textContent; bt.textContent = "Baixando…";
+    try {
+      const r = await chamarPagamento({ acao: "pdf" });
+      if (!/^[A-Za-z0-9+/=\s]+$/.test(r.pdf || "")) throw new Error("O boleto ainda está sendo emitido. Tente de novo em instantes.");
+      const bin = atob(r.pdf.replace(/\s/g, "")); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+      const a = h("a", { href: url, download: String(r.nome || "boleto-nuvella.pdf").replace(/[^\w.-]/g, "") });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) { erro.textContent = e.message; erro.hidden = false; }
+    bt.disabled = false; bt.textContent = t;
   }
   function cpfValido(v) {
     const c = String(v).replace(/\D/g, "");
@@ -1220,7 +1179,8 @@
     pararConferencia();
     const erro = h("p", { class: "erro-msg", role: "alert", hidden: true });
     const area = h("div", { class: "pag-area" });
-    const METODOS = [["pix", "Pix"], ["cartao", "Cartão"], ["boleto", "Boleto"]];
+    const METODOS = [["pix", "Pix"], ["boleto", "Boleto"]];
+    if (pend.metodo !== "boleto") pend.metodo = "pix";
     const abas = h("div", { class: "pag-abas", role: "tablist", "aria-label": "Forma de pagamento" }, METODOS.map(([id, nome]) => h("button", {
       type: "button", role: "tab", "aria-selected": String(pend.metodo === id),
       onclick: () => { const p = lerPendente(); if (!p) return; p.metodo = id; salvarPendente(p); renderGaveta(); }
@@ -1229,14 +1189,13 @@
       h("div", { class: "corpo" }, barraPassos(3),
         h("div", { class: "pag-topo" }, h("span", null, "Pedido nº " + pend.numero), h("b", null, brl(pend.total))),
         abas, erro, area,
-        h("p", { class: "pag-seguro" }, icone("cadeado"), "Pagamento processado pelo Mercado Pago. A Nuvella não recebe nem guarda dados de cartão.")),
+        h("p", { class: "pag-seguro" }, icone("cadeado"), "Pagamento direto na conta Nuvella no Banco Inter, com confirmação automática.")),
       h("footer", null,
         h("button", { class: "btn btn-link", type: "button", onclick: () => {
           if (!confirm("Desistir deste pedido? Os produtos voltam para o carrinho.")) return;
           pararConferencia(); carrinho = (lerPendente() || {}).carrinho || []; salvarCarrinho(); salvarPendente(null); passo = "itens"; renderGaveta();
         } }, "Desistir e voltar ao carrinho")));
     if (pend.metodo === "pix") telaPix(area, erro);
-    else if (pend.metodo === "cartao") telaCartao(area, erro);
     else telaBoleto(area, erro);
   }
 

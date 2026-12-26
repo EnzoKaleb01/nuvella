@@ -1,62 +1,60 @@
 // =====================================================================
-// pagamento-webhook — aviso automático do Mercado Pago.
+// pagamento-webhook — avisos automáticos do Banco Inter (Pix e boleto).
 //
-// O Mercado Pago chama este endereço quando um pagamento muda (Pix pago,
-// boleto compensado, cartão aprovado ou estornado). Aqui:
-//   1. conferimos a assinatura (segredo MP_WEBHOOK_SECRET), e
-//   2. NÃO confiamos no corpo do aviso: buscamos o pagamento direto na
-//      API do Mercado Pago e só então marcamos o pedido como pago.
+// O aviso do Inter não vem assinado. Por isso:
+//   1. o endereço cadastrado leva um segredo (?t=INTER_WEBHOOK_SECRET), e
+//   2. NÃO confiamos no corpo do aviso: para cada Pix ou boleto avisado,
+//      consultamos a cobrança direto na API do Inter antes de marcar pago.
 //
-// Endereço para cadastrar no Mercado Pago (Suas integrações > Webhooks,
-// evento "Pagamentos"):
-//   https://<projeto>.supabase.co/functions/v1/pagamento-webhook
+// Cadastrar os avisos no Inter (uma vez, depois de configurar os segredos):
+//   abra no navegador
+//   https://<projeto>.supabase.co/functions/v1/pagamento-webhook?t=<INTER_WEBHOOK_SECRET>&acao=registrar
 // Publicar:  supabase functions deploy pagamento-webhook --no-verify-jwt
 // =====================================================================
-import { iguais } from "../_shared/comum.ts";
-import { mp, aplicarPagamento } from "../_shared/mp.ts";
+import { iguais, SUPABASE_URL } from "../_shared/comum.ts";
+import { inter, PIX_KEY, conferirPix, conferirBoleto } from "../_shared/inter.ts";
 
-const SEGREDO = Deno.env.get("MP_WEBHOOK_SECRET") ?? "";
+const SEGREDO = Deno.env.get("INTER_WEBHOOK_SECRET") ?? "";
+const resp = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json; charset=utf-8" } });
 
-async function hmacHex(chave: string, msg: string) {
-  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(chave), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg));
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-// x-signature: "ts=...,v1=..."  manifesto: id:<data.id>;request-id:<x-request-id>;ts:<ts>;
-export async function assinaturaOk(req: Request, dataId: string) {
-  if (!SEGREDO) return false;
-  const partes = Object.fromEntries((req.headers.get("x-signature") ?? "").split(",").map((p) => {
-    const [k, ...v] = p.split("="); return [k.trim(), v.join("=").trim()];
-  }));
-  const ts = partes.ts ?? "", v1 = partes.v1 ?? "";
-  if (!ts || !v1) return false;
-  const reqId = req.headers.get("x-request-id") ?? "";
-  let manifesto = `id:${dataId};`;
-  if (reqId) manifesto += `request-id:${reqId};`;
-  manifesto += `ts:${ts};`;
-  return iguais(await hmacHex(SEGREDO, manifesto), v1);
+async function registrar() {
+  const base = `${SUPABASE_URL}/functions/v1/pagamento-webhook?t=${encodeURIComponent(SEGREDO)}`;
+  const out: Record<string, unknown> = {};
+  if (PIX_KEY) {
+    await inter("PUT", `/pix/v2/webhook/${encodeURIComponent(PIX_KEY)}`, { webhookUrl: base + "&tipo=pix" });
+    out.pix = "cadastrado";
+  } else out.pix = "faltou INTER_PIX_KEY";
+  await inter("PUT", "/cobranca/v3/cobrancas/webhook", { webhookUrl: base + "&tipo=boleto" });
+  out.boleto = "cadastrado";
+  return out;
 }
 
 Deno.serve(async (req) => {
-  if (req.method !== "POST") return new Response("ok");
+  const url = new URL(req.url);
+  // segredo da URL: sem ele, nada acontece
+  if (!SEGREDO || SEGREDO.length < 16 || !iguais(url.searchParams.get("t") ?? "", SEGREDO)) return resp({ erro: "não autorizado" }, 401);
   try {
-    const url = new URL(req.url);
-    const corpo = await req.json().catch(() => ({}));
-    const tipo = url.searchParams.get("type") ?? corpo?.type ?? url.searchParams.get("topic") ?? "";
-    let dataId = url.searchParams.get("data.id") ?? String(corpo?.data?.id ?? "");
-    if (/^[a-z0-9]+$/i.test(dataId)) dataId = dataId.toLowerCase();
-    if (tipo !== "payment" || !/^[0-9a-z]{1,40}$/.test(dataId)) return new Response("ignorado", { status: 200 });
-    if (!(await assinaturaOk(req, dataId))) {
-      console.error("Aviso com assinatura inválida", dataId);
-      return new Response("assinatura inválida", { status: 401 });
+    if (req.method === "GET") {
+      if (url.searchParams.get("acao") === "registrar") return resp({ ok: true, ...(await registrar()) });
+      return resp({ ok: true });
     }
-    const pay = await mp(`/v1/payments/${encodeURIComponent(dataId)}`);
-    await aplicarPagamento(pay);
-    return new Response("ok", { status: 200 });
+    if (req.method !== "POST") return resp({ ok: true });
+    const corpo = await req.json().catch(() => null);
+    let n = 0;
+    // Pix: { pix: [ { txid, endToEndId, valor, ... } ] }
+    for (const x of (corpo && Array.isArray(corpo.pix) ? corpo.pix : []).slice(0, 50)) {
+      const txid = String(x?.txid ?? "");
+      if (/^[A-Za-z0-9]{26,35}$/.test(txid)) { await conferirPix(txid); n++; }
+    }
+    // Boleto (Cobrança v3): [ { codigoSolicitacao, situacao, ... } ]
+    for (const x of (Array.isArray(corpo) ? corpo : []).slice(0, 50)) {
+      const cod = String(x?.codigoSolicitacao ?? "");
+      if (/^[0-9a-zA-Z-]{8,64}$/.test(cod)) { await conferirBoleto(cod); n++; }
+    }
+    return resp({ ok: true, conferidos: n });
   } catch (e) {
     console.error(e);
-    // 500 faz o Mercado Pago tentar de novo mais tarde
-    return new Response("erro", { status: 500 });
+    return resp({ erro: "falhou" }, 500); // 500 faz o Inter tentar de novo mais tarde
   }
 });

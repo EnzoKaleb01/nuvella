@@ -12,8 +12,7 @@ window.CONFIG_LOJA = {
   ENDERECO: "Fortaleza - CE",          // [TROCAR] bairro/rua para retirada
   HORARIO: "Seg a sáb, 9h às 18h",     // [TROCAR]
   NTFY_TOPICO: "toquedemae-avaliacoes-r7v4p2knx8", // aviso de pedido novo no celular (app ntfy)
-  // Chave PÚBLICA do Mercado Pago (Suas integrações > Credenciais > Public Key).
-  // Ela só abre o formulário do cartão. O Access Token (secreto) vai SÓ no Supabase.
-  MP_PUBLIC_KEY: "",                   // [TROCAR] ex.: APP_USR-xxxxxxxx-xxxx-...
+  // Pagamento: Banco Inter (Pix e boleto). Nada do Inter fica aqui: certificado,
+  // Client ID e Client Secret vão SÓ nos Secrets do Supabase (veja o LEIA-ME).
   DEMO: false                          // true = dados de exemplo, nada é gravado
 };
