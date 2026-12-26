@@ -44,7 +44,7 @@ update public.perfis set papel = 'vendedor'
  where id = (select id from auth.users where email = 'EMAIL-DA-VENDEDORA');
 ```
 
-**3. Publicar.** Suba para o GitHub (GitHub Pages). O painel fica em `https://SEU-USUARIO.github.io/Toque-da-mae/painel/`. Para conhecer sem banco, abra com `?demo` no fim do endereço.
+**3. Publicar.** Suba para o GitHub (GitHub Pages). O painel fica em `https://enzokaleb01.github.io/nuvella/painel/`. Para conhecer sem banco, abra com `?demo` no fim do endereço.
 
 Pronto: o site já grava pedidos e o painel já funciona. A parte do Google é opcional e pode vir depois.
 

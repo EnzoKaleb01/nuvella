@@ -218,6 +218,16 @@ alter table public.pedidos add column if not exists estoque_baixado  boolean not
 alter table public.pedidos add column if not exists pagamento_quando text check (pagamento_quando in ('agora','na_entrega'));
 alter table public.pedidos add column if not exists producao_em      timestamptz;
 alter table public.pedidos add column if not exists pronto_em        timestamptz;
+-- 26/12: pagamento pelo próprio site (Mercado Pago). Dados do cartão NUNCA passam por aqui:
+-- o cartão vira um token no navegador, direto no Mercado Pago.
+alter table public.pedidos add column if not exists pagamento_status text
+  check (pagamento_status in ('pendente','aprovado','recusado','expirado','estornado'));
+alter table public.pedidos add column if not exists pagamento_id      text check (char_length(pagamento_id) <= 40);
+alter table public.pedidos add column if not exists pagamento_detalhe text check (char_length(pagamento_detalhe) <= 120);
+alter table public.pedidos add column if not exists pago_em           timestamptz;
+-- chave secreta de cada pedido: só quem fez o pedido (o navegador dela) pode pagar e ver o status
+alter table public.pedidos add column if not exists chave             uuid not null default gen_random_uuid();
+create index if not exists idx_pedidos_pag_pendente on public.pedidos (criado_em) where pagamento_status = 'pendente';
 
 create index if not exists idx_pedidos_criado   on public.pedidos (criado_em desc);
 create index if not exists idx_pedidos_status   on public.pedidos (status);
@@ -443,6 +453,55 @@ drop function if exists public.marcar_atrasados();
 -- =====================================================================
 -- PEDIDO VINDO DO SITE (chamado pela anon key, sem login)
 -- =====================================================================
+-- Pedido do site sem pagamento: Pix e cartão valem 1 hora, boleto 4 dias.
+-- Depois disso o pedido é cancelado e o estoque volta (gatilho tg_estoque_status).
+create or replace function public.expirar_pedidos_pendentes()
+returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  perform set_config('nuvella.pagamento', '1', true);
+  update public.pedidos set status = 'cancelado', pagamento_status = 'expirado'
+   where origem = 'site' and pagamento_status = 'pendente' and status = 'novo'
+     and criado_em < now() - case when pagamento = 'Boleto' then interval '4 days' else interval '1 hour' end;
+  get diagnostics n = row_count;
+  perform set_config('nuvella.pagamento', '', true);
+  return n;
+end $$;
+revoke all on function public.expirar_pedidos_pendentes() from public, anon, authenticated;
+
+-- Só o servidor de pagamento (service_role) ou a administradora mexem nos dados do pagamento.
+create or replace function public.proteger_pagamento()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if coalesce(current_setting('nuvella.pagamento', true), '') = '1'
+     or coalesce(auth.role(), '') = 'service_role' or public.eh_admin() then
+    return new;
+  end if;
+  new.pagamento_status := old.pagamento_status;
+  new.pagamento_id := old.pagamento_id;
+  new.pagamento_detalhe := old.pagamento_detalhe;
+  new.pago_em := old.pago_em;
+  new.chave := old.chave;
+  return new;
+end $$;
+drop trigger if exists tg_proteger_pagamento on public.pedidos;
+create trigger tg_proteger_pagamento before update on public.pedidos
+  for each row execute function public.proteger_pagamento();
+
+-- O site pergunta "já pagou?" com nº + chave secreta do pedido. Devolve só o status.
+create or replace function public.status_pagamento(p_numero bigint, p_chave uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_p public.pedidos%rowtype;
+begin
+  perform public.expirar_pedidos_pendentes();
+  select * into v_p from public.pedidos where numero = p_numero and chave = p_chave;
+  if not found then return null; end if;
+  return jsonb_build_object('numero', v_p.numero, 'pagamento', v_p.pagamento,
+                            'pagamento_status', v_p.pagamento_status, 'status', v_p.status);
+end $$;
+revoke all on function public.status_pagamento(bigint, uuid) from public;
+grant execute on function public.status_pagamento(bigint, uuid) to anon, authenticated;
+
 create or replace function public.criar_pedido_site(dados jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
@@ -472,6 +531,8 @@ declare
 begin
   -- honeypot: campo escondido que só robô preenche
   if coalesce(dados->>'site', '') <> '' then raise exception 'Pedido recusado.'; end if;
+  -- pedidos antigos sem pagamento devolvem o estoque antes de reservar o novo
+  perform public.expirar_pedidos_pendentes();
 
   -- limite contra spam: 30 pedidos do site a cada 10 min no total
   if (select count(*) from public.pedidos
@@ -485,7 +546,8 @@ begin
   if v_zap !~ '^55[0-9]{10,11}$' then
     raise exception 'WhatsApp inválido. Use DDD + número, ex: (85) 99999-9999.';
   end if;
-  if v_email is not null and (char_length(v_email) > 120 or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$') then
+  if v_email is null then raise exception 'Escreva seu e-mail: o comprovante e o boleto chegam nele.'; end if;
+  if (char_length(v_email) > 120 or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$') then
     raise exception 'E-mail inválido.';
   end if;
   if (select count(*) from public.pedidos p join public.clientes c on c.id = p.cliente_id
@@ -496,7 +558,12 @@ begin
 
   -- entrega
   -- a loja não faz mais retirada no ateliê (pedido do Kaleb, 23/12)
-  if v_entrega not in ('entrega_local', 'envio') then raise exception 'Escolha entrega em Fortaleza ou envio pelos Correios.'; end if;
+  -- 26/12: só entrega em Fortaleza
+  if v_entrega <> 'entrega_local' then raise exception 'No momento entregamos só em Fortaleza.'; end if;
+  if translate(lower(coalesce(v_cidade, '')), 'áàâãéêíóôõúç', 'aaaaeeiooouc') <> 'fortaleza'
+     or coalesce(v_uf, 'CE') <> 'CE' then
+    raise exception 'No momento entregamos só em Fortaleza - CE.';
+  end if;
   if v_entrega <> 'retirada' then
     if v_rua is null or v_num is null or v_bairro is null or v_cidade is null then
       raise exception 'Preencha o endereço de entrega: rua, número, bairro e cidade.';
@@ -510,9 +577,9 @@ begin
     v_endereco := concat_ws(', ', v_rua, v_num, v_compl, v_bairro, v_cidade || coalesce(' - ' || v_uf, ''),
                             case when v_cep is not null then 'CEP ' || substr(v_cep,1,5) || '-' || substr(v_cep,6) end);
   end if;
-  if v_pag is null or v_pag not in ('Pix', 'Cartão', 'Boleto', 'Dinheiro') then raise exception 'Escolha a forma de pagamento.'; end if;
-  if v_quando is null or v_quando not in ('agora', 'na_entrega') then raise exception 'Escolha se vai pagar agora ou quando receber.'; end if;
-  if v_pag = 'Dinheiro' and v_quando = 'agora' then v_quando := 'na_entrega'; end if;
+  -- 26/12: pagamento sempre pelo site, antes da produção
+  if v_pag is null or v_pag not in ('Pix', 'Cartão', 'Boleto') then raise exception 'Escolha Pix, cartão ou boleto.'; end if;
+  v_quando := 'agora';
   if char_length(v_obs) > 1000 then v_obs := left(v_obs, 1000); end if;
   if jsonb_typeof(v_itens) <> 'array' or jsonb_array_length(v_itens) not between 1 and 30 then
     raise exception 'O carrinho precisa ter de 1 a 30 itens.';
@@ -533,9 +600,9 @@ begin
   returning id into v_cliente;
 
   insert into public.pedidos (cliente_id, origem, status, prazo_tipo, entrega_tipo, endereco_entrega,
-                              local_entrega, cidade, pagamento, pagamento_quando, observacoes)
+                              local_entrega, cidade, pagamento, pagamento_quando, pagamento_status, observacoes)
   values (v_cliente, 'site', 'novo', 'flexivel', v_entrega, v_endereco,
-          case when v_entrega = 'envio' then 'fora' else 'fortaleza' end, v_cidade, v_pag, v_quando, v_obs)
+          'fortaleza', v_cidade, v_pag, v_quando, 'pendente', v_obs)
   returning * into v_pedido;
 
   for v_item in select * from jsonb_array_elements(v_itens) loop
@@ -569,6 +636,7 @@ begin
   select * into v_pedido from public.pedidos where id = v_pedido.id;
   return jsonb_build_object(
     'numero', v_pedido.numero,
+    'chave', v_pedido.chave,
     'total', v_pedido.total,
     'itens', (select jsonb_agg(jsonb_build_object('produto', produto_nome, 'cor', cor, 'cor2', cor2, 'modelo', modelo,
                                                   'qtd', qtd, 'preco_unit', preco_unit, 'subtotal', subtotal) order by criado_em)
@@ -744,7 +812,7 @@ begin
   return jsonb_build_object(
     'numero', v_p.numero, 'status', v_p.status, 'total', v_p.total,
     'entrega_tipo', v_p.entrega_tipo, 'codigo_rastreio', v_p.codigo_rastreio,
-    'pagamento', v_p.pagamento, 'pagamento_quando', v_p.pagamento_quando,
+    'pagamento', v_p.pagamento, 'pagamento_quando', v_p.pagamento_quando, 'pagamento_status', v_p.pagamento_status,
     'criado_em', v_p.criado_em, 'producao_em', v_p.producao_em, 'pronto_em', v_p.pronto_em,
     'enviado_em', v_p.enviado_em, 'concluido_em', v_p.concluido_em, 'prazo_entrega', v_p.prazo_entrega,
     'itens', (select jsonb_agg(jsonb_build_object('produto', produto_nome, 'qtd', qtd, 'cor', cor, 'cor2', cor2, 'modelo', modelo) order by criado_em)

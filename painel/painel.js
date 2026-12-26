@@ -162,7 +162,17 @@ function seloAtraso(p) {
 }
 const ENTREGA = { retirada: "Retirada no ateliê", entrega_local: "Entrega em Fortaleza", envio: "Envio pelos Correios" };
 const QUANDO_PAGA = { agora: "pagar agora", na_entrega: "pagar ao receber" };
-const textoPagamento = (p) => p.pagamento ? p.pagamento + (p.pagamento_quando ? " · " + QUANDO_PAGA[p.pagamento_quando] : "") : "—";
+const PAG_SITE = { pendente: "aguardando pagamento", aprovado: "pago", expirado: "expirou sem pagamento", estornado: "estornado", recusado: "recusado" };
+const textoPagamento = (p) => !p.pagamento ? "—" : p.pagamento_status
+  ? [p.pagamento, PAG_SITE[p.pagamento_status], p.pagamento_detalhe, p.pago_em ? "em " + fmtDataHora(p.pago_em) : ""].filter(Boolean).join(" · ")
+  : p.pagamento + (p.pagamento_quando ? " · " + QUANDO_PAGA[p.pagamento_quando] : "");
+// selo do pagamento online (pedidos do site): só produza o que está pago
+function seloPagamento(p) {
+  if (p.pagamento_status === "aprovado") return h("span", { class: "etq pago", title: p.pagamento_detalhe || "Pago pelo site" }, "Pago");
+  if (p.pagamento_status === "pendente" && p.status !== "cancelado") return h("span", { class: "etq pag-pend", title: "Não comece a produção ainda" }, "Aguardando pagamento");
+  if (p.pagamento_status === "estornado") return h("span", { class: "etq atrasado" }, "Estornado");
+  return null;
+}
 function textoEntrega(p) {
   if (p.entrega_tipo) return ENTREGA[p.entrega_tipo] + (p.endereco_entrega ? " · " + p.endereco_entrega : "");
   return p.local_entrega === "fora" ? (p.cidade || "Fora de Fortaleza") + " (frete à parte)" : "Fortaleza-CE";
@@ -341,6 +351,12 @@ function criarApiDemo() {
   // numera na ordem em que os pedidos chegaram
   pedidos.sort((a, b) => a.criado_em.localeCompare(b.criado_em)).forEach((p, i) => { p.numero = 1001 + i; });
   pedidos.reverse();
+  // pagamento online dos pedidos do site (exemplo)
+  pedidos.forEach((p) => {
+    if (p.origem !== "site") return;
+    p.pagamento_status = p.status === "cancelado" ? "expirado" : p.status === "novo" && rnd() < 0.4 ? "pendente" : "aprovado";
+    if (p.pagamento_status === "aprovado") { p.pagamento_detalhe = p.pagamento === "Cartão" ? "Crédito · visa · 2x" : p.pagamento; p.pago_em = p.criado_em; }
+  });
   const boletos = pedidos.filter((p) => p.pagamento === "Cartão").slice(0, 5).map((p, i) => ({
     id: uuid(), pedido_id: p.id, cliente_id: p.cliente_id, valor: p.total,
     vencimento: hojeISO().slice(0, 8) + String(5 + i * 5).padStart(2, "0"), status: i < 2 ? "pago" : "pendente",
@@ -891,7 +907,7 @@ function tabelaPedidos(lista, compacta) {
     const tr = h("tr", { class: "linha-click" });
     tr.addEventListener("click", (e) => { if (!e.target.closest("select,button,a")) abrir(); });
     if (compacta) {
-      tr.append(celNum, celCliente, h("td", { text: resumoItens(p) }), h("td", { class: "num forte", text: brl(p.total) }), h("td", null, h("div", { class: "etqs" }, etiqueta(p.status), seloAtraso(p))));
+      tr.append(celNum, celCliente, h("td", { text: resumoItens(p) }), h("td", { class: "num forte", text: brl(p.total) }), h("td", null, h("div", { class: "etqs" }, etiqueta(p.status), seloPagamento(p), seloAtraso(p))));
     } else {
       const n = p.prazo_entrega ? diasAte(p.prazo_entrega) : null;
       tr.append(celNum, celCliente, h("td", { text: resumoItens(p) }), h("td", { class: "num forte", text: brl(p.total) }),
@@ -974,7 +990,7 @@ function abrirPedido(id) {
   } }, ic("agenda"), p.google_evento_id ? "Atualizar na agenda" : "Pôr na Google Agenda");
 
   g.replaceChildren(
-    h("header", null, h("h2", { text: "Pedido #" + p.numero }), etiqueta(p.status), seloAtraso(p),
+    h("header", null, h("h2", { text: "Pedido #" + p.numero }), etiqueta(p.status), seloPagamento(p), seloAtraso(p),
       h("button", { class: "btn btn-fan", "aria-label": "Fechar", onclick: () => fechar("gaveta") }, ic("x"))),
     h("div", { class: "corpo" },
       h("dl", { class: "det" },
