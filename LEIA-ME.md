@@ -20,7 +20,7 @@ Loja virtual completa: catálogo com fotos, cores, modelos e estoque, carrinho, 
 
 ## Como colocar no ar (5 passos)
 
-1. **Banco:** no Supabase (projeto `lwczufewpptvcxyyybcp`), abra *SQL Editor*, cole `supabase/loja-toque-de-mae.sql` e rode (**rode de novo agora**, agora ele traz o pagamento pelo site e a entrega só em Fortaleza). Pode rodar de novo sem perder nada: ele atualiza o banco de novembro, troca o status "atrasado" por "em andamento" e cadastra os 17 produtos sem apagar o que você já mudou.
+1. **Banco:** no Supabase (projeto `yvzggqzxgsxvzcvhntzk`), abra *SQL Editor*, cole `supabase/loja-toque-de-mae.sql` e rode (**rode de novo agora**, agora ele traz o pagamento pelo site e a entrega só em Fortaleza). Pode rodar de novo sem perder nada: ele atualiza o banco de novembro, troca o status "atrasado" por "em andamento" e cadastra os 17 produtos sem apagar o que você já mudou.
 2. **Login do painel:** em *Authentication > Users* crie o seu usuário. Depois rode no SQL Editor:
    `update public.perfis set papel = 'admin' where id = (select id from auth.users where email = 'SEU-EMAIL');`
 3. **Publicar no GitHub Pages:** no repositório, abra *Settings > Pages*, em *Source* escolha *Deploy from a branch*, branch `main`, pasta `/ (root)` e salve. Em 1 ou 2 minutos a loja fica em `https://enzokaleb01.github.io/nuvella/` e o painel em `/painel/`.
@@ -72,7 +72,7 @@ Só você consegue fazer esta parte, porque ela entra na sua conta do banco. As 
    `supabase functions deploy pagamento --no-verify-jwt`
    `supabase functions deploy pagamento-webhook --no-verify-jwt`
 5. **Cadastre os avisos do Inter** (uma vez só): abra no navegador
-   `https://lwczufewpptvcxyyybcp.supabase.co/functions/v1/pagamento-webhook?t=SEU_INTER_WEBHOOK_SECRET&acao=registrar`
+   `https://yvzggqzxgsxvzcvhntzk.supabase.co/functions/v1/pagamento-webhook?t=SEU_INTER_WEBHOOK_SECRET&acao=registrar`
    Deve aparecer `"pix":"cadastrado","boleto":"cadastrado"`. Não compartilhe esse endereço.
 6. Teste com um pedido de valor baixo pago por você mesmo (Pix). O pedido deve virar **Pago** no painel em segundos. O valor cai direto na conta Inter.
 

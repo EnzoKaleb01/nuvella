@@ -5,8 +5,8 @@
    NUNCA coloque aqui a service_role key nem segredos do Google.
    ========================================================= */
 window.CONFIG_PAINEL = {
-  SUPABASE_URL: "https://lwczufewpptvcxyyybcp.supabase.co",
-  SUPABASE_KEY: "sb_publishable_jx3ObiHYNQlTsNauipuHeA_XGBgn9d8",
+  SUPABASE_URL: "https://yvzggqzxgsxvzcvhntzk.supabase.co",
+  SUPABASE_KEY: "sb_publishable_82SjvoyrNdTa7PYknfE1Rw_C462WXhh",
   WHATSAPP_LOJA: "558596822257",
   // endereço do site (vai na mensagem de WhatsApp para a cliente acompanhar o pedido)
   SITE_URL: "https://enzokaleb01.github.io/nuvella/",

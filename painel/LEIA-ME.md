@@ -41,7 +41,7 @@ O painel é um PWA. No Chrome/Edge (Android ou computador) aparece o botão **In
 2. **Mesmo com o painel fechado (app ntfy):** crie o segredo `NTFY_TOPICO` no Supabase com um nome difícil de adivinhar (12 a 64 letras/números, ex.: `nuvella-pedidos-8kq3m2x7`) e assine esse tópico no app **ntfy**. Chega um aviso a cada pagamento confirmado. Para o resumo diário de atrasos, publique a função `avisos` e agende no SQL Editor:
    ```sql
    select cron.schedule('avisos-nuvella', '0 11 * * *', $$
-     select net.http_post('https://lwczufewpptvcxyyybcp.supabase.co/functions/v1/avisos',
+     select net.http_post('https://yvzggqzxgsxvzcvhntzk.supabase.co/functions/v1/avisos',
        headers => jsonb_build_object('x-webhook-secret', 'O-MESMO-WEBHOOK_SECRET'));
    $$);
    ```
@@ -61,10 +61,10 @@ update public.perfis set papel = 'vendedor'
 
 **3. Funções** (com a [CLI do Supabase](https://supabase.com/docs/guides/cli), da pasta principal da loja):
 ```bash
-supabase functions deploy google-oauth --no-verify-jwt --project-ref lwczufewpptvcxyyybcp
-supabase functions deploy google       --no-verify-jwt --project-ref lwczufewpptvcxyyybcp
-supabase functions deploy instagram    --no-verify-jwt --project-ref lwczufewpptvcxyyybcp
-supabase functions deploy avisos       --no-verify-jwt --project-ref lwczufewpptvcxyyybcp
+supabase functions deploy google-oauth --no-verify-jwt --project-ref yvzggqzxgsxvzcvhntzk
+supabase functions deploy google       --no-verify-jwt --project-ref yvzggqzxgsxvzcvhntzk
+supabase functions deploy instagram    --no-verify-jwt --project-ref yvzggqzxgsxvzcvhntzk
+supabase functions deploy avisos       --no-verify-jwt --project-ref yvzggqzxgsxvzcvhntzk
 ```
 (As de pagamento estão no LEIA-ME principal. `--no-verify-jwt` porque Google, Meta e o agendador não mandam login; cada função confere o login ou a senha por dentro.)
 
@@ -74,7 +74,7 @@ Tudo logado na **conta Google da loja**.
 
 1. No [Google Cloud Console](https://console.cloud.google.com/): crie um projeto e ative **Google Calendar API**, **Google Drive API** e **Google Sheets API**.
 2. *Tela de consentimento OAuth*, tipo Externo, com o e-mail da loja como usuário de teste.
-3. *Credenciais > ID do cliente OAuth > Aplicativo da Web*, com o redirecionamento `https://lwczufewpptvcxyyybcp.supabase.co/functions/v1/google-oauth`.
+3. *Credenciais > ID do cliente OAuth > Aplicativo da Web*, com o redirecionamento `https://yvzggqzxgsxvzcvhntzk.supabase.co/functions/v1/google-oauth`.
 4. Em **Edge Functions > Secrets**: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `PAINEL_URL` (endereço do painel), `GOOGLE_CONTA` (e-mail da loja; o painel recusa outra conta) e `WEBHOOK_SECRET` (senha longa).
 5. No painel: **Agenda de entregas > Conectar Google**.
 
@@ -89,7 +89,7 @@ O site grava cada etapa da compra uma vez por visita, com um código aleatório 
 1. A conta do Instagram precisa ser **profissional** e ligada a uma página do Facebook.
 2. Em [developers.facebook.com](https://developers.facebook.com/), crie um app (tipo Empresa), adicione **Instagram** e gere um token de acesso de longa duração com as permissões `instagram_basic`, `instagram_manage_comments`, `instagram_manage_messages` e `pages_show_list`. Anote o id da conta do Instagram.
 3. No Supabase, **Edge Functions > Secrets**: `IG_TOKEN` (o token), `IG_USER_ID` (o id), `META_APP_SECRET` (Configurações do app > Básico > Chave secreta) e `META_VERIFY_TOKEN` (uma senha que você inventa, 12+ caracteres).
-4. No app da Meta, em **Webhooks > Instagram**, URL de retorno `https://lwczufewpptvcxyyybcp.supabase.co/functions/v1/instagram`, token de verificação = o `META_VERIFY_TOKEN`, e assine **comments** e **messages**.
+4. No app da Meta, em **Webhooks > Instagram**, URL de retorno `https://yvzggqzxgsxvzcvhntzk.supabase.co/functions/v1/instagram`, token de verificação = o `META_VERIFY_TOKEN`, e assine **comments** e **messages**.
 5. No painel, aba **Instagram > Nova resposta**: palavras-chave, resposta no comentário e/ou mensagem no direct.
 
 Enquanto o app da Meta estiver em modo de desenvolvimento, só responde contas marcadas como testadoras. Para responder todo mundo, a Meta pede a revisão do app. O token de longa duração vale 60 dias: quando vencer, o painel avisa e é só trocar o `IG_TOKEN`.

@@ -1424,6 +1424,15 @@ end $$;
 revoke all on function public.funil_trafego(timestamptz, timestamptz) from public, anon;
 grant execute on function public.funil_trafego(timestamptz, timestamptz) to authenticated;
 
+-- Trava extra: funções de gatilho e de apoio não podem ser chamadas pela API
+-- (o Supabase dá EXECUTE para anon/authenticated em toda função nova).
+revoke execute on function public.estoque_itens(), public.estoque_status(), public.proteger_pagamento(), public.ajustar_pedido(),
+  public.criar_perfil_novo_usuario(), public.proteger_papel(), public.definir_preco_item(), public.itens_mudaram(),
+  public.proteger_vendedor(), public.proteger_status(), public.registrar_historico()
+  from public, anon, authenticated;
+revoke execute on function public.eh_admin(), public.eh_equipe() from public, anon;
+grant execute on function public.eh_admin(), public.eh_equipe() to authenticated;
+
 -- Para virar admin manualmente (se precisar):
 --   update public.perfis set papel = 'admin' where id =
 --     (select id from auth.users where email = 'SEU-EMAIL-AQUI');
