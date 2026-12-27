@@ -91,7 +91,7 @@
 
   const CATEGORIAS = [
     { id: "simples", nome: "Toucas de cetim simples", curto: "Simples", foto: "img/criativos/c-simples-chocolate-e-champanhe.webp", texto: "Varejo R$ 5 · atacado R$ 2" },
-    { id: "premium", nome: "Premium: touca + xuxinha", curto: "Premium", foto: "img/criativos/c-kit-simples-champanhe.webp", texto: "Kits de touca com xuxinha" },
+    { id: "premium", nome: "Premium: touca + xuxinha", curto: "Premium", foto: "img/criativos/c-kit-simples-champanhe.webp", texto: "Kit = preço da touca + preço da xuxinha" },
     { id: "faixa", nome: "Toucas com faixa", curto: "Com faixa", foto: "img/criativos/c-faixa-chocolate-e-nude.webp", texto: "Varejo R$ 10 · atacado R$ 5" },
     { id: "duplas", nome: "Toucas duplas com faixa", curto: "Dupla com faixa", foto: "img/criativos/c-dupla-faixa-pink-e-perola.webp", texto: "Dupla face · varejo R$ 20 · atacado R$ 10" },
     { id: "reguladora", nome: "Toucas duplas com reguladora", curto: "Com reguladora", foto: "img/criativos/c-reguladora-roxo-e-lilas.webp", texto: "Ajuste regulável · varejo R$ 15 · atacado R$ 7" },
@@ -170,6 +170,18 @@
   }, 0);
   const unitario = (p, qtd) => temAtacado(p) && qtd >= p.atacado_min ? p.preco_atacado : p.preco;
 
+  // campo de quantidade que aceita digitar (ex.: 50 peças no atacado)
+  function campoQtd(valor, max, aoMudar) {
+    const inp = h("input", { type: "number", inputmode: "numeric", min: 1, max: Math.max(1, max), step: 1, value: String(valor), "aria-label": "Quantidade" });
+    inp.addEventListener("change", () => {
+      let n = Math.floor(Number(inp.value));
+      if (!Number.isFinite(n) || n < 1) n = 1;
+      if (n > max) { avisar("Só temos " + max + " disponíveis."); n = Math.max(1, max); }
+      aoMudar(n);
+    });
+    return inp;
+  }
+
   function card(p, look) {
     const esgotado = p.estoque <= 0;
     const tag = esgotado ? h("span", { class: "tag alerta" }, "Esgotado")
@@ -206,24 +218,11 @@
       look("dupla", "faixa-5", "Petróleo ou preto", "Petróleo", "Petróleo"),
       look("dupla", "faixa-6", "Preto e turquesa", "Preto", "Turquesa")
     ],
-    dia: [
-      look("simples", "simples-1", "Pink ou pérola", "Pink"),
-      look("simples", "simples-2", "Chocolate ou caramelo", "Chocolate"),
-      look("simples", "simples-3", "Turquesa ou pêssego", "Turquesa"),
-      look("simples", "simples-4", "Preto ou prata", "Preto"),
-      look("simples", "simples-5", "Marinho ou azul céu", "Marinho"),
-      look("simples", "simples-6", "Esmeralda ou champanhe", "Esmeralda"),
-      look("simples", "simples-7", "Lilás ou rosa", "Lilás"),
-      look("simples", "simples-8", "Vinho ou nude", "Vinho")
-    ],
-    premium: [
-      look("kit-touca-xuxinha", "combo-1", "Rosa", "Rosa bebê"),
-      look("kit-touca-xuxinha", "combo-2", "Vinho e nude", "Vinho"),
-      look("kit-touca-xuxinha", "combo-3", "Lilás e roxo", "Lilás"),
-      look("kit-touca-xuxinha", "combo-4", "Preto e prata", "Preto"),
-      look("kit-touca-xuxinha", "combo-5", "Petróleo e prata", "Petróleo"),
-      look("kit-touca-xuxinha", "combo-6", "Esmeralda e champanhe", "Esmeralda")
-    ],
+    // Dia a dia: toucas simples de uma cor (foto da própria touca)
+    dia: ["simples-preto", "simples-lilas", "simples-pink", "simples-vinho", "simples-champanhe", "simples-esmeralda", "simples-marinho", "simples-rosa-bebe", "simples-nude", "simples-petroleo"],
+    // Premium: kits variados (simples de uma cor, dupla com faixa e dupla com reguladora, cada um com xuxinha)
+    premium: ["kit-simples-preto", "kit-faixa-roxo-pink", "kit-reg-pink-perola", "kit-simples-nude", "kit-faixa-marrom-nude", "kit-reg-roxo-lilas",
+      "kit-simples-lilas", "kit-faixa-esmeralda-champanhe", "kit-reg-preto-champanhe", "kit-simples-pink", "kit-faixa-vinho-nude", "kit-simples-esmeralda"],
     xux: [
       look("xuxinha", "xuxinha-1", "Caramelo, preto ou chocolate", "Caramelo"),
       look("xuxinha", "xuxinha-2", "Rosa, vinho ou nude", "Rosa bebê"),
@@ -234,7 +233,9 @@
   };
   let abaAtual = "mais";
   function cardsDaAba() {
-    const cards = LOOKS[abaAtual].map((l) => [produtos.find((p) => p.codigo === l.codigo), l]).filter(([p]) => p).map(([p, l]) => card(p, l));
+    // uma aba pode ser lista de artes (look) ou lista de códigos de produto (foto da própria peça)
+    const cards = LOOKS[abaAtual].map((l) => typeof l === "string" ? [produtos.find((p) => p.codigo === l), null] : [produtos.find((p) => p.codigo === l.codigo), l])
+      .filter(([p]) => p).map(([p, l]) => card(p, l || undefined));
     // se o produto saiu do catálogo, mostra o que houver da categoria
     if (cards.length) return cards;
     const cat = { mais: "faixa", dia: "simples", premium: "premium", xux: "acessorios" }[abaAtual];
@@ -273,7 +274,7 @@
   function corDoTopo() { document.body.classList.toggle("abre-topo", window.scrollY < 80); }
   window.addEventListener("scroll", corDoTopo, { passive: true });
 
-  const CAPAS = { simples: V + "simples-1.webp", faixa: V + "faixa-1.webp", premium: V + "combo-1.webp", acessorios: V + "xuxinha-2.webp" };
+  const CAPAS = { simples: "img/loja/touca-lilas.webp", premium: "img/loja/kit-faixa-roxo-pink.webp", acessorios: V + "xuxinha-2.webp", duplas: "img/loja/faixa-roxo-pink.webp" };
   function renderCats() {
     const g = $("#gradeCats"); g.replaceChildren();
     const rod = $("#linksCats"); rod.replaceChildren();
@@ -289,7 +290,7 @@
     // último card leva para o "Monte a sua"
     g.append(h("a", { class: "colecao monte-card", href: "#monte" },
       h("span", { class: "capa" }, desenhoPeca("faixa", corHex("Roxo"), corHex("Pink")), h("em", null, "Do seu jeito")),
-      h("span", { class: "info" }, h("span", null, h("b", null, "Monte a sua"), h("small", null, "Escolha as cores da touca, da faixa ou da xuxinha")), seta())));
+      h("span", { class: "info" }, h("span", null, h("b", null, "Monte a sua"), h("small", null, "Touca simples, com faixa, dupla, reguladora, modelador ou xuxinha")), seta())));
   }
 
   /* ---------- "Monte a sua": desenho em SVG que muda de cor na hora ---------- */
@@ -349,6 +350,18 @@
         sv("circle", { cx: 200, cy: 200, r: 110, fill: "none", stroke: "#000", "stroke-opacity": ".16", "stroke-width": 26 }),
         sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: brilho }));
       s.append(g);
+      return s;
+    }
+    if (tipo === "modelador") {
+      // modelador de cachos: tubo de cetim em forma de U, visto de cima
+      const U = "M118 340 C96 150 150 70 200 70 C250 70 304 150 282 340";
+      const enrug = sv("g", { filter: "url(#" + id + "macio)" });
+      for (let i = 0; i < 16; i++) enrug.append(sv("path", { d: U, fill: "none", stroke: i % 2 ? "#fff" : "#000", "stroke-opacity": i % 2 ? ".16" : ".18",
+        "stroke-width": 44, "stroke-dasharray": "3 " + (19 + (i * 7) % 9), "stroke-dashoffset": String(i * 23) }));
+      s.append(sv("path", { d: U, fill: "none", stroke: "#3a1a24", "stroke-opacity": ".3", "stroke-width": 52, "stroke-linecap": "round", transform: "translate(8 14)", filter: "url(#" + id + "sombra)" }),
+        sv("path", { d: U, fill: "none", stroke: c1, "stroke-width": 50, "stroke-linecap": "round" }),
+        enrug,
+        sv("path", { d: U, fill: "none", stroke: "#fff", "stroke-opacity": ".4", "stroke-width": 10, "stroke-linecap": "round", transform: "translate(-9 -6)", filter: "url(#" + id + "macio)" }));
       return s;
     }
     // touca vista de cima, como nas fotos: babado franzido por fora,
@@ -425,20 +438,38 @@
       dobrasCopa.append(sv("path", { d: "M" + P(t, 20) + "Q" + P(t + 0.35, 55) + " " + P(t + 0.2, rc), fill: "none", stroke: i % 2 ? "#fff" : "#000", "stroke-opacity": i % 2 ? ".3" : ".22", "stroke-width": 10 }));
     }
     s.append(sv("g", { "clip-path": "url(#" + id + "copa)" },
-      sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: c1 }), dobrasCopa,
+      sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: tipo === "reguladora" ? c2 : c1 }), dobrasCopa,
       sv("circle", { cx: 200, cy: 200, r: rc, fill: "url(#" + id + "copaLuz)" }),
       sv("ellipse", { cx: 176, cy: 170, rx: 34, ry: 18, fill: "#fff", opacity: ".38", filter: "url(#" + id + "luz)", transform: "rotate(-30 176 170)" }),
       sv("circle", { cx: 200, cy: 200, r: rc, fill: "none", stroke: "#000", "stroke-opacity": ".28", "stroke-width": 6, filter: "url(#" + id + "macio)" })));
+    if (tipo === "reguladora") {
+      // cordão regulador saindo do elástico, com a trava de pérola
+      const a0 = 0.78;
+      const cord = (da, r2) => "M" + P(a0 + da, 102) + "Q" + P(a0 + da * 3, 132) + " " + P(a0, r2);
+      s.append(sv("g", { fill: "none", "stroke-linecap": "round" },
+        sv("path", { d: cord(-0.05, 168), stroke: "#000", "stroke-opacity": ".3", "stroke-width": 7, transform: "translate(2 4)" }),
+        sv("path", { d: cord(0.05, 168), stroke: "#000", "stroke-opacity": ".3", "stroke-width": 7, transform: "translate(2 4)" }),
+        sv("path", { d: cord(-0.05, 168), stroke: "#2a1418", "stroke-opacity": ".45", "stroke-width": 8 }),
+        sv("path", { d: cord(0.05, 168), stroke: "#2a1418", "stroke-opacity": ".45", "stroke-width": 8 }),
+        sv("path", { d: cord(-0.05, 168), stroke: c2, "stroke-width": 5 }),
+        sv("path", { d: cord(0.05, 168), stroke: c2, "stroke-width": 5 })),
+        sv("circle", { cx: 200 + 150 * Math.cos(a0), cy: 200 + 150 * Math.sin(a0), r: 17, fill: "#f3ece4", stroke: "#000", "stroke-opacity": ".25", "stroke-width": 2 }),
+        sv("circle", { cx: 195 + 150 * Math.cos(a0), cy: 195 + 150 * Math.sin(a0), r: 5, fill: "#fff", opacity: ".9" }));
+    }
     void anel;
     return s;
   }
 
+  // desenho: qual SVG usar; uma = a faixa tem a mesma cor da touca
   const TIPOS_MONTE = [
-    { id: "simples", codigo: "simples", nome: "Touca simples", partes: [["cor", "Cor da touca"]] },
-    { id: "faixa", codigo: "dupla", nome: "Touca com faixa", partes: [["cor", "Cor da touca"], ["cor2", "Cor da faixa"]] },
-    { id: "xuxinha", codigo: "xuxinha", nome: "Xuxinha", partes: [["cor", "Cor da xuxinha"]] }
+    { id: "simples", codigo: "simples", desenho: "simples", nome: "Touca simples", partes: [["cor", "Cor da touca"]] },
+    { id: "faixa", codigo: "faixa", desenho: "faixa", uma: true, nome: "Com faixa (uma cor)", partes: [["cor", "Cor da touca"]] },
+    { id: "dupla", codigo: "dupla", desenho: "faixa", nome: "Dupla com faixa", partes: [["cor", "Cor da touca"], ["cor2", "Cor da faixa"]] },
+    { id: "reguladora", codigo: "reguladora", desenho: "reguladora", nome: "Dupla com reguladora", partes: [["cor", "Cor de fora"], ["cor2", "Cor de dentro"]] },
+    { id: "modelador", codigo: "modelador", desenho: "modelador", nome: "Modelador de cachos", partes: [["cor", "Cor do modelador"]] },
+    { id: "xuxinha", codigo: "xuxinha", desenho: "xuxinha", nome: "Xuxinha", partes: [["cor", "Cor da xuxinha"]] }
   ];
-  const monte = { tipo: "faixa", cor: "Roxo", cor2: "Pink", modelo: null, qtd: 1 };
+  const monte = { tipo: "dupla", cor: "Roxo", cor2: "Pink", modelo: null, qtd: 1 };
   function renderMonte() {
     const caixa = $("#monteOpcoes"), palco = $("#monteDesenho");
     if (!caixa || !palco) return;
@@ -453,8 +484,10 @@
     const livre = () => Math.max(0, p.estoque - noCarrinho(p.codigo));
     if (monte.qtd > livre()) monte.qtd = Math.max(1, livre());
 
-    const resumo = () => tipo.nome + (tipo.id === "faixa" ? ", touca " + monte.cor + " com faixa " + monte.cor2 : ", cor " + monte.cor);
-    palco.replaceChildren(desenhoPeca(tipo.id, corHex(monte.cor), corHex(monte.cor2)));
+    const duas = tipo.partes.length > 1;
+    const resumo = () => tipo.nome + (tipo.id === "dupla" ? ", touca " + monte.cor + " com faixa " + monte.cor2
+      : tipo.id === "reguladora" ? ", " + monte.cor + " por fora e " + monte.cor2 + " por dentro" : ", cor " + monte.cor);
+    palco.replaceChildren(desenhoPeca(tipo.desenho, corHex(monte.cor), corHex(duas ? monte.cor2 : monte.cor)));
     palco.setAttribute("aria-label", "Desenho da " + resumo());
     $("#monteLegenda").textContent = resumo();
 
@@ -477,13 +510,13 @@
       h("div", { class: "monte-fim" },
         h("div", { class: "qtd" },
           h("button", { type: "button", "aria-label": "Diminuir", onclick: () => { monte.qtd = Math.max(1, monte.qtd - 1); renderMonte(); } }, "−"),
-          h("output", { "aria-live": "polite" }, String(monte.qtd)),
+          campoQtd(monte.qtd, livre(), (n) => { monte.qtd = n; renderMonte(); }),
           h("button", { type: "button", "aria-label": "Aumentar", onclick: () => { if (monte.qtd < livre()) { monte.qtd++; renderMonte(); } else avisar("Só temos " + livre() + " disponíveis."); } }, "+")),
         h("p", { class: "preco" }, brl(unit * monte.qtd))),
       h("div", { class: "acoes" },
         h("button", { class: "btn btn-pri btn-cheio", type: "button", disabled: livre() <= 0 ? true : null, onclick: () => {
           if (livre() <= 0) return;
-          adicionar(p, { cor: monte.cor, cor2: p.duas_cores ? monte.cor2 : null, modelo: monte.modelo, qtd: monte.qtd });
+          adicionar(p, { cor: monte.cor, cor2: p.duas_cores && duas ? monte.cor2 : null, modelo: monte.modelo, qtd: monte.qtd });
           avisar(monte.qtd + "× " + p.nome + " no carrinho"); renderMonte();
         } }, icone("sacola"), livre() <= 0 ? "Indisponível" : "Adicionar ao carrinho"))
     ].filter(Boolean));
@@ -692,7 +725,7 @@
     const livre = () => Math.max(0, p.estoque - noCarrinho(p.codigo));
 
     const m = $("#modalProduto"); m.replaceChildren();
-    const out = h("output", { "aria-live": "polite" }, "1");
+    const out = campoQtd(1, livre(), (n) => { sel.qtd = n; atualizar(); });
     const txtEstoque = h("p", { class: "estoque" });
     const dica = h("p", { class: "dica" });
     const precoEl = h("p", { class: "preco" });
@@ -702,7 +735,7 @@
     function atualizar() {
       const lv = livre();
       if (sel.qtd > lv) sel.qtd = Math.max(1, lv);
-      out.textContent = String(sel.qtd);
+      out.value = String(sel.qtd); out.max = String(Math.max(1, lv));
       precoEl.textContent = brl(unit());
       txtEstoque.textContent = lv <= 0 ? (p.estoque <= 0 ? "Esgotado no momento." : "Você já colocou todo o estoque no carrinho.")
         : lv + (lv === 1 ? " disponível" : " disponíveis") + (noCarrinho(p.codigo) ? " (além das " + noCarrinho(p.codigo) + " no carrinho)" : "");
@@ -800,7 +833,7 @@
     return unitario(p, qtdLinha(p.linha));
   }
   const totalCarrinho = () => carrinho.reduce((s, i) => s + precoItem(i) * i.qtd, 0);
-  const descreverOpcoes = (i) => [i.cor && (i.cor2 ? i.cor + " com faixa " + i.cor2 : i.cor), i.modelo].filter(Boolean).join(" · ");
+  const descreverOpcoes = (i) => [i.cor && (i.cor2 ? i.cor + (i.codigo === "reguladora" ? " por fora, " + i.cor2 + " por dentro" : " com faixa " + i.cor2) : i.cor), i.modelo].filter(Boolean).join(" · ");
 
   const dlgC = $("#dlgCarrinho");
   let passo = "itens"; // itens | dados | pagar | ok
@@ -824,7 +857,7 @@
   }
 
   // peça de cor escolhida: mostra o desenho com as cores dela, não uma foto de outra cor
-  const TIPO_DESENHO = { simples: "simples", dupla: "faixa", xuxinha: "xuxinha" };
+  const TIPO_DESENHO = { simples: "simples", faixa: "faixa", dupla: "faixa", reguladora: "reguladora", modelador: "modelador", xuxinha: "xuxinha" };
   function miniatura(p, i) {
     const tipo = TIPO_DESENHO[p.codigo];
     if (tipo && i.cor) return h("span", { class: "mini-desenho", role: "img", "aria-label": p.nome + " " + descreverOpcoes(i) }, desenhoPeca(tipo, corHex(i.cor), corHex(i.cor2 || i.cor)));
@@ -848,7 +881,7 @@
         const outros = noCarrinho(i.codigo) - i.qtd;
         const nova = i.qtd + d;
         if (nova < 1) return;
-        if (outros + nova > p.estoque) { avisar("Só temos " + p.estoque + " de " + p.nome + "."); return; }
+        if (outros + nova > p.estoque) { avisar("Só temos " + p.estoque + " de " + p.nome + "."); renderGaveta(); return; }
         i.qtd = nova; salvarCarrinho(); renderGaveta();
       };
       corpo.append(h("div", { class: "item" },
@@ -857,7 +890,7 @@
           h("small", null, brl(precoItem(i)) + " cada"),
           h("div", { class: "qtd", style: { marginTop: "8px" } },
             h("button", { type: "button", "aria-label": "Diminuir " + p.nome, onclick: () => mudar(-1) }, "−"),
-            h("output", null, String(i.qtd)),
+            campoQtd(i.qtd, p.estoque - (noCarrinho(i.codigo) - i.qtd), (n) => mudar(n - i.qtd)),
             h("button", { type: "button", "aria-label": "Aumentar " + p.nome, onclick: () => mudar(1) }, "+"))),
         h("div", { class: "dir" }, h("b", null, brl(precoItem(i) * i.qtd)),
           h("button", { class: "tirar", type: "button", onclick: () => { carrinho = carrinho.filter((x) => x !== i); salvarCarrinho(); renderGaveta(); } }, "Remover"))));

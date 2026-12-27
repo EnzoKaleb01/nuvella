@@ -353,6 +353,46 @@ from (values
   ('kit-simples', 10.00, 3.50), ('kit-faixa', 15.00, 6.50), ('kit-reguladora', 20.00, 8.50)
 ) as v(linha, preco, atacado)
 where p.linha = v.linha;
+
+-- 27/12 (5): toucas de duas cores com faixa vão para "Dupla com faixa"; kits com dupla com faixa;
+-- Monte a sua ganha touca com faixa de uma cor, dupla com reguladora e modelador; estoque maior.
+-- kit = preço de varejo da touca + o da xuxinha (regra do Kaleb); atacado = soma dos atacados.
+update public.produtos
+   set categoria = 'duplas', linha = 'dupla-faixa',
+       nome = 'Touca dupla com faixa ' || replace(substr(nome, 17), ' & ', ' e ')
+ where codigo like 'faixa-%' and categoria = 'faixa' and nome like 'Touca com Faixa %';
+update public.produtos
+   set linha = 'kit-dupla-faixa',
+       nome = 'Kit Dupla com Faixa + Xuxinha ' || replace(substr(nome, 31), ' & ', ' e ')
+ where codigo like 'kit-faixa-%' and nome like 'Kit Touca com Faixa + Xuxinha %';
+update public.produtos set linha = 'dupla-faixa', nome = 'Touca Dupla com Faixa' where codigo = 'dupla';
+
+insert into public.produtos (codigo, nome, preco, preco_atacado, atacado_min, categoria, linha, descricao, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem)
+select v.codigo, v.nome, v.preco, v.atacado, 10, 'monte', v.linha, v.descricao, 500, v.foto,
+       (select cores from public.produtos where codigo = 'simples'), v.modelos, v.duas, false, 5
+from (values
+  ('faixa', 'Touca com Faixa', 10.00, 5.00, 'faixa', 'Touca de cetim com faixa larga da mesma cor. Escolha a cor e monte a sua.', 'img/criativos/c-faixa-roxo-e-lilas.webp', array['Padrão','G (cabelo volumoso)']::text[], false),
+  ('reguladora', 'Touca Dupla com Reguladora', 15.00, 7.00, 'reguladora', 'Touca dupla face com cordão regulador: um lado de cada cor, ajusta na medida da cabeça.', 'img/criativos/c-reguladora-roxo-e-lilas.webp', array['Padrão','G (cabelo volumoso)']::text[], true),
+  ('modelador', 'Modelador de Cachos', 10.00, 6.50, 'modelador', 'Modelador de cachos de cetim: enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.', 'img/criativos/c-modelador-preto.webp', '{}'::text[], false)
+) as v(codigo, nome, preco, atacado, linha, descricao, foto, modelos, duas)
+on conflict (codigo) do nothing;
+
+update public.produtos p set preco = v.preco, preco_atacado = v.atacado, atacado_min = 10, atualizado_em = now()
+from (values ('dupla-faixa', 20.00, 10.00), ('kit-dupla-faixa', 25.00, 11.50)) as v(linha, preco, atacado)
+where p.linha = v.linha;
+
+-- Estoque: os produtos foram criados com 5 a 40 peças, o que travava a compra em 10.
+-- Sobe para 500 UMA vez só (a tabela abaixo lembra que já rodou, para não apagar o
+-- estoque que o Kaleb ajustar no painel depois). Ninguém de fora lê essa tabela.
+create table if not exists public.migracoes_feitas (id text primary key, feito_em timestamptz not null default now());
+alter table public.migracoes_feitas enable row level security;
+revoke all on public.migracoes_feitas from anon, authenticated;
+do $$ begin
+  if not exists (select 1 from public.migracoes_feitas where id = '2712-estoque-500') then
+    update public.produtos set estoque = 500 where estoque between 1 and 40;
+    insert into public.migracoes_feitas (id) values ('2712-estoque-500');
+  end if;
+end $$;
 -- ---------------------------------------------------------------------
 -- 4. PEDIDOS
 -- ---------------------------------------------------------------------
