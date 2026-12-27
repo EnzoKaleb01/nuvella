@@ -173,6 +173,57 @@ update public.produtos p
 update public.produtos set descricao = 'Touca de cetim com xuxinhas combinando. Um presente pronto para quem cuida do cabelo.'
  where codigo = 'kit-touca-xuxinha' and descricao like '%[TROCAR]%';
 
+-- 27/12: um produto por cor (touca simples, xuxinha e kit), cada um com a sua foto e sem escolher cor.
+-- Os produtos antigos com escolha de cor ficam na categoria "monte": não aparecem na lista da loja,
+-- só no "Monte a sua" e nas artes da vitrine. [TROCAR] estoque de cada cor.
+alter table public.produtos drop constraint if exists produtos_categoria_check;
+alter table public.produtos add constraint produtos_categoria_check
+  check (categoria in ('simples','premium','faixa','duplas','acessorios','kits','monte'));
+insert into public.produtos (codigo, nome, preco, preco_atacado, atacado_min, categoria, descricao, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem)
+select v.codigo, v.nome, v.preco, v.preco_atacado, 10, v.categoria, v.descricao, v.estoque, v.foto, '{}', v.modelos, false, v.destaque, v.ordem
+from (values
+  ('simples-preto','Touca Simples Preto',10.00,12.00,'simples','Touca de cetim preto, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-preto.webp',array['Padrão','G (cabelo volumoso)'],true,30),
+  ('simples-lilas','Touca Simples Lilás',10.00,12.00,'simples','Touca de cetim lilás, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-lilas.webp',array['Padrão','G (cabelo volumoso)'],true,31),
+  ('simples-petroleo','Touca Simples Petróleo',10.00,12.00,'simples','Touca de cetim petróleo, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-petroleo.webp',array['Padrão','G (cabelo volumoso)'],true,32),
+  ('simples-nude','Touca Simples Nude',10.00,12.00,'simples','Touca de cetim nude, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-nude.webp',array['Padrão','G (cabelo volumoso)'],true,33),
+  ('simples-champanhe','Touca Simples Champanhe',10.00,12.00,'simples','Touca de cetim champanhe, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-champanhe.webp',array['Padrão','G (cabelo volumoso)'],false,34),
+  ('simples-rosa-bebe','Touca Simples Rosa bebê',10.00,12.00,'simples','Touca de cetim rosa bebê, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-rosa-bebe.webp',array['Padrão','G (cabelo volumoso)'],false,35),
+  ('simples-rosa-antigo','Touca Simples Rosa antigo',10.00,12.00,'simples','Touca de cetim rosa antigo, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-rosa-antigo.webp',array['Padrão','G (cabelo volumoso)'],false,36),
+  ('simples-pink','Touca Simples Pink',10.00,12.00,'simples','Touca de cetim pink, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-pink.webp',array['Padrão','G (cabelo volumoso)'],false,37),
+  ('simples-roxo','Touca Simples Roxo',10.00,12.00,'simples','Touca de cetim roxo, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-roxo.webp',array['Padrão','G (cabelo volumoso)'],false,38),
+  ('simples-vinho','Touca Simples Vinho',10.00,12.00,'simples','Touca de cetim vinho, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-vinho.webp',array['Padrão','G (cabelo volumoso)'],false,39),
+  ('simples-vermelho','Touca Simples Vermelho',10.00,12.00,'simples','Touca de cetim vermelho, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-vermelho.webp',array['Padrão','G (cabelo volumoso)'],false,40),
+  ('simples-marrom','Touca Simples Marrom',10.00,12.00,'simples','Touca de cetim marrom, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-marrom.webp',array['Padrão','G (cabelo volumoso)'],false,41),
+  ('simples-dourado','Touca Simples Dourado',10.00,12.00,'simples','Touca de cetim dourado, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-dourado.webp',array['Padrão','G (cabelo volumoso)'],false,42),
+  ('simples-azul-sereno','Touca Simples Azul sereno',10.00,12.00,'simples','Touca de cetim azul sereno, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-azul-sereno.webp',array['Padrão','G (cabelo volumoso)'],false,43),
+  ('simples-marinho','Touca Simples Marinho',10.00,12.00,'simples','Touca de cetim marinho, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-marinho.webp',array['Padrão','G (cabelo volumoso)'],false,44),
+  ('simples-esmeralda','Touca Simples Esmeralda',10.00,12.00,'simples','Touca de cetim esmeralda, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-esmeralda.webp',array['Padrão','G (cabelo volumoso)'],false,45),
+  ('xuxinha-rosa','Xuxinha Rosa',3.00,null,'acessorios','Xuxinha de cetim rosa que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-rosa.webp',array[]::text[],true,60),
+  ('xuxinha-preto','Xuxinha Preto',3.00,null,'acessorios','Xuxinha de cetim preto que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-preto.webp',array[]::text[],true,61),
+  ('xuxinha-perola','Xuxinha Pérola',3.00,null,'acessorios','Xuxinha de cetim pérola que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-perola.webp',array[]::text[],false,62),
+  ('xuxinha-nude','Xuxinha Nude',3.00,null,'acessorios','Xuxinha de cetim nude que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-nude.webp',array[]::text[],false,63),
+  ('xuxinha-lilas','Xuxinha Lilás',3.00,null,'acessorios','Xuxinha de cetim lilás que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-lilas.webp',array[]::text[],false,64),
+  ('xuxinha-vinho','Xuxinha Vinho',3.00,null,'acessorios','Xuxinha de cetim vinho que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-vinho.webp',array[]::text[],false,65),
+  ('xuxinha-vermelho','Xuxinha Vermelho',3.00,null,'acessorios','Xuxinha de cetim vermelho que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-vermelho.webp',array[]::text[],false,66),
+  ('xuxinha-pink','Xuxinha Pink',3.00,null,'acessorios','Xuxinha de cetim pink que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-pink.webp',array[]::text[],false,67),
+  ('xuxinha-marrom','Xuxinha Marrom',3.00,null,'acessorios','Xuxinha de cetim marrom que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-marrom.webp',array[]::text[],false,68),
+  ('xuxinha-dourado','Xuxinha Dourado',3.00,null,'acessorios','Xuxinha de cetim dourado que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-dourado.webp',array[]::text[],false,69),
+  ('xuxinha-marinho','Xuxinha Marinho',3.00,null,'acessorios','Xuxinha de cetim marinho que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-marinho.webp',array[]::text[],false,70),
+  ('xuxinha-esmeralda','Xuxinha Esmeralda',3.00,null,'acessorios','Xuxinha de cetim esmeralda que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-esmeralda.webp',array[]::text[],false,71),
+  ('kit-rosa','Kit Touca + Xuxinha Rosa',12.00,null,'kits','Touca de cetim rosa com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-rosa.webp',array['Padrão','G (cabelo volumoso)'],true,80),
+  ('kit-preto','Kit Touca + Xuxinha Preto',12.00,null,'kits','Touca de cetim preto com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-preto.webp',array['Padrão','G (cabelo volumoso)'],true,81),
+  ('kit-lilas','Kit Touca + Xuxinha Lilás',12.00,null,'kits','Touca de cetim lilás com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-lilas.webp',array['Padrão','G (cabelo volumoso)'],false,82),
+  ('kit-vinho','Kit Touca + Xuxinha Vinho',12.00,null,'kits','Touca de cetim vinho com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-vinho.webp',array['Padrão','G (cabelo volumoso)'],false,83),
+  ('kit-nude','Kit Touca + Xuxinha Nude',12.00,null,'kits','Touca de cetim nude com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-nude.webp',array['Padrão','G (cabelo volumoso)'],false,84),
+  ('kit-pink','Kit Touca + Xuxinha Pink',12.00,null,'kits','Touca de cetim pink com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-pink.webp',array['Padrão','G (cabelo volumoso)'],false,85),
+  ('kit-marrom','Kit Touca + Xuxinha Marrom',12.00,null,'kits','Touca de cetim marrom com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-marrom.webp',array['Padrão','G (cabelo volumoso)'],false,86),
+  ('kit-marinho','Kit Touca + Xuxinha Marinho',12.00,null,'kits','Touca de cetim marinho com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-marinho.webp',array['Padrão','G (cabelo volumoso)'],false,87),
+  ('kit-esmeralda','Kit Touca + Xuxinha Esmeralda',12.00,null,'kits','Touca de cetim esmeralda com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-esmeralda.webp',array['Padrão','G (cabelo volumoso)'],false,88),
+  ('kit-dourado','Kit Touca + Xuxinha Dourado',12.00,null,'kits','Touca de cetim dourado com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-dourado.webp',array['Padrão','G (cabelo volumoso)'],false,89)
+) as v(codigo,nome,preco,preco_atacado,categoria,descricao,estoque,foto,modelos,destaque,ordem)
+on conflict (codigo) do nothing;
+update public.produtos set categoria = 'monte' where codigo in ('simples','xuxinha','kit-touca-xuxinha');
+
 -- o produto genérico "premium" do painel antigo dá lugar às 13 combinações
 update public.produtos set ativo = false, categoria = coalesce(categoria,'premium')
  where codigo = 'premium';

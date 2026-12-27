@@ -1369,7 +1369,8 @@ function editarCliente(c) {
    --------------------------------------------------------- */
 const CATEGORIAS = {
   simples: "Toucas de cetim simples", premium: "Toucas premium", faixa: "Toucas com faixa",
-  duplas: "Toucas duplas", acessorios: "Acessórios", kits: "Kits e combos"
+  duplas: "Toucas duplas", acessorios: "Acessórios", kits: "Kits e combos",
+  monte: "Monte a sua (escolha de cor, fora da lista)"
 };
 // fotos "img/..." ficam na pasta da loja, um nível acima do painel
 const fotoSrc = (url) => !url ? "" : /^img\//.test(url) ? "../" + url : url;

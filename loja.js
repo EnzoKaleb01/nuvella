@@ -90,11 +90,11 @@
   const corHex = (n) => COR_HEX[String(n || "").toLowerCase()] || "#E9D6C7";
 
   const CATEGORIAS = [
-    { id: "simples", nome: "Toucas de cetim simples", curto: "Simples", foto: "img/touca-simples.webp", texto: "Uma cor, 26 opções" },
+    { id: "simples", nome: "Toucas de cetim simples", curto: "Simples", foto: "img/touca-simples.webp", texto: "16 cores, uma por touca" },
     { id: "premium", nome: "Toucas premium", curto: "Premium", foto: "img/premium-5.webp", texto: "Combinações prontas" },
     { id: "faixa", nome: "Toucas com faixa", curto: "Com faixa", foto: "img/pessoa-marrom.webp", capa: true, texto: "Você escolhe as duas cores" },
     { id: "duplas", nome: "Toucas duplas", curto: "Duplas", foto: "img/cena-duo.webp", capa: true, texto: "Dupla face" },
-    { id: "acessorios", nome: "Acessórios", curto: "Acessórios", foto: "img/xuxinha.webp", texto: "Xuxinhas de cetim" },
+    { id: "acessorios", nome: "Acessórios", curto: "Acessórios", foto: "img/xuxinha.webp", texto: "Xuxinhas em 12 cores" },
     { id: "kits", nome: "Kits e combos", curto: "Kits", foto: "img/galeria-1.webp", texto: "Para presentear" }
   ];
   const nomeCat = (id) => (CATEGORIAS.find((c) => c.id === id) || {}).nome || "";
@@ -524,7 +524,8 @@
   function renderLoja() {
     const g = $("#gradeLoja"); g.replaceChildren();
     const termo = semAcento(filtro.busca.trim());
-    let lista = produtos.filter((p) => (filtro.cat === "todos" || p.categoria === filtro.cat) &&
+    // "monte" = produtos com escolha de cor, usados só no Monte a sua e nas artes da vitrine
+    let lista = produtos.filter((p) => p.categoria !== "monte" && (filtro.cat === "todos" || p.categoria === filtro.cat) &&
       (!termo || semAcento(p.nome + " " + p.descricao + " " + p.cores.join(" ")).includes(termo)));
     const ord = {
       destaque: (a, b) => (b.destaque - a.destaque) || (a.ordem - b.ordem),
@@ -582,7 +583,7 @@
       onclick: () => { nota = n; botoes.forEach((b, i) => { b.classList.toggle("on", i < n); b.setAttribute("aria-checked", String(i === n - 1)); }); } }, estrela()));
     caixa.append(...botoes);
     const sel = $("#opProduto");
-    const preencher = () => { sel.replaceChildren(h("option", { value: "" }, "Escolha"), ...produtos.map((p) => h("option", { value: p.nome }, p.nome))); };
+    const preencher = () => { sel.replaceChildren(h("option", { value: "" }, "Escolha"), ...produtos.filter((p) => p.categoria !== "monte").map((p) => h("option", { value: p.nome }, p.nome))); };
     preencher(); document.addEventListener("produtos-prontos", preencher);
     $("#formOpiniao").addEventListener("submit", async (e) => {
       e.preventDefault();
