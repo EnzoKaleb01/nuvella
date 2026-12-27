@@ -10,6 +10,7 @@
 //   listar_eventos ..... próximos eventos da agenda (entregas e compromissos)
 //   criar_compromisso .. novo compromisso na agenda
 //   enviar_boleto ...... guarda o PDF do boleto no Drive e registra no banco
+//   remover_compromisso  apaga um compromisso (não de pedido) da agenda
 //   planilha ........... cria/atualiza a planilha "Nuvella — Pedidos" no Google Planilhas
 //   desconectar ........ revoga o acesso ao Google
 //
@@ -384,7 +385,7 @@ Deno.serve(async (req) => {
         if (isNaN(+de) || isNaN(+ate) || +ate - +de > 400 * 864e5) throw new ErroHttp(400, "Período inválido.");
         const params = new URLSearchParams({
           timeMin: de.toISOString(), timeMax: ate.toISOString(),
-          singleEvents: "true", orderBy: "startTime", maxResults: "100", timeZone: FUSO,
+          singleEvents: "true", orderBy: "startTime", maxResults: "250", timeZone: FUSO,
         });
         const d = await google(token, `${CAL}/calendars/${encodeURIComponent(con.calendar_id)}/events?${params}`);
         const eventos = (d.items ?? []).map((e: any) => ({
@@ -417,6 +418,19 @@ Deno.serve(async (req) => {
           }),
         });
         return json({ id: ev.id, link: ev.htmlLink });
+      }
+
+      case "remover_compromisso": {
+        // apaga um compromisso criado pelo painel (as entregas dos pedidos saem pelo próprio pedido)
+        exigirAdmin(usuario);
+        const id = texto(corpo.evento_id, 200);
+        if (!/^[a-zA-Z0-9_-]{5,200}$/.test(id)) throw new ErroHttp(400, "Evento inválido.");
+        const { con, token } = await precisaConexao();
+        const url = `${CAL}/calendars/${encodeURIComponent(con.calendar_id)}/events/${encodeURIComponent(id)}`;
+        const ev = await google(token, url);
+        if (ev.extendedProperties?.private?.toque_pedido) throw new ErroHttp(400, "Esse evento é de um pedido: mude o dia da entrega no próprio pedido.");
+        await removerEvento(token, `${CAL}/calendars/${encodeURIComponent(con.calendar_id)}/events`, id);
+        return json({ removido: true });
       }
 
       case "planilha":

@@ -104,6 +104,36 @@
   let maisVendidos = [];
   const filtro = { cat: "todos", busca: "", ordem: "destaque" };
   let carrinho = lerJSON(CHAVE_CARRINHO, []);
+  /* ---------- funil de tráfego ----------
+     Conta cada etapa da compra UMA vez por visita: visita → viu produto →
+     carrinho → checkout → pedido. Guarda só um código aleatório da visita e
+     de onde ela veio (utm_source/medium/campaign ou o site que mandou o link).
+     Nenhum dado pessoal sai daqui. O banco limita as gravações (registrar_visita). */
+  const FUNIL = (() => {
+    let sessao = null, origem = {};
+    try {
+      sessao = sessionStorage.getItem("nv-sessao");
+      if (!sessao) { sessao = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join(""); sessionStorage.setItem("nv-sessao", sessao); }
+      origem = JSON.parse(sessionStorage.getItem("nv-origem") || "null");
+      if (!origem) {
+        const q = new URLSearchParams(location.search);
+        let ref = ""; try { ref = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, "") : ""; } catch { ref = ""; }
+        if (ref === location.hostname) ref = "";
+        const daRef = /instagram/.test(ref) ? "instagram" : /facebook|fb\.com/.test(ref) ? "facebook" : /google\./.test(ref) ? "google" : /tiktok/.test(ref) ? "tiktok" : /whatsapp|wa\.me/.test(ref) ? "whatsapp" : ref;
+        const limpa = (v) => String(v || "").toLowerCase().replace(/[^a-z0-9_.-]/g, "").slice(0, 40);
+        origem = { origem: limpa(q.get("utm_source")) || limpa(daRef) || "direto", midia: limpa(q.get("utm_medium")), campanha: limpa(q.get("utm_campaign")) };
+        sessionStorage.setItem("nv-origem", JSON.stringify(origem));
+      }
+    } catch { sessao = null; }
+    const feitas = new Set();
+    return function (etapa, pedido) {
+      if (DEMO || !sb || !sessao || feitas.has(etapa)) return;
+      feitas.add(etapa);
+      sb.rpc("registrar_visita", { p_sessao: sessao, p_etapa: etapa, p_origem: origem.origem || "direto", p_midia: origem.midia || null, p_campanha: origem.campanha || null, p_pedido: pedido || null }).then(() => {}, () => {});
+    };
+  })();
+  FUNIL("visita");
+
   function lerJSON(chave, padrao) {
     try { const v = JSON.parse(localStorage.getItem(chave)); return v ?? padrao; } catch { return padrao; }
   }
@@ -715,6 +745,7 @@
 
   function abrirProduto(codigo, look) {
     const p = produtos.find((x) => x.codigo === codigo); if (!p) return;
+    FUNIL("produto");
     const sel = { cor: p.cores[0] || null, cor2: p.duas_cores ? (p.cores[1] || p.cores[0] || null) : null, modelo: p.modelos[0] || null, qtd: 1 };
     if (look && p.cores.includes(look.cor)) sel.cor = look.cor;
     if (look && p.duas_cores && p.cores.includes(look.cor2)) sel.cor2 = look.cor2;
@@ -819,6 +850,7 @@
     const ja = carrinho.find((i) => chaveItem(i) === chaveItem(novo));
     if (ja) ja.qtd += sel.qtd; else carrinho.push(novo);
     salvarCarrinho();
+    FUNIL("carrinho");
     const b = $("#bolhaCarrinho"); b.classList.add("pulo"); setTimeout(() => b.classList.remove("pulo"), 220);
   }
   function atualizarBolha() {
@@ -864,7 +896,7 @@
   }
   function renderGaveta() {
     const g = $("#gaveta"); g.replaceChildren();
-    if (passo === "dados") return renderDados(g);
+    if (passo === "dados") { FUNIL("checkout"); return renderDados(g); }
     if (passo === "ok") return renderOk(g);
     if (passo === "pagar") return renderPagar(g);
     const corpo = h("div", { class: "corpo" }, barraPassos(1));
@@ -1030,6 +1062,7 @@
         if (error) throw error;
         if (!data || !data.numero || !data.chave) throw new Error("Não deu para registrar o pedido. Tente de novo.");
         r = data;
+        FUNIL("pedido", Number(data.numero));
       }
     } catch (e) {
       const msg = String((e && e.message) || "");

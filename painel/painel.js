@@ -74,6 +74,7 @@ const ICONES = {
   foto: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
   estrela: '<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
   instagram: '<rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/>',
+  funil: '<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
   sino: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   instalar: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 6v8M9 11l3 3 3-3M10 18h4"/>',
   usuario: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
@@ -311,6 +312,7 @@ function criarApiSupabase() {
     },
     async excluirIgAutomacao(id) { ok(await sb.from("ig_automacoes").delete().eq("id", id)); },
     async igEventos() { return ok(await sb.from("ig_eventos").select("*").order("criado_em", { ascending: false }).limit(50)); },
+    async funil(de, ate) { return ok(await sb.rpc("funil_trafego", { p_de: de, p_ate: ate })); },
     async googleConectar() {
       const { data, error } = await sb.functions.invoke("google-oauth", { body: { acao: "iniciar" } });
       if (error) {
@@ -410,7 +412,13 @@ function criarApiDemo() {
     { id: 1, tipo: "comentario", de_usuario: "cliente.exemplo", texto: "Qual o preço?", automacao_id: igAuto[0].id, respondido: true, erro: null, criado_em: new Date(Date.now() - 3 * 3600e3).toISOString() },
     { id: 2, tipo: "direct", de_usuario: "1784…", texto: "Vocês fazem atacado?", automacao_id: null, respondido: false, erro: null, criado_em: new Date(Date.now() - 26 * 3600e3).toISOString() }
   ];
-  const eventos = [];
+  // compromissos de exemplo na "Google Agenda" (fora dos pedidos)
+  const emDias = (n, h, m) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, m || 0, 0, 0); return d.toISOString(); };
+  const eventos = [
+    { id: "ex1", titulo: "Comprar cetim no centro (exemplo)", inicio: emDias(1, 9), fim: emDias(1, 11), dia_inteiro: false },
+    { id: "ex2", titulo: "Gravar Reels das toucas novas (exemplo)", inicio: emDias(3, 15), fim: emDias(3, 16), dia_inteiro: false },
+    { id: "ex3", titulo: "Pagar fornecedor (exemplo)", inicio: emDias(-4, 10), fim: emDias(-4, 10, 30), dia_inteiro: false }
+  ];
   const opinioes = [
     { id: uuid(), nome: "Cliente (exemplo)", cidade: "Fortaleza", nota: 5, comentario: "Exemplo de opinião enviada pelo site. As reais aparecem aqui.", produto: "Touca Simples", publicado: true, criado_em: new Date(Date.now() - 2 * 864e5).toISOString() },
     { id: uuid(), nome: "Outra cliente (exemplo)", cidade: null, nota: 4, comentario: "Outro exemplo, este escondido do site.", produto: null, publicado: false, criado_em: new Date(Date.now() - 5 * 864e5).toISOString() }
@@ -504,6 +512,21 @@ function criarApiDemo() {
     },
     async excluirIgAutomacao(id) { const i = igAuto.findIndex((x) => x.id === id); if (i >= 0) igAuto.splice(i, 1); },
     async igEventos() { return espera(igEventos); },
+    async funil(de, ate) {
+      const dias = Math.max(1, Math.round((new Date(ate) - new Date(de)) / 864e5));
+      const linha = (origem, campanha, v, taxas, ticket) => {
+        const n = [Math.round(v * dias / 30)]; taxas.forEach((t) => n.push(Math.round(n[n.length - 1] * t)));
+        return { origem, campanha, visitas: n[0], produto: n[1], carrinho: n[2], checkout: n[3], pedidos: n[4], pagos: n[5], faturamento: n[5] * ticket };
+      };
+      return espera([
+        linha("instagram", "", 820, [0.62, 0.21, 0.55, 0.62, 0.8], 38),
+        linha("instagram", "natal", 410, [0.7, 0.26, 0.6, 0.66, 0.82], 45),
+        linha("direto", "", 300, [0.55, 0.18, 0.5, 0.6, 0.78], 41),
+        linha("whatsapp", "", 190, [0.74, 0.33, 0.66, 0.7, 0.86], 52),
+        linha("google", "", 120, [0.5, 0.15, 0.45, 0.55, 0.75], 36),
+        linha("facebook", "anuncio-dez", 260, [0.45, 0.12, 0.4, 0.5, 0.7], 33)
+      ]);
+    },
     async google(acao, dados) {
       if (acao === "planilha") return { planilha: "https://docs.google.com/spreadsheets/", pedidos: pedidos.length, itens: pedidos.reduce((s, p) => s + p.itens_pedido.length, 0) };
       if (acao === "status") return { conectado: true, email: "agenda@exemplo.test" };
@@ -513,8 +536,9 @@ function criarApiDemo() {
         p.google_evento_id = "demo";
         return { agendado: true };
       }
+      if (acao === "remover_compromisso") { const i = eventos.findIndex((e) => e.id === dados.evento_id); if (i >= 0) eventos.splice(i, 1); return { removido: true }; }
       if (acao === "listar_eventos") {
-        const lista = pedidos.filter((p) => ABERTOS.includes(p.status) && p.prazo_entrega && diasAte(p.prazo_entrega) >= 0)
+        const lista = pedidos.filter((p) => p.google_evento_id && p.prazo_entrega)
           .map((p) => ({ id: p.id, titulo: `Entrega #${p.numero} · ${p.clientes.nome}`, inicio: p.prazo_entrega, dia_inteiro: true, pedido_id: p.id }));
         return { eventos: lista.concat(eventos).sort((a, b) => String(a.inicio).localeCompare(String(b.inicio))) };
       }
@@ -801,6 +825,7 @@ const TELAS = [
   { id: "planilha", rot: "Planilha", ic: "planilha" },
   { id: "agenda", rot: "Agenda de entregas", ic: "agenda" },
   { id: "produtos", rot: "Produtos", ic: "produtos" },
+  { id: "funil", rot: "Funil de tráfego", ic: "funil", admin: true },
   { id: "instagram", rot: "Instagram", ic: "instagram", admin: true },
   { id: "opinioes", rot: "Opiniões", ic: "estrela" },
   { id: "conta", rot: "Minha conta", ic: "usuario" }
@@ -856,7 +881,7 @@ function render() {
       h("div", { style: "margin-top:16px" }, h("button", { class: "btn btn-sec", onclick: carregarTudo }, ic("sync"), "Tentar de novo"))));
     return;
   }
-  const r = { visao: telaVisao, pedidos: telaPedidos, planilha: telaPlanilha, clientes: telaClientes, produtos: telaProdutos, opinioes: telaOpinioes, agenda: telaAgenda, instagram: telaInstagram, conta: telaConta }[S.tela];
+  const r = { visao: telaVisao, pedidos: telaPedidos, planilha: telaPlanilha, clientes: telaClientes, produtos: telaProdutos, opinioes: telaOpinioes, agenda: telaAgenda, funil: telaFunil, instagram: telaInstagram, conta: telaConta }[S.tela];
   sec.replaceChildren(...[].concat(r()));
 }
 
@@ -1811,15 +1836,60 @@ function telaOpinioes() {
 /* ---------------------------------------------------------
    TELA: Agenda (Google Agenda via Edge Function)
    --------------------------------------------------------- */
-let cacheEventos = { carregado: false, lista: [], erro: null, carregando: false };
-async function carregarEventos() {
-  cacheEventos.carregando = true; if (S.tela === "agenda") render();
+/* ---------------------------------------------------------
+   TELA: Agenda de entregas — calendário do mês
+   Mostra as entregas dos pedidos (dia marcado ou prazo) e os
+   compromissos da Google Agenda. O que é criado aqui vai para a
+   Google Agenda (pela função "google"), e cada pedido com dia de
+   entrega entra lá sozinho e muda junto com o pedido.
+   --------------------------------------------------------- */
+const DIAS_SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+let AG = { mes: mesChave(new Date()), dia: hojeISO(), visao: "mes" };
+let cacheEventos = { chave: null, lista: [], erro: null, carregando: false };
+const isoDia = (d) => mesChave(d) + "-" + String(d.getDate()).padStart(2, "0");
+// intervalo visível do calendário (semanas completas do mês)
+function gradeDoMes(chave) {
+  const [a, m] = chave.split("-").map(Number);
+  const primeiro = new Date(a, m - 1, 1);
+  const inicio = new Date(a, m - 1, 1 - primeiro.getDay());
+  const ultimo = new Date(a, m, 0);
+  const fim = new Date(a, m - 1, ultimo.getDate() + (6 - ultimo.getDay()));
+  const dias = [];
+  for (let d = new Date(inicio); d <= fim; d.setDate(d.getDate() + 1)) dias.push(new Date(d));
+  return { dias, inicio, fim: new Date(fim.getFullYear(), fim.getMonth(), fim.getDate() + 1) };
+}
+async function carregarEventos(forcar) {
+  const { inicio, fim } = gradeDoMes(AG.mes);
+  const chave = AG.mes;
+  if (!forcar && cacheEventos.chave === chave && !cacheEventos.erro) return;
+  cacheEventos = { chave, lista: cacheEventos.chave === chave ? cacheEventos.lista : [], erro: null, carregando: true };
+  if (S.tela === "agenda") render();
   try {
-    const r = await API.google("listar_eventos", { de: new Date().toISOString(), ate: new Date(Date.now() + 45 * 864e5).toISOString() });
-    cacheEventos = { carregado: true, lista: r.eventos || [], erro: null, carregando: false };
-  } catch (e) { cacheEventos = { carregado: true, lista: [], erro: mensagemErro(e), carregando: false }; }
+    const r = await API.google("listar_eventos", { de: inicio.toISOString(), ate: fim.toISOString() });
+    if (cacheEventos.chave !== chave) return; // trocou de mês no meio
+    cacheEventos = { chave, lista: r.eventos || [], erro: null, carregando: false };
+  } catch (e) { cacheEventos = { chave, lista: [], erro: mensagemErro(e), carregando: false }; }
   if (S.tela === "agenda") render();
 }
+// tudo o que cai em cada dia: entregas dos pedidos + compromissos do Google
+function itensDaAgenda() {
+  const porDia = new Map();
+  const por = (dia, item) => { if (!porDia.has(dia)) porDia.set(dia, []); porDia.get(dia).push(item); };
+  const pedidosNaAgenda = new Set();
+  S.pedidos.filter((p) => confirmado(p) && p.status !== "cancelado" && diaEntrega(p)).forEach((p) => {
+    pedidosNaAgenda.add(p.id);
+    por(diaEntrega(p), { tipo: "entrega", pedido: p, hora: p.entrega_em ? new Date(p.entrega_em) : null,
+      titulo: "#" + p.numero + " · " + (p.clientes ? p.clientes.nome : ""), concluido: p.status === "concluido", atrasado: estaAtrasado(p), marcado: !!p.entrega_em });
+  });
+  (cacheEventos.lista || []).forEach((e) => {
+    if (e.pedido_id && pedidosNaAgenda.has(e.pedido_id)) return; // já aparece como entrega
+    const ini = e.dia_inteiro ? dataLocal(String(e.inicio).slice(0, 10)) : new Date(e.inicio);
+    por(isoDia(ini), { tipo: "google", evento: e, hora: e.dia_inteiro ? null : ini, titulo: e.titulo });
+  });
+  porDia.forEach((l) => l.sort((a, b) => (a.hora ? +a.hora : -1) - (b.hora ? +b.hora : -1)));
+  return porDia;
+}
+const horaTxt = (d) => d ? d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
 
 function telaAgenda() {
   const g = S.google;
@@ -1848,53 +1918,92 @@ function telaAgenda() {
               try { location.href = await API.googleConectar(); } catch (err) { avisar(mensagemErro(err), "erro"); e.currentTarget.disabled = false; }
             } }, ic("agenda"), "Conectar Google") : h("span", { class: "ajuda", text: "Peça para a administradora conectar." })));
 
-  if (g.conectado && !cacheEventos.carregado && !cacheEventos.carregando) setTimeout(carregarEventos, 0);
 
-  // Lista de eventos agrupada por dia
-  let lista;
-  if (!g.conectado) lista = vazio("agenda", "Agenda desconectada", "Depois de conectar, as entregas e compromissos aparecem aqui.");
-  else if (cacheEventos.carregando || !cacheEventos.carregado) lista = esqueleto(5, 40);
-  else if (cacheEventos.erro) lista = h("div", { class: "erro-bloco" }, ic("alerta"), cacheEventos.erro);
-  else if (!cacheEventos.lista.length) lista = vazio("agenda", "Nada nos próximos 45 dias", "Crie um compromisso ou defina prazos nos pedidos.");
-  else {
-    const grupos = new Map();
-    cacheEventos.lista.forEach((e) => {
-      const dia = String(e.inicio).slice(0, 10);
-      if (!grupos.has(dia)) grupos.set(dia, []);
-      grupos.get(dia).push(e);
-    });
-    lista = h("div", null, [...grupos.entries()].map(([dia, evs]) => {
-      const d = dataLocal(dia);
-      return [h("div", { class: "dia-agenda", text: d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }) }),
-        h("div", { class: "lista" }, evs.map((e) => h("div", { class: "item" },
-          h("div", { class: "data" }, h("b", { text: d.getDate() }), h("small", { text: MESES[d.getMonth()] })),
-          h("div", { class: "meio" }, h("b", { text: e.titulo }), h("span", { text: e.dia_inteiro ? "Dia inteiro" : new Date(e.inicio).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + (e.fim ? " – " + new Date(e.fim).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "") })),
-          e.pedido_id && S.pedidos.some((p) => p.id === e.pedido_id) ? h("button", { class: "btn btn-fan btn-mini", onclick: () => abrirPedido(e.pedido_id) }, "Ver pedido") : null,
-          e.link && /^https:\/\/(www\.)?google\.com\//.test(e.link) ? h("a", { class: "btn btn-fan btn-mini", href: e.link, target: "_blank", rel: "noopener noreferrer", "aria-label": "Abrir no Google Agenda" }, ic("link")) : null)))];
+  if (g.conectado && cacheEventos.chave !== AG.mes && !cacheEventos.carregando) setTimeout(() => carregarEventos(), 0);
+  const porDia = itensDaAgenda();
+  const [ano, mes] = AG.mes.split("-").map(Number);
+  const mudarMes = (delta) => { const d = new Date(ano, mes - 1 + delta, 1); AG.mes = mesChave(d); AG.dia = delta === 0 ? hojeISO() : isoDia(d); if (delta === 0) AG.mes = mesChave(new Date()); render(); };
+
+  // ---------- grade do mês ----------
+  const { dias } = gradeDoMes(AG.mes);
+  const chip = (it) => h("button", { type: "button", class: "ev " + (it.tipo === "google" ? "ev-google" : it.atrasado ? "ev-atraso" : it.concluido ? "ev-ok" : it.marcado ? "ev-entrega" : "ev-prazo"),
+    title: (it.hora ? horaTxt(it.hora) + " · " : "") + it.titulo + (it.tipo === "entrega" && !it.marcado ? " (prazo, sem hora marcada)" : ""),
+    onclick: (e) => { e.stopPropagation(); if (it.tipo === "entrega") abrirPedido(it.pedido.id); else { AG.dia = isoDia(it.hora || dataLocal(String(it.evento.inicio).slice(0, 10))); render(); } } },
+    it.hora ? h("b", { text: horaTxt(it.hora) }) : null, h("span", { text: it.titulo }));
+  const grade = h("div", { class: "cal", role: "grid", "aria-label": "Calendário de " + rotuloMes(AG.mes) },
+    DIAS_SEMANA.map((d) => h("div", { class: "cal-sem", role: "columnheader", text: d })),
+    dias.map((d) => {
+      const iso = isoDia(d), itens = porDia.get(iso) || [];
+      const fora = d.getMonth() !== mes - 1;
+      const cel = h("div", { class: "cal-dia" + (fora ? " fora" : "") + (iso === hojeISO() ? " hoje" : "") + (iso === AG.dia ? " sel" : ""), role: "gridcell", tabindex: "0", "aria-label": d.toLocaleDateString("pt-BR", { day: "numeric", month: "long" }) + ", " + itens.length + " item(ns)",
+        onclick: () => { AG.dia = iso; render(); }, onkeydown: (e) => { if (e.key === "Enter") { AG.dia = iso; render(); } } },
+        h("span", { class: "n", text: d.getDate() }),
+        itens.slice(0, 3).map(chip),
+        itens.length > 3 ? h("span", { class: "mais", text: "+" + (itens.length - 3) + " mais" }) : null);
+      return cel;
     }));
-  }
 
-  // Novo compromisso
-  const titulo = h("input", { type: "text", maxlength: "120", placeholder: "Ex: Comprar cetim no centro" });
-  const ini = h("input", { type: "datetime-local" });
-  const fim = h("input", { type: "datetime-local" });
+  const legenda = h("div", { class: "legenda" },
+    h("span", null, h("i", { style: "background:var(--rosa-forte)" }), "Entrega marcada"),
+    h("span", null, h("i", { style: "background:#F3DDE3;outline:1px solid #E2B3BE" }), "Prazo (sem hora)"),
+    h("span", null, h("i", { style: "background:var(--atraso)" }), "Atrasado"),
+    h("span", null, h("i", { style: "background:var(--ok)" }), "Concluído"),
+    h("span", null, h("i", { style: "background:#E6EEF9;outline:1px solid #9DB8E3" }), "Google Agenda"));
+
+  const cartaoCal = h("div", { class: "cartao" },
+    h("header", null,
+      h("h2", { text: rotuloMes(AG.mes) }),
+      h("div", { class: "acoes-op" },
+        h("button", { class: "btn btn-sec btn-mini", "aria-label": "Mês anterior", onclick: () => mudarMes(-1) }, "‹"),
+        h("button", { class: "btn btn-sec btn-mini", onclick: () => mudarMes(0) }, "Hoje"),
+        h("button", { class: "btn btn-sec btn-mini", "aria-label": "Próximo mês", onclick: () => mudarMes(1) }, "›"),
+        g.conectado ? h("button", { class: "btn btn-fan btn-mini", onclick: () => carregarEventos(true) }, ic("sync"), cacheEventos.carregando ? "Atualizando…" : "Atualizar") : null)),
+    legenda,
+    cacheEventos.erro ? h("div", { class: "erro-bloco", style: "margin-bottom:12px" }, ic("alerta"), "Google Agenda: " + cacheEventos.erro) : null,
+    !g.conectado && g.verificado ? h("p", { class: "ajuda", style: "margin-bottom:12px", text: "Mostrando só as entregas dos pedidos. Conecte o Google para ver e criar compromissos aqui e lá." }) : null,
+    grade);
+
+  // ---------- painel do dia escolhido ----------
+  const dSel = dataLocal(AG.dia);
+  const doDia = porDia.get(AG.dia) || [];
+  const listaDia = !doDia.length ? h("p", { class: "ajuda", text: "Nada neste dia." }) : h("div", { class: "lista" }, doDia.map((it) => h("div", { class: "item" },
+    h("div", { class: "data", style: "width:60px" }, h("b", { text: it.hora ? horaTxt(it.hora) : "dia", style: "font-size:.85rem" }), h("small", { text: it.tipo === "google" ? "google" : "entrega" })),
+    h("div", { class: "meio" }, h("b", { text: it.titulo }),
+      h("span", { text: it.tipo === "entrega" ? resumoItens(it.pedido) + " · " + (STATUS[it.pedido.status] || {}).rot + (it.marcado ? "" : " · só prazo, marque a hora") + (it.pedido.google_evento_id ? " · na Google Agenda" : "") : it.evento.dia_inteiro ? "Dia inteiro" : horaTxt(it.hora) + (it.evento.fim ? " – " + horaTxt(new Date(it.evento.fim)) : "") })),
+    it.tipo === "entrega" ? h("button", { class: "btn btn-fan btn-mini", onclick: () => abrirPedido(it.pedido.id) }, "Abrir") : null,
+    it.tipo === "google" && it.evento.link && /^https:\/\/(www\.)?google\.com\//.test(it.evento.link) ? h("a", { class: "btn btn-fan btn-mini", href: it.evento.link, target: "_blank", rel: "noopener noreferrer", "aria-label": "Abrir no Google Agenda" }, ic("link")) : null,
+    it.tipo === "google" && ehAdmin() ? h("button", { class: "btn btn-fan btn-mini perigo", "aria-label": "Apagar compromisso", onclick: async () => {
+      if (!confirm("Apagar “" + it.titulo + "” da Google Agenda?")) return;
+      try { await API.google("remover_compromisso", { evento_id: it.evento.id }); avisar("Compromisso apagado da Google Agenda."); carregarEventos(true); } catch (e) { avisar(mensagemErro(e), "erro"); }
+    } }, ic("lixo")) : null)));
+
+  // novo compromisso já no dia escolhido (vai direto para a Google Agenda)
+  const titulo = h("input", { type: "text", maxlength: "120", placeholder: "Ex.: Comprar cetim no centro" });
+  const hIni = h("input", { type: "time", value: "09:00" });
+  const hFim = h("input", { type: "time", value: "10:00" });
   const desc = h("textarea", { rows: "2", maxlength: "1000" });
-  const btn = h("button", { class: "btn btn-pri", type: "submit", disabled: !g.conectado }, ic("mais"), "Criar na agenda");
+  const btn = h("button", { class: "btn btn-pri", type: "submit", disabled: !g.conectado }, ic("mais"), "Criar na Google Agenda");
   const form = h("form", { novalidate: true, style: "display:flex;flex-direction:column;gap:12px" },
-    h("label", { class: "campo" }, "Título", titulo), h("div", { class: "grade-2" }, h("label", { class: "campo" }, "Início", ini), h("label", { class: "campo" }, "Fim", fim)),
-    h("label", { class: "campo" }, "Detalhes", desc), btn);
+    h("label", { class: "campo" }, "Compromisso", titulo),
+    h("div", { class: "grade-2" }, h("label", { class: "campo" }, "Início", hIni), h("label", { class: "campo" }, "Fim", hFim)),
+    h("label", { class: "campo" }, "Detalhes", desc), btn,
+    !g.conectado ? h("span", { class: "ajuda", text: "Conecte o Google para criar compromissos." }) : null);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!titulo.value.trim() || !ini.value) { avisar("Preencha o título e o início.", "erro"); return; }
-    const i = new Date(ini.value), f = fim.value ? new Date(fim.value) : new Date(i.getTime() + 3600e3);
-    if (f <= i) { avisar("O fim precisa ser depois do início.", "erro"); return; }
+    if (!titulo.value.trim() || !hIni.value) { avisar("Escreva o compromisso e a hora de início.", "erro"); return; }
+    const i = new Date(AG.dia + "T" + hIni.value), f = new Date(AG.dia + "T" + (hFim.value || hIni.value));
+    if (f <= i) f.setTime(i.getTime() + 3600e3);
     btn.disabled = true;
     try {
       await API.google("criar_compromisso", { titulo: titulo.value.trim(), inicio: i.toISOString(), fim: f.toISOString(), descricao: desc.value.trim() });
-      avisar("Compromisso criado na Google Agenda."); form.reset(); carregarEventos();
-    } catch (err) { avisar(mensagemErro(err), "erro"); }
-    finally { btn.disabled = false; }
+      avisar("Compromisso criado na Google Agenda."); carregarEventos(true);
+    } catch (err) { avisar(mensagemErro(err), "erro"); btn.disabled = false; }
   });
+
+  const cartaoDia = h("div", { class: "cartao" },
+    h("header", null, h("h2", { text: dSel.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase()) })),
+    listaDia,
+    h("h3", { text: "Novo compromisso neste dia", style: "font-size:1rem;margin:20px 0 10px" }), form);
 
   // pedidos pagos sem dia de entrega marcado: é daqui que a admin agenda
   const semDia = S.pedidos.filter((p) => ["novo", "em_andamento", "pronto"].includes(p.status) && confirmado(p) && !p.entrega_em)
@@ -1907,9 +2016,89 @@ function telaAgenda() {
             h("span", { text: resumoItens(p) + (p.prazo_entrega ? " · prazo " + fmtData(p.prazo_entrega) : " · sem prazo") })),
           seloAtraso(p), h("span", { class: "btn btn-sec btn-mini" }, ic("agenda"), "Marcar dia")))));
 
-  return [conexao, cartaoSemDia, h("div", { class: "duas" },
-    h("div", { class: "cartao" }, h("header", null, h("h2", { text: "Próximos 45 dias" }), g.conectado ? h("button", { class: "btn btn-fan btn-mini", onclick: carregarEventos }, ic("sync"), "Atualizar") : null), lista),
-    h("div", { class: "cartao" }, h("header", null, h("h2", { text: "Novo compromisso" })), form))];
+  return [conexao, h("div", { class: "agenda-grade" }, cartaoCal, h("div", { style: "display:flex;flex-direction:column;gap:16px" }, cartaoDia, cartaoSemDia))];
+}
+
+/* ---------------------------------------------------------
+   TELA: Funil de tráfego
+   Visitas do site → viu produto → carrinho → checkout → pedido → pago,
+   no total e por origem (utm_source ou o site que mandou a visita).
+   Os números vêm do banco (funil_trafego, só admin).
+   --------------------------------------------------------- */
+let FU = { periodo: "30", dados: null, carregando: false, erro: null, chave: null };
+function periodoFunil() {
+  const agora = new Date();
+  if (FU.periodo === "mes") return [new Date(agora.getFullYear(), agora.getMonth(), 1), new Date(agora.getTime() + 60e3)];
+  return [new Date(agora.getTime() - Number(FU.periodo) * 864e5), new Date(agora.getTime() + 60e3)];
+}
+async function carregarFunil() {
+  const [de, ate] = periodoFunil();
+  FU.carregando = true; FU.chave = FU.periodo; if (S.tela === "funil") render();
+  try { FU.dados = await API.funil(de.toISOString(), ate.toISOString()); FU.erro = null; }
+  catch (e) { FU.erro = mensagemErro(e); FU.dados = []; }
+  FU.carregando = false; if (S.tela === "funil") render();
+}
+const pct = (a, b) => b ? (a / b * 100).toFixed(1).replace(".", ",") + "%" : "—";
+
+function telaFunil() {
+  if (!ehAdmin()) return vazio("funil", "Só para a administradora", "Peça para a administradora ver esta parte.");
+  if (FU.chave !== FU.periodo && !FU.carregando) setTimeout(carregarFunil, 0);
+  const linhas = FU.dados || [];
+  const soma = (k) => linhas.reduce((t, l) => t + Number(l[k] || 0), 0);
+  const ETAPAS_F = [["visitas", "Visitas no site"], ["produto", "Viram um produto"], ["carrinho", "Puseram no carrinho"], ["checkout", "Foram para os dados"], ["pedidos", "Fizeram o pedido"], ["pagos", "Pagaram"]];
+  const tot = ETAPAS_F.map(([k, r]) => ({ k, r, n: soma(k) }));
+  const fat = soma("faturamento");
+
+  const periodo = h("select", { "aria-label": "Período", onchange: (e) => { FU.periodo = e.target.value; render(); } },
+    [["7", "Últimos 7 dias"], ["30", "Últimos 30 dias"], ["90", "Últimos 90 dias"], ["mes", "Este mês"]].map(([v, t]) => h("option", { value: v, selected: FU.periodo === v, text: t })));
+
+  const kpis = h("div", { class: "kpis" },
+    [["Visitas", fmtInt.format(tot[0].n), "pessoas diferentes que abriram o site"],
+     ["Pedidos pagos", fmtInt.format(tot[5].n), pct(tot[5].n, tot[0].n) + " das visitas viraram venda"],
+     ["Faturamento do tráfego", brl(fat), "vendas pagas que vieram do site"],
+     ["Abandono no carrinho", pct(tot[2].n - tot[4].n, tot[2].n), fmtInt.format(Math.max(0, tot[2].n - tot[4].n)) + " puseram no carrinho e não pediram"]]
+      .map(([r, v, c]) => h("div", { class: "cartao kpi" }, h("div", { class: "rot" }, h("span", { class: "pino" }), r),
+        FU.carregando && !FU.dados ? h("div", { class: "esqueleto", style: "height:38px;margin:8px 0" }) : h("div", { class: "val", text: v }), h("span", { class: "comp", text: c }))));
+
+  const maior = Math.max(1, tot[0].n);
+  const funil = h("div", { class: "funil" }, tot.map((e, i) => h("div", { class: "funil-l" },
+    h("div", { class: "funil-rot" }, h("b", { text: e.r }), h("span", { text: i ? pct(e.n, tot[i - 1].n) + " da etapa anterior" : "início" })),
+    h("div", { class: "funil-trilho" }, h("i", { style: "width:" + Math.max(1.5, e.n / maior * 100) + "%;opacity:" + (1 - i * 0.12) })),
+    h("b", { class: "funil-n", text: fmtInt.format(e.n) }))));
+
+  const tabela = !linhas.length ? h("p", { class: "ajuda", text: "Ainda sem visitas registradas neste período." }) : h("div", { class: "tabela-wrap" }, h("table", null,
+    h("thead", null, h("tr", null, ["Origem", "Campanha", "Visitas", "Carrinho", "Pedidos", "Pagos", "Conversão", "Faturamento"].map((t, i) => h("th", { class: i > 1 ? "num" : null, text: t })))),
+    h("tbody", null, linhas.slice().sort((a, b) => b.faturamento - a.faturamento || b.visitas - a.visitas).map((l) => h("tr", null,
+      h("td", { class: "forte", text: l.origem }), h("td", { text: l.campanha || "—" }),
+      h("td", { class: "num", text: fmtInt.format(l.visitas) }), h("td", { class: "num", text: fmtInt.format(l.carrinho) }),
+      h("td", { class: "num", text: fmtInt.format(l.pedidos) }), h("td", { class: "num forte", text: fmtInt.format(l.pagos) }),
+      h("td", { class: "num", text: pct(l.pagos, l.visitas) }), h("td", { class: "num forte", text: brl(l.faturamento) }))))));
+
+  // gerador de link com UTM: cada post/anúncio com o seu link mostra de onde veio a venda
+  const base = (CFG.SITE_URL || location.origin + "/").replace(/[?#].*$/, "");
+  const fonte = h("select", null, ["instagram", "facebook", "whatsapp", "tiktok", "google"].map((v) => h("option", { value: v, text: v })));
+  const midia = h("select", null, [["bio", "Link da bio"], ["stories", "Stories"], ["reels", "Reels/post"], ["anuncio", "Anúncio pago"], ["direct", "Direct/mensagem"]].map(([v, t]) => h("option", { value: v, text: t })));
+  const camp = h("input", { type: "text", maxlength: "40", placeholder: "ex.: natal, kit-premium" });
+  const saida = h("input", { type: "text", readonly: true, "aria-label": "Link gerado" });
+  const gerar = () => {
+    const c = camp.value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9_.-]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+    saida.value = base + "?utm_source=" + fonte.value + "&utm_medium=" + midia.value + (c ? "&utm_campaign=" + c : "");
+  };
+  [fonte, midia, camp].forEach((x) => x.addEventListener("input", gerar)); gerar();
+  const copiar = h("button", { class: "btn btn-pri btn-mini", type: "button", onclick: async () => { try { await navigator.clipboard.writeText(saida.value); avisar("Link copiado."); } catch (_) { saida.select(); } } }, ic("link"), "Copiar link");
+
+  return [
+    h("div", { class: "filtros" }, periodo, FU.carregando ? h("span", { class: "ajuda", text: "Atualizando…" }) : null,
+      h("button", { class: "btn btn-fan btn-mini empurra", onclick: carregarFunil }, ic("sync"), "Atualizar")),
+    FU.erro ? h("div", { class: "erro-bloco" }, ic("alerta"), FU.erro) : null,
+    kpis,
+    h("div", { class: "duas" },
+      h("div", { class: "cartao" }, h("header", null, h("h2", { text: "Funil de compra" }), h("p", { class: "sub", text: "Cada visita conta uma vez por etapa. Pagos = pedidos que o Inter confirmou." })), funil),
+      h("div", { class: "cartao" }, h("header", null, h("h2", { text: "Link rastreado" }), h("p", { class: "sub", text: "Use um link diferente em cada lugar que você divulga. O funil mostra qual trouxe mais vendas." })),
+        h("div", { style: "display:flex;flex-direction:column;gap:12px" },
+          h("div", { class: "grade-2" }, h("label", { class: "campo" }, "Onde vai postar", fonte), h("label", { class: "campo" }, "Tipo", midia)),
+          h("label", { class: "campo" }, "Campanha (opcional)", camp), h("label", { class: "campo" }, "Link para colar", saida), copiar))),
+    h("div", { class: "cartao" }, h("header", null, h("h2", { text: "De onde vêm as vendas" })), FU.carregando && !FU.dados ? esqueleto(4, 30) : tabela)].filter(Boolean);
 }
 
 /* ---------------------------------------------------------

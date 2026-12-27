@@ -1350,6 +1350,80 @@ language sql stable security invoker set search_path = public as $$
    order by m.mes;
 $$;
 
+-- =====================================================================
+-- 27/12 (9): FUNIL DE TRÁFEGO
+-- O site grava cada etapa UMA vez por visita (código aleatório, sem dado
+-- pessoal): visita → produto → carrinho → checkout → pedido. "Pago" vem do
+-- próprio pedido (pagamento_status = aprovado). Ninguém lê direto: o painel
+-- usa funil_trafego(), só para admin.
+-- =====================================================================
+create table if not exists public.site_eventos (
+  id         bigint generated always as identity primary key,
+  sessao     text not null check (sessao ~ '^[a-f0-9]{24}$'),
+  etapa      text not null check (etapa in ('visita','produto','carrinho','checkout','pedido')),
+  origem     text not null default 'direto' check (char_length(origem) <= 40),
+  midia      text check (char_length(midia) <= 40),
+  campanha   text check (char_length(campanha) <= 40),
+  pedido_numero int,
+  criado_em  timestamptz not null default now(),
+  unique (sessao, etapa)
+);
+create index if not exists site_eventos_data on public.site_eventos (criado_em);
+alter table public.site_eventos enable row level security;
+revoke all on public.site_eventos from anon, authenticated;
+-- sem políticas: só as funções abaixo (security definer) mexem aqui
+
+create or replace function public.registrar_visita(p_sessao text, p_etapa text, p_origem text default 'direto',
+  p_midia text default null, p_campanha text default null, p_pedido int default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_limpa text := '[^a-z0-9_.-]';
+begin
+  if p_sessao !~ '^[a-f0-9]{24}$' or p_etapa not in ('visita','produto','carrinho','checkout','pedido') then return; end if;
+  -- trava contra robô: no máximo 3000 gravações a cada 10 minutos no total
+  if (select count(*) from public.site_eventos where criado_em > now() - interval '10 minutes') >= 3000 then return; end if;
+  -- "pedido" só vale se o número existe, veio do site e foi feito agora
+  if p_etapa = 'pedido' and not exists (select 1 from public.pedidos where numero = p_pedido and origem = 'site' and criado_em > now() - interval '2 hours') then return; end if;
+  insert into public.site_eventos (sessao, etapa, origem, midia, campanha, pedido_numero)
+  values (p_sessao, p_etapa,
+          coalesce(nullif(left(regexp_replace(lower(coalesce(p_origem, '')), v_limpa, '', 'g'), 40), ''), 'direto'),
+          nullif(left(regexp_replace(lower(coalesce(p_midia, '')), v_limpa, '', 'g'), 40), ''),
+          nullif(left(regexp_replace(lower(coalesce(p_campanha, '')), v_limpa, '', 'g'), 40), ''),
+          case when p_etapa = 'pedido' then p_pedido end)
+  on conflict (sessao, etapa) do nothing;
+  -- limpeza: guarda 13 meses
+  if random() < 0.002 then delete from public.site_eventos where criado_em < now() - interval '13 months'; end if;
+end $$;
+revoke all on function public.registrar_visita(text, text, text, text, text, int) from public;
+grant execute on function public.registrar_visita(text, text, text, text, text, int) to anon, authenticated;
+
+-- Funil por período: total e por origem (só admin)
+create or replace function public.funil_trafego(p_de timestamptz, p_ate timestamptz)
+returns table (origem text, campanha text, visitas bigint, produto bigint, carrinho bigint, checkout bigint, pedidos bigint, pagos bigint, faturamento numeric)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.eh_admin() then raise exception 'Só a administradora vê o funil.'; end if;
+  return query
+  with s as (
+    select e.sessao, max(e.origem) as origem, max(e.campanha) as campanha,
+           bool_or(e.etapa = 'visita') v, bool_or(e.etapa = 'produto') pr, bool_or(e.etapa = 'carrinho') ca,
+           bool_or(e.etapa = 'checkout') ck, max(e.pedido_numero) as num
+      from public.site_eventos e
+     where e.criado_em >= p_de and e.criado_em < p_ate
+     group by e.sessao
+  )
+  select s.origem, coalesce(s.campanha, ''),
+         count(*) filter (where s.v), count(*) filter (where s.pr or s.ca or s.ck or s.num is not null),
+         count(*) filter (where s.ca or s.ck or s.num is not null), count(*) filter (where s.ck or s.num is not null),
+         count(*) filter (where s.num is not null),
+         count(p.id) filter (where p.pagamento_status = 'aprovado'),
+         coalesce(sum(p.total) filter (where p.pagamento_status = 'aprovado'), 0)
+    from s left join public.pedidos p on p.numero = s.num
+   group by s.origem, coalesce(s.campanha, '')
+   order by 3 desc;
+end $$;
+revoke all on function public.funil_trafego(timestamptz, timestamptz) from public, anon;
+grant execute on function public.funil_trafego(timestamptz, timestamptz) to authenticated;
+
 -- Para virar admin manualmente (se precisar):
 --   update public.perfis set papel = 'admin' where id =
 --     (select id from auth.users where email = 'SEU-EMAIL-AQUI');

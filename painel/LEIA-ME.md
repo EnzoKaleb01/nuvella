@@ -14,7 +14,8 @@ Endereço: `https://enzokaleb01.github.io/nuvella/painel/` (para conhecer sem ba
 | **Pedidos** | Filtro padrão *Pagos e em dia*; chips por situação, *Atrasados*, *Aguardando pagamento* e *Todos*; busca, período, CSV, pedido manual. Detalhe do pedido com dia e hora da entrega, prazo, observações, **linha do tempo** e mensagem pronta de WhatsApp com o link de acompanhamento |
 | **Clientes e acompanhamento** | Cada cliente com o pedido em andamento, a etapa (barra de 5 passos) e o dia da entrega. Ao abrir a cliente: todos os pedidos com a etapa de cada um |
 | **Planilha** | Planilha dos pedidos pagos por mês, PDF, impressão, CSV e botão **Google Planilhas** (cria e atualiza a planilha “Nuvella — Pedidos” na conta Google da loja) |
-| **Agenda de entregas** | Conexão com o Google, lista de **pedidos pagos sem dia de entrega** (é só abrir e marcar), entregas dos próximos 45 dias e compromissos |
+| **Agenda de entregas** | Calendário do mês (setas e "Hoje"): entregas, prazos, atrasos e os compromissos da sua Google Agenda no mesmo quadro. Clique num dia para ver tudo dele, criar um compromisso (vai direto para o Google) ou apagar um compromisso. Embaixo, os **pedidos pagos sem dia de entrega** |
+| **Funil de tráfego** (só admin) | Visitas do site → viram produto → carrinho → dados → pedido → pago, com a % de cada etapa, faturamento e uma tabela **de onde vêm as vendas** (Instagram, WhatsApp, anúncio, campanha). Tem um gerador de **link rastreado** para cada post ou anúncio |
 | **Produtos** | Nomes, fotos, preços (varejo e atacado) e estoque. **O site lê daqui** |
 | **Instagram** *(só admin)* | Conta conectada, últimas 24 postagens com curtidas e comentários, **respostas automáticas** estilo ManyChat (palavra-chave no comentário ou no direct → resposta sozinha) e as últimas mensagens recebidas |
 | **Opiniões** | Opiniões que as clientes deixam no site; esconda as que não quiser mostrar |
@@ -77,7 +78,11 @@ Tudo logado na **conta Google da loja**.
 4. Em **Edge Functions > Secrets**: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `PAINEL_URL` (endereço do painel), `GOOGLE_CONTA` (e-mail da loja; o painel recusa outra conta) e `WEBHOOK_SECRET` (senha longa).
 5. No painel: **Agenda de entregas > Conectar Google**.
 
-Cada pedido com dia de entrega (ou prazo) entra na Google Agenda e muda junto quando você muda o pedido. O botão **Google Planilhas** (aba Planilha) cria a planilha “Nuvella — Pedidos” com as abas *Pedidos* e *Itens* e reescreve tudo a cada clique. O Google só deixa o painel ver os eventos da agenda e os arquivos que o próprio painel criou.
+Cada pedido com dia de entrega (ou prazo) entra na Google Agenda e muda junto quando você muda o pedido. O botão **Google Planilhas** (aba Planilha) cria a planilha “Nuvella — Pedidos” com as abas *Pedidos* e *Itens* e reescreve tudo a cada clique. Compromissos criados pelo calendário do painel vão para a sua agenda principal; só dá para apagar pelo painel os compromissos, nunca o evento de um pedido (esse muda junto com o pedido). O Google só deixa o painel ver os eventos da agenda e os arquivos que o próprio painel criou.
+
+## Funil de tráfego
+
+O site grava cada etapa da compra uma vez por visita, com um código aleatório (nenhum nome, telefone ou IP). A origem vem do link: use o **Link rastreado** da aba Funil (ex.: `https://enzokaleb01.github.io/nuvella/?utm_source=instagram&utm_medium=stories&utm_campaign=natal`). Sem link rastreado, o site tenta descobrir pelo endereço de onde a pessoa veio (Instagram, Google, Facebook…), senão marca “direto”. "Pagos" só conta pedido com pagamento aprovado pelo Inter. O banco aceita no máximo 3.000 registros a cada 10 minutos (trava contra robô) e apaga visitas com mais de 13 meses.
 
 ## Instagram (respostas automáticas)
 

@@ -320,6 +320,36 @@ dialog.gaveta .modal{width:min(520px,100vw);height:100vh;max-height:100vh;border
 .trilha i{flex:1;height:6px;border-radius:999px;background:var(--rosa-100)}
 .trilha i.on{background:var(--rosa-forte)}
 .trilha i.cancel{background:var(--cancelado)}
+/* ---------- calendário da agenda ---------- */
+.agenda-grade{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(280px,1fr);gap:var(--s3);align-items:start}
+@media (max-width:1100px){.agenda-grade{grid-template-columns:1fr}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--linha);border-radius:var(--r-md);overflow:hidden}
+.cal-sem{background:var(--rosa-50);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--tinta-suave);font-weight:700;padding:8px;text-align:center;border-bottom:1px solid var(--linha)}
+.cal-dia{min-height:104px;padding:6px;border-right:1px solid var(--linha);border-bottom:1px solid var(--linha);display:flex;flex-direction:column;gap:3px;cursor:pointer;transition:background var(--rapido);min-width:0}
+.cal-dia:nth-child(7n){border-right:0}
+.cal-dia:hover{background:var(--rosa-50)}
+.cal-dia.fora{background:#FBF9FA}.cal-dia.fora .n{opacity:.45}
+.cal-dia .n{font-size:.8rem;font-weight:700;width:24px;height:24px;display:grid;place-items:center;border-radius:50%}
+.cal-dia.hoje .n{background:var(--rosa-forte);color:#fff}
+.cal-dia.sel{box-shadow:inset 0 0 0 2px var(--rosa-forte)}
+.ev{display:flex;gap:4px;align-items:center;font-size:.72rem;line-height:1.25;padding:2px 6px;border-radius:6px;text-align:left;width:100%;overflow:hidden;white-space:nowrap;color:#fff;background:var(--rosa-forte)}
+.ev span{overflow:hidden;text-overflow:ellipsis}
+.ev b{font-weight:700;flex:none}
+.ev-prazo{background:#F3DDE3;color:var(--rosa-forte-esc)}
+.ev-atraso{background:var(--atraso)}
+.ev-ok{background:var(--ok)}
+.ev-google{background:#E6EEF9;color:#24508F}
+.cal-dia .mais{font-size:.7rem;color:var(--tinta-suave);font-weight:600;padding-left:4px}
+@media (max-width:640px){.cal-dia{min-height:64px;padding:3px}.ev span{display:none}.ev{padding:0;height:6px;border-radius:999px}.ev b{display:none}.cal-dia .mais{display:none}}
+
+.funil{display:flex;flex-direction:column;gap:14px}
+.funil-l{display:grid;grid-template-columns:190px 1fr 64px;gap:12px;align-items:center}
+.funil-rot b{display:block;font-size:.9rem}.funil-rot span{font-size:.76rem;color:var(--tinta-suave)}
+.funil-trilho{height:28px;background:var(--rosa-50);border-radius:8px;overflow:hidden}
+.funil-trilho i{display:block;height:100%;background:var(--rosa-forte);border-radius:8px;transition:width 400ms ease}
+.funil-n{text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.funil-l{grid-template-columns:1fr 56px}.funil-trilho{grid-column:1/-1;grid-row:2}}
+
 /* ---------- instagram ---------- */
 .ig-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:var(--s3)}
 .ig-post{display:flex;flex-direction:column;border-radius:var(--r-md);overflow:hidden;border:1px solid var(--linha);background:#fff;text-decoration:none;color:inherit;transition:transform var(--rapido)}
@@ -430,6 +460,7 @@ dialog.gaveta .modal{width:min(520px,100vw);height:100vh;max-height:100vh;border
         <section data-tela="produtos" class="oculto"></section>
         <section data-tela="opinioes" class="oculto"></section>
         <section data-tela="agenda" class="oculto"></section>
+        <section data-tela="funil" class="oculto"></section>
         <section data-tela="instagram" class="oculto"></section>
         <section data-tela="conta" class="oculto"></section>
       </main>
