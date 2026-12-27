@@ -91,7 +91,7 @@
 
   const CATEGORIAS = [
     { id: "simples", nome: "Toucas de cetim simples", curto: "Simples", foto: "img/criativos/c-simples-chocolate-e-champanhe.webp", texto: "Varejo R$ 5 · atacado R$ 2" },
-    { id: "premium", nome: "Premium: touca + xuxinha", curto: "Premium", foto: "img/criativos/c-kit-simples-champanhe.webp", texto: "Kit = preço da touca + preço da xuxinha" },
+    { id: "premium", nome: "Premium: touca + xuxinha", curto: "Premium", foto: "img/criativos/c-kit-simples-champanhe.webp", texto: "Kit = touca + 2 xuxinhas · simples R$ 15 · reguladora R$ 25" },
     { id: "faixa", nome: "Toucas com faixa", curto: "Com faixa", foto: "img/criativos/c-faixa-chocolate-e-nude.webp", texto: "Varejo R$ 10 · atacado R$ 5" },
     { id: "duplas", nome: "Toucas duplas com faixa", curto: "Dupla com faixa", foto: "img/criativos/c-dupla-faixa-pink-e-perola.webp", texto: "Dupla face · varejo R$ 20 · atacado R$ 10" },
     { id: "reguladora", nome: "Toucas duplas com reguladora", curto: "Com reguladora", foto: "img/criativos/c-reguladora-roxo-e-lilas.webp", texto: "Ajuste regulável · varejo R$ 15 · atacado R$ 7" },
@@ -218,18 +218,13 @@
       look("dupla", "faixa-5", "Petróleo ou preto", "Petróleo", "Petróleo"),
       look("dupla", "faixa-6", "Preto e turquesa", "Preto", "Turquesa")
     ],
-    // Dia a dia: toucas simples de uma cor (foto da própria touca)
-    dia: ["simples-preto", "simples-lilas", "simples-pink", "simples-vinho", "simples-champanhe", "simples-esmeralda", "simples-marinho", "simples-rosa-bebe", "simples-nude", "simples-petroleo"],
-    // Premium: kits variados (simples de uma cor, dupla com faixa e dupla com reguladora, cada um com xuxinha)
-    premium: ["kit-simples-preto", "kit-faixa-roxo-pink", "kit-reg-pink-perola", "kit-simples-nude", "kit-faixa-marrom-nude", "kit-reg-roxo-lilas",
-      "kit-simples-lilas", "kit-faixa-esmeralda-champanhe", "kit-reg-preto-champanhe", "kit-simples-pink", "kit-faixa-vinho-nude", "kit-simples-esmeralda"],
-    xux: [
-      look("xuxinha", "xuxinha-1", "Caramelo, preto ou chocolate", "Caramelo"),
-      look("xuxinha", "xuxinha-2", "Rosa, vinho ou nude", "Rosa bebê"),
-      look("xuxinha", "xuxinha-3", "Lilás, pink ou pêssego", "Lilás"),
-      look("xuxinha", "xuxinha-4", "Esmeralda, champanhe ou pérola", "Esmeralda"),
-      look("xuxinha", "xuxinha-5", "Azul céu, marinho ou prata", "Azul céu")
-    ]
+    // Dia a dia: toucas simples (criativos da pasta do Kaleb)
+    dia: ["simples-chocolate-champanhe", "simples-esmeralda-preto", "simples-marinho-azul-ceu", "simples-vinho-rosa"],
+    // Premium: alterna kit simples + xuxinha e kit dupla com reguladora + xuxinha
+    premium: ["kit-simples-champanhe", "kit-reg-pink-perola", "kit-simples-preto", "kit-reg-roxo-lilas", "kit-simples-esmeralda", "kit-reg-preto-champanhe",
+      "kit-simples-vinho", "kit-reg-chocolate-nude", "kit-simples-lilas", "kit-reg-marinho-azul-ceu", "kit-simples-rosa", "kit-reg-esmeralda-pessego",
+      "kit-simples-chocolate", "kit-reg-vinho-nude", "kit-simples-azul-ceu", "kit-reg-petroleo-prata"],
+    xux: ["xux-caramelo-preto-chocolate", "xux-rosa-vinho-nude", "xux-lilas-pink-pessego", "xux-esmeralda-champanhe-perola", "xux-azul-ceu-marinho-prata"]
   };
   let abaAtual = "mais";
   function cardsDaAba() {
@@ -274,7 +269,7 @@
   function corDoTopo() { document.body.classList.toggle("abre-topo", window.scrollY < 80); }
   window.addEventListener("scroll", corDoTopo, { passive: true });
 
-  const CAPAS = { simples: "img/loja/touca-lilas.webp", premium: "img/loja/kit-faixa-roxo-pink.webp", acessorios: V + "xuxinha-2.webp", duplas: "img/loja/faixa-roxo-pink.webp" };
+  const CAPAS = { acessorios: V + "xuxinha-2.webp" };
   function renderCats() {
     const g = $("#gradeCats"); g.replaceChildren();
     const rod = $("#linksCats"); rod.replaceChildren();
