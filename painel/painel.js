@@ -1368,8 +1368,8 @@ function editarCliente(c) {
    TELA: Produtos (controle de valores)
    --------------------------------------------------------- */
 const CATEGORIAS = {
-  simples: "Toucas de cetim simples", premium: "Toucas premium", faixa: "Toucas com faixa",
-  duplas: "Toucas duplas", acessorios: "Acessórios", kits: "Kits e combos",
+  simples: "Toucas de cetim simples", premium: "Premium: kits touca + xuxinha", faixa: "Toucas com faixa",
+  duplas: "Toucas duplas com faixa", reguladora: "Toucas duplas com reguladora", acessorios: "Acessórios", kits: "Kits e combos (antigo)",
   monte: "Monte a sua (escolha de cor, fora da lista)"
 };
 // fotos "img/..." ficam na pasta da loja, um nível acima do painel

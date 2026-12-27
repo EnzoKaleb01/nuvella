@@ -23,7 +23,7 @@
 <link rel="preload" href="fontes/unbounded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/modelo-abertura.webp" as="image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Store","name":"Nuvella","description":"Ateliê de toucas de cetim, xuxinhas e kits feitos à mão. Varejo e atacado.","url":"https://enzokaleb01.github.io/nuvella/","image":"https://enzokaleb01.github.io/nuvella/img/og-nuvella.jpg","telephone":"+55 85 9682-2257","priceRange":"R$ 3 - R$ 20","currenciesAccepted":"BRL","paymentAccepted":"Pix, Boleto","address":{"@type":"PostalAddress","addressLocality":"Fortaleza","addressRegion":"CE","addressCountry":"BR"},"areaServed":"Fortaleza","sameAs":["https://www.instagram.com/toquedemaetoucas"]}
+{"@context":"https://schema.org","@type":"Store","name":"Nuvella","description":"Ateliê de toucas de cetim, xuxinhas e kits feitos à mão. Varejo e atacado.","url":"https://enzokaleb01.github.io/nuvella/","image":"https://enzokaleb01.github.io/nuvella/img/og-nuvella.jpg","telephone":"+55 85 9682-2257","priceRange":"R$ 1,50 - R$ 20","currenciesAccepted":"BRL","paymentAccepted":"Pix, Boleto","address":{"@type":"PostalAddress","addressLocality":"Fortaleza","addressRegion":"CE","addressCountry":"BR"},"areaServed":"Fortaleza","sameAs":["https://www.instagram.com/toquedemaetoucas"]}
 </script>
 <!-- [TROCAR] Pixel da Meta e Google Analytics: cole os códigos aqui -->
 <style>
@@ -381,6 +381,20 @@ a.canal:hover{border-color:var(--rosa-300)}
 .barra-filtros input,.barra-filtros select{min-height:44px;border-radius:999px;font-size:.93rem}
 .barra-filtros select{width:auto}
 .conta{color:var(--tinta-2);font-size:.92rem;margin:28px 0 20px}
+/* varejo x atacado */
+.card .linha-preco{flex-wrap:wrap;gap:4px 14px}
+.card .preco small,.card .preco-atacado small{display:block;font-size:.72rem;font-weight:500;color:var(--tinta-2);letter-spacing:.02em}
+.card .preco-atacado{font-weight:700;color:var(--ameixa);font-size:.95rem}
+.tabela-precos{flex-shrink:0;list-style:none;margin:0;padding:0;border:1px solid var(--linha,#EADBE0);border-radius:14px;overflow:hidden}
+.tabela-precos li{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;font-size:.9rem}
+.tabela-precos li+li{border-top:1px solid var(--linha,#EADBE0);background:var(--rosa-100)}
+.tabela-atacado{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:0;font-size:.92rem}
+.tabela-atacado li{display:grid;grid-template-columns:1fr 84px 96px;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.14)}
+.tabela-atacado li b{text-align:right;color:#fff;font-weight:600}
+.tabela-atacado li b+b{color:var(--rosa-300)}
+.tabela-atacado li.cab{font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:#C9AFBA;padding-top:0}
+.tabela-atacado li.cab span+span{text-align:right}
+#gradeLoja{margin-bottom:96px}
 .loja-fim{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-block:72px 96px;padding:36px 40px;border-radius:var(--r-lg);background:var(--rosa-100)}
 .loja-fim h2{font-size:clamp(1.25rem,2.2vw,1.7rem)}
 .loja-fim p{color:var(--tinta-2);margin-top:8px}
@@ -607,9 +621,9 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
         <p>Toucas de cetim feitas à mão em Fortaleza. Protegem os fios a noite inteira e você acorda sem frizz.</p>
         <a class="par" href="#loja"><span class="btn btn-pri">Conheça nossos produtos</span><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a>
       </div>
-      <a class="ficha" href="#loja">
-        <img src="img/premium-12.webp" alt="" width="1000" height="1250">
-        <span><b>Toucas a partir de <span id="precoMinimo">R$ 10,00</span></b><small>Pix ou boleto</small></span>
+      <a class="ficha" href="#loja" id="fichaTouca" data-produto="simples-chocolate-champanhe">
+        <img src="img/criativos/ficha-touca.webp" alt="Touca simples de cetim chocolate" width="240" height="240">
+        <span><b>Touca simples <span id="precoMinimo">R$ 5,00</span></b><small>Atacado R$ 2,00 (10+ peças)</small></span>
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
     </div>
@@ -643,9 +657,10 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
   <section class="secao" id="sobre" aria-labelledby="tSobre">
     <div class="wrap sobre">
       <div class="texto">
-        <h2 class="titulo" id="tSobre">Cuidado de mãe em cada costura</h2>
-        <p class="lead">A Nuvella é um ateliê de Fortaleza que faz toucas de cetim à mão, uma por uma.</p>
-        <p>Cada peça é conferida antes de sair, seja um presente para uma pessoa querida ou um pedido de atacado para revender. Você escolhe a cor, a combinação da faixa e o modelo. A gente costura e você acompanha cada etapa pelo site.</p>
+        <h2 class="titulo" id="tSobre">Toucas de cetim feitas para durar</h2>
+        <p class="lead">A Nuvella é um ateliê de Fortaleza especializado em toucas de cetim, xuxinhas e acessórios para proteger o cabelo.</p>
+        <p>Trabalhamos com cetim macio, costura reforçada e elástico que não marca a testa. Toda peça passa por conferência antes da entrega. Atendemos no varejo e no atacado, com preço especial a partir de 10 peças.</p>
+        <p>O pagamento é feito no site, por Pix ou boleto, e você acompanha cada etapa do pedido, da produção à entrega em Fortaleza.</p>
         <p class="nota-trocar">[TROCAR] Conte aqui a história real da marca: quem costura, desde quando e por que começou.</p>
         <a class="par" href="#acompanhar"><span class="btn btn-pri">Acompanhar meu pedido</span><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a>
       </div>
@@ -743,12 +758,21 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
       <div class="atacado">
         <div>
           <h2 id="tAtac">Revende toucas? Compre no atacado</h2>
-          <p>A partir de 10 peças o preço cai, em qualquer combinação de cores. Para revendedoras, aceitamos boleto e pagamento quando receber.</p>
+          <p>A partir de 10 peças do mesmo tipo, vale o preço de atacado. Pode misturar as cores. Abaixo de 10 peças, vale o preço de varejo.</p>
+          <ul class="tabela-atacado" aria-label="Preços de varejo e atacado">
+            <li class="cab" aria-hidden="true"><span>Peça</span><span>Varejo</span><span>Atacado 10+</span></li>
+            <li><span>Touca simples</span><b>R$ 5,00</b><b>R$ 2,00</b></li>
+            <li><span>Touca simples com faixa</span><b>R$ 10,00</b><b>R$ 5,00</b></li>
+            <li><span>Touca dupla com reguladora</span><b>R$ 15,00</b><b>R$ 7,00</b></li>
+            <li><span>Touca dupla com faixa</span><b>R$ 20,00</b><b>R$ 10,00</b></li>
+            <li><span>Modelador de cachos</span><b>R$ 10,00</b><b>R$ 6,50</b></li>
+            <li><span>Xuxinha média</span><b>R$ 5,00</b><b>R$ 1,50</b></li>
+          </ul>
           <a class="btn btn-pri" href="#loja">Montar pedido de atacado</a>
         </div>
         <ul>
           <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Preço de atacado aplicado sozinho no carrinho</li>
-          <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Boleto enviado pelo WhatsApp</li>
+          <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Pagamento por Pix ou boleto no site</li>
           <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Produção acompanhada pelo site</li>
           <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Entrega em Fortaleza</li>
         </ul>
@@ -760,10 +784,10 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
     <div class="wrap contato">
       <div>
         <h2 class="titulo" id="tCont">Fale com a Nuvella</h2>
-        <p class="lead">Dúvida sobre tamanho, cor ou atacado? Chame no WhatsApp. Respondemos no horário de atendimento.</p>
+        <p class="lead">Dúvida sobre tamanho, cor ou atacado? Use o botão do WhatsApp no canto da tela. Respondemos no horário de atendimento.</p>
       </div>
       <div class="canais">
-        <a class="canal" id="canalZap" href="#" target="_blank" rel="noopener"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></span><span><small>WhatsApp</small><b id="txtZap">(85) 9682-2257</b></span></a>
+        <div class="canal"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></span><span><small>WhatsApp</small><b id="txtZap">(85) 9682-2257</b></span></div>
         <a class="canal" id="canalInsta" href="#" target="_blank" rel="noopener"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></span><span><small>Instagram</small><b id="txtInsta">@toquedemaetoucas</b></span></a>
         <div class="canal"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></span><span><small>Ateliê</small><b id="txtEndereco">Fortaleza - CE</b></span></div>
         <div class="canal"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><span><small>Horário</small><b id="txtHorario">Seg a sáb, 9h às 18h</b></span></div>
@@ -792,10 +816,6 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
     <div class="wrap">
       <p class="conta" id="contaLoja" role="status"></p>
       <div class="grade" id="gradeLoja"></div>
-      <div class="loja-fim">
-        <div><h2>Não achou a cor que queria?</h2><p>Chame no WhatsApp e pergunte pela sua combinação.</p></div>
-        <div class="acoes"><a class="btn btn-pri" id="fimZap" href="#" target="_blank" rel="noopener">Chamar no WhatsApp</a><a class="btn btn-sec" href="#inicio">Voltar para o início</a></div>
-      </div>
     </div>
   </section>
 </div>
@@ -812,7 +832,6 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
       <div><h3>Atendimento</h3><ul>
         <li><a href="#acompanhar">Acompanhar pedido</a></li>
         <li><a href="#opinioes">Deixar opinião</a></li>
-        <li><a id="rodZap" href="#" target="_blank" rel="noopener">WhatsApp</a></li>
         <li><a id="rodInsta" href="#" target="_blank" rel="noopener">Instagram</a></li>
         <li><a href="painel/" rel="nofollow">Área da loja</a></li>
       </ul></div>

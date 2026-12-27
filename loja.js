@@ -90,11 +90,12 @@
   const corHex = (n) => COR_HEX[String(n || "").toLowerCase()] || "#E9D6C7";
 
   const CATEGORIAS = [
-    { id: "simples", nome: "Toucas de cetim simples", curto: "Simples", foto: "img/touca-simples.webp", texto: "16 cores, uma por touca" },
-    { id: "premium", nome: "Premium: touca + xuxinha", curto: "Premium", foto: "img/loja/kit-simples-pink.webp", texto: "Kits de touca com xuxinha" },
-    { id: "faixa", nome: "Toucas com faixa", curto: "Com faixa", foto: "img/pessoa-marrom.webp", capa: true, texto: "12 combinações prontas" },
-    { id: "duplas", nome: "Toucas duplas", curto: "Duplas", foto: "img/cena-duo.webp", capa: true, texto: "Dupla face" },
-    { id: "acessorios", nome: "Acessórios", curto: "Acessórios", foto: "img/xuxinha.webp", texto: "Xuxinhas em 12 cores" },
+    { id: "simples", nome: "Toucas de cetim simples", curto: "Simples", foto: "img/criativos/c-simples-chocolate-e-champanhe.webp", texto: "Varejo R$ 5 · atacado R$ 2" },
+    { id: "premium", nome: "Premium: touca + xuxinha", curto: "Premium", foto: "img/criativos/c-kit-simples-champanhe.webp", texto: "Kits de touca com xuxinha" },
+    { id: "faixa", nome: "Toucas com faixa", curto: "Com faixa", foto: "img/criativos/c-faixa-chocolate-e-nude.webp", texto: "Varejo R$ 10 · atacado R$ 5" },
+    { id: "duplas", nome: "Toucas duplas com faixa", curto: "Dupla com faixa", foto: "img/criativos/c-dupla-faixa-pink-e-perola.webp", texto: "Dupla face · varejo R$ 20 · atacado R$ 10" },
+    { id: "reguladora", nome: "Toucas duplas com reguladora", curto: "Com reguladora", foto: "img/criativos/c-reguladora-roxo-e-lilas.webp", texto: "Ajuste regulável · varejo R$ 15 · atacado R$ 7" },
+    { id: "acessorios", nome: "Acessórios", curto: "Acessórios", foto: "img/criativos/c-modelador-lilas.webp", texto: "Xuxinhas e modelador de cachos" },
   ];
   const nomeCat = (id) => (CATEGORIAS.find((c) => c.id === id) || {}).nome || "";
 
@@ -112,13 +113,15 @@
   }
 
   /* ---------- carregamento ---------- */
-  const COLUNAS = "id,codigo,nome,preco,preco_atacado,atacado_min,ativo,descricao,categoria,estoque,foto_url,cores,modelos,duas_cores,destaque,ordem";
+  const COLUNAS = "id,codigo,nome,preco,preco_atacado,atacado_min,ativo,descricao,categoria,linha,estoque,foto_url,cores,modelos,duas_cores,destaque,ordem";
 
   function normalizar(p) {
     const foto = String(p.foto_url || "");
     return {
       codigo: String(p.codigo), nome: String(p.nome || ""), descricao: String(p.descricao || ""),
       categoria: p.categoria || "simples", preco: Number(p.preco) || 0,
+      // linha = tipo da peça; o atacado soma todas as cores da mesma linha
+      linha: String(p.linha || p.codigo),
       preco_atacado: p.preco_atacado === null || p.preco_atacado === undefined ? null : Number(p.preco_atacado),
       atacado_min: Number(p.atacado_min) || 10, estoque: Math.max(0, Number(p.estoque) || 0),
       // só aceita foto https ou da pasta img/ do próprio site
@@ -159,12 +162,19 @@
     }
   }
 
+  /* ---------- atacado: a partir de atacado_min peças da mesma linha (todas as cores somadas) ---------- */
+  const temAtacado = (p) => p.preco_atacado !== null && p.preco_atacado < p.preco;
+  const qtdLinha = (linha) => carrinho.reduce((s, i) => {
+    const x = produtos.find((q) => q.codigo === i.codigo);
+    return s + (x && x.linha === linha ? i.qtd : 0);
+  }, 0);
+  const unitario = (p, qtd) => temAtacado(p) && qtd >= p.atacado_min ? p.preco_atacado : p.preco;
+
   function card(p, look) {
     const esgotado = p.estoque <= 0;
     const tag = esgotado ? h("span", { class: "tag alerta" }, "Esgotado")
       : p.estoque <= 3 ? h("span", { class: "tag alerta" }, "Últimas " + p.estoque)
       : p.destaque ? h("span", { class: "tag" }, "Destaque") : null;
-    const amostras = p.cores.slice(0, 5).map((c) => h("i", { style: { background: corHex(c) }, title: c }));
     const abrirP = () => abrirProduto(p.codigo, look);
     return h("article", { class: "card" + (esgotado ? " esgotado" : "") },
       h("button", { class: "foto", type: "button", onclick: abrirP, "aria-label": "Ver " + p.nome },
@@ -174,9 +184,8 @@
         h("h3", null, h("button", { type: "button", onclick: abrirP }, p.nome)),
         look ? h("span", { class: "legenda" }, look.legenda) : null,
         h("div", { class: "linha-preco" },
-          h("span", { class: "preco" }, brl(p.preco)),
-          p.cores.length ? h("span", { class: "pontos", "aria-label": p.cores.length + " cores" }, amostras,
-            p.cores.length > 5 ? h("small", null, "+" + (p.cores.length - 5)) : null) : null),
+          h("span", { class: "preco" }, brl(p.preco), h("small", null, "varejo")),
+          temAtacado(p) ? h("span", { class: "preco-atacado" }, brl(p.preco_atacado), h("small", null, "atacado " + p.atacado_min + "+")) : null),
         h("div", { class: "acoes" },
           h("button", { class: "btn btn-pri", type: "button", onclick: abrirP, disabled: esgotado || null },
             esgotado ? "Esgotado" : "Adicionar ao carrinho")))
@@ -264,7 +273,7 @@
   function corDoTopo() { document.body.classList.toggle("abre-topo", window.scrollY < 80); }
   window.addEventListener("scroll", corDoTopo, { passive: true });
 
-  const CAPAS = { simples: "simples-1", faixa: "faixa-1", premium: "combo-1", acessorios: "xuxinha-2", kits: "combo-1", duplas: "simples-8" };
+  const CAPAS = { simples: V + "simples-1.webp", faixa: V + "faixa-1.webp", premium: V + "combo-1.webp", acessorios: V + "xuxinha-2.webp" };
   function renderCats() {
     const g = $("#gradeCats"); g.replaceChildren();
     const rod = $("#linksCats"); rod.replaceChildren();
@@ -273,7 +282,7 @@
       const qtd = produtos.filter((p) => p.categoria === c.id).length;
       if (!qtd) continue;   // categoria sem produto não aparece (ex.: toucas duplas)
       g.append(h("button", { class: "colecao", type: "button", onclick: () => escolherCat(c.id, true) },
-        h("span", { class: "capa" }, h("img", { src: V + (CAPAS[c.id] || "simples-1") + ".webp", alt: "", loading: "lazy", width: 1000, height: 1250 })),
+        h("span", { class: "capa" }, h("img", { src: CAPAS[c.id] || c.foto, alt: "", loading: "lazy", width: 1000, height: 1250 })),
         h("span", { class: "info" }, h("span", null, h("b", null, c.nome), h("small", null, c.texto + " · " + qtd + (qtd === 1 ? " produto" : " produtos"))), seta())));
       rod.append(h("li", null, h("a", { href: "#loja", onclick: () => { filtro.cat = c.id; } }, c.nome)));
     }
@@ -449,7 +458,7 @@
     palco.setAttribute("aria-label", "Desenho da " + resumo());
     $("#monteLegenda").textContent = resumo();
 
-    const unit = p.preco_atacado !== null && monte.qtd >= p.atacado_min ? Math.min(p.preco_atacado, p.preco) : p.preco;
+    const unit = unitario(p, monte.qtd + qtdLinha(p.linha));
     caixa.replaceChildren(...[
       h("div", { class: "monte-tipos", role: "radiogroup", "aria-label": "Peça" }, tipos.map((t) => h("button", {
         class: "chip", type: "button", role: "radio", "aria-checked": String(t.id === monte.tipo), "aria-pressed": String(t.id === monte.tipo),
@@ -476,10 +485,7 @@
           if (livre() <= 0) return;
           adicionar(p, { cor: monte.cor, cor2: p.duas_cores ? monte.cor2 : null, modelo: monte.modelo, qtd: monte.qtd });
           avisar(monte.qtd + "× " + p.nome + " no carrinho"); renderMonte();
-        } }, icone("sacola"), livre() <= 0 ? "Indisponível" : "Adicionar ao carrinho"),
-        h("a", { class: "btn btn-zap btn-cheio", target: "_blank", rel: "noopener",
-          href: zapLink("Olá! Montei no site: " + resumo() + (monte.modelo ? ", modelo " + monte.modelo : "") + ", " + monte.qtd + " un. Valor: " + brl(unit * monte.qtd) + ".") },
-          icone("zap"), "Pedir pelo WhatsApp"))
+        } }, icone("sacola"), livre() <= 0 ? "Indisponível" : "Adicionar ao carrinho"))
     ].filter(Boolean));
   }
 
@@ -544,8 +550,8 @@
   }
 
   function renderTudo() {
-    const min = Math.min(...produtos.filter((p) => p.categoria !== "acessorios").map((p) => p.preco));
-    if (isFinite(min)) $("#precoMinimo").textContent = brl(min);
+    const tf = produtos.find((p) => p.codigo === ($("#fichaTouca") || {}).dataset?.produto);
+    if (tf) $("#precoMinimo").textContent = brl(tf.preco);
     renderMais(); renderCats(); renderMonte(); renderChips(); renderLoja();
     document.dispatchEvent(new Event("produtos-prontos"));
   }
@@ -691,12 +697,8 @@
     const dica = h("p", { class: "dica" });
     const precoEl = h("p", { class: "preco" });
     const btnAdd = h("button", { class: "btn btn-pri btn-cheio", type: "button" });
-    const linkZap = h("a", { class: "btn btn-zap btn-cheio", target: "_blank", rel: "noopener" }, icone("zap"), "Comprar pelo WhatsApp");
-
-    function unit() {
-      const at = p.preco_atacado !== null && sel.qtd >= p.atacado_min ? Math.min(p.preco_atacado, p.preco) : p.preco;
-      return at;
-    }
+    // conta as peças da mesma linha que já estão no carrinho (outras cores também)
+    const unit = () => unitario(p, sel.qtd + qtdLinha(p.linha));
     function atualizar() {
       const lv = livre();
       if (sel.qtd > lv) sel.qtd = Math.max(1, lv);
@@ -705,15 +707,15 @@
       txtEstoque.textContent = lv <= 0 ? (p.estoque <= 0 ? "Esgotado no momento." : "Você já colocou todo o estoque no carrinho.")
         : lv + (lv === 1 ? " disponível" : " disponíveis") + (noCarrinho(p.codigo) ? " (além das " + noCarrinho(p.codigo) + " no carrinho)" : "");
       txtEstoque.className = "estoque" + (lv <= 3 ? " pouco" : "");
-      const temAtacado = p.preco_atacado !== null && p.preco_atacado < p.preco;
-      dica.hidden = !temAtacado;
-      if (temAtacado) dica.textContent = sel.qtd >= p.atacado_min
-        ? "Preço de atacado aplicado: " + brl(p.preco_atacado) + " a peça."
-        : "Atacado: a partir de " + p.atacado_min + " peças sai " + brl(p.preco_atacado) + " cada.";
+      dica.hidden = !temAtacado(p);
+      if (temAtacado(p)) {
+        const total = sel.qtd + qtdLinha(p.linha), falta = p.atacado_min - total;
+        dica.textContent = falta <= 0
+          ? "Preço de atacado aplicado: " + brl(p.preco_atacado) + " a peça (" + total + " peças desta linha)."
+          : "Faltam " + falta + (falta === 1 ? " peça" : " peças") + " para o atacado (" + brl(p.preco_atacado) + " cada). Pode misturar as cores.";
+      }
       btnAdd.replaceChildren(icone("sacola"), lv <= 0 ? "Indisponível" : "Adicionar ao carrinho · " + brl(unit() * sel.qtd));
       btnAdd.disabled = lv <= 0;
-      const partes = [p.nome, sel.cor && "cor " + sel.cor + (sel.cor2 ? " com faixa " + sel.cor2 : ""), sel.modelo && "modelo " + sel.modelo, sel.qtd + " un."].filter(Boolean);
-      linkZap.href = zapLink("Olá! Quero comprar: " + partes.join(", ") + ". Valor: " + brl(unit() * sel.qtd) + ".");
     }
 
     function grupoCores(titulo, chave) {
@@ -750,6 +752,9 @@
         h("span", { class: "eyebrow" }, nomeCat(p.categoria)),
         h("h2", { id: "pNome" }, p.nome),
         precoEl,
+        temAtacado(p) ? h("ul", { class: "tabela-precos" },
+          h("li", null, h("span", null, "Varejo (1 a " + (p.atacado_min - 1) + " peças)"), h("b", null, brl(p.preco))),
+          h("li", null, h("span", null, "Atacado (" + p.atacado_min + " ou mais)"), h("b", null, brl(p.preco_atacado)))) : null,
         h("p", { class: "desc" }, p.descricao),
         p.cores.length ? grupoCores(p.duas_cores ? "Cor da touca" : "Cor", "cor") : null,
         p.duas_cores && p.cores.length ? grupoCores("Cor da faixa", "cor2") : null,
@@ -762,7 +767,7 @@
               h("button", { type: "button", "aria-label": "Aumentar", onclick: () => { if (sel.qtd < livre()) { sel.qtd++; atualizar(); } else avisar("Só temos " + livre() + " disponíveis."); } }, "+")),
             txtEstoque)),
         dica,
-        h("div", { class: "acoes" }, btnAdd, linkZap))
+        h("div", { class: "acoes" }, btnAdd))
     );
     btnAdd.addEventListener("click", () => {
       if (livre() <= 0) return;
@@ -792,8 +797,7 @@
   /* preço estimado no navegador (o banco recalcula ao finalizar) */
   function precoItem(i) {
     const p = produtos.find((x) => x.codigo === i.codigo); if (!p) return 0;
-    const qtdProduto = noCarrinho(p.codigo);
-    return p.preco_atacado !== null && qtdProduto >= p.atacado_min ? Math.min(p.preco_atacado, p.preco) : p.preco;
+    return unitario(p, qtdLinha(p.linha));
   }
   const totalCarrinho = () => carrinho.reduce((s, i) => s + precoItem(i) * i.qtd, 0);
   const descreverOpcoes = (i) => [i.cor && (i.cor2 ? i.cor + " com faixa " + i.cor2 : i.cor), i.modelo].filter(Boolean).join(" · ");
@@ -1234,7 +1238,15 @@
   /* ---------- ligações da página ---------- */
   function ligarPagina() {
     const oi = zapLink("Olá! Vim pelo site da Nuvella e quero tirar uma dúvida.");
-    for (const id of ["#canalZap", "#rodZap", "#zapFlutua", "#fimZap"]) { const el = $(id); if (el) el.href = oi; }
+    // 27/12: o único botão de WhatsApp é o flutuante
+    const flut = $("#zapFlutua"); if (flut) flut.href = oi;
+    // ficha do topo: abre direto a touca da foto
+    const ficha = $("#fichaTouca");
+    if (ficha) ficha.addEventListener("click", (e) => {
+      const cod = ficha.dataset.produto;
+      if (!produtos.some((p) => p.codigo === cod)) return; // sem o produto, segue para a loja
+      e.preventDefault(); abrirProduto(cod);
+    });
     const insta = "https://www.instagram.com/" + String(CFG.INSTAGRAM || "toquedemaetoucas").replace(/[^\w.]/g, "") + "/";
     $("#canalInsta").href = insta; $("#rodInsta").href = insta;
     $("#txtInsta").textContent = "@" + String(CFG.INSTAGRAM || "toquedemaetoucas").replace(/[^\w.]/g, "");

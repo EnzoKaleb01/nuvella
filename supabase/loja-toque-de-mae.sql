@@ -178,7 +178,7 @@ update public.produtos set descricao = 'Touca de cetim com xuxinhas combinando. 
 -- só no "Monte a sua" e nas artes da vitrine. [TROCAR] estoque de cada cor.
 alter table public.produtos drop constraint if exists produtos_categoria_check;
 alter table public.produtos add constraint produtos_categoria_check
-  check (categoria in ('simples','premium','faixa','duplas','acessorios','kits','monte'));
+  check (categoria in ('simples','premium','faixa','duplas','reguladora','acessorios','kits','monte'));
 insert into public.produtos (codigo, nome, preco, preco_atacado, atacado_min, categoria, descricao, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem)
 select v.codigo, v.nome, v.preco, v.preco_atacado, 10, v.categoria, v.descricao, v.estoque, v.foto, '{}', v.modelos, false, v.destaque, v.ordem
 from (values
@@ -273,6 +273,86 @@ update public.produtos set ativo = false
 update public.produtos set ativo = false, categoria = coalesce(categoria,'premium')
  where codigo = 'premium';
 
+-- 27/12 (4): criativos novos do Kaleb (pasta do Drive), preço de varejo e de atacado por tipo de peça,
+-- e toucas duplas com reguladora. O atacado vale a partir de 10 peças do MESMO TIPO (linha),
+-- somando as cores: 10 toucas simples de cores diferentes já pagam o preço de atacado.
+alter table public.produtos add column if not exists linha text check (char_length(linha) <= 40);
+alter table public.produtos drop constraint if exists produtos_categoria_check;
+alter table public.produtos add constraint produtos_categoria_check
+  check (categoria in ('simples','premium','faixa','duplas','reguladora','acessorios','kits','monte'));
+
+insert into public.produtos (codigo, nome, preco, preco_atacado, atacado_min, categoria, linha, descricao, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem)
+select v.codigo, v.nome, v.preco, v.preco_atacado, 10, v.categoria, v.linha, v.descricao, v.estoque, v.foto, v.cores, v.modelos, false, true, v.ordem
+from (values
+  ('simples-chocolate-champanhe','Touca simples Chocolate ou Champanhe',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Chocolate ou Champanhe.',10,'img/criativos/c-simples-chocolate-e-champanhe.webp',array['Chocolate','Champanhe']::text[],array['Padrão','G (cabelo volumoso)']::text[],11),
+  ('faixa-petroleo-preto','Touca com faixa Petróleo ou Preto',10.00,5.00,'faixa','faixa','Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Petróleo ou Preto.',10,'img/criativos/c-faixa-petroleo-e-preto.webp',array['Petróleo','Preto']::text[],array['Padrão','G (cabelo volumoso)']::text[],21),
+  ('dupla-faixa-pink-perola','Touca dupla com faixa Pink e Pérola',20.00,10.00,'duplas','dupla-faixa','Touca dupla face com faixa larga: um lado pink e o outro pérola. Dá para usar dos dois lados. Cetim macio que protege os fios.',10,'img/criativos/c-dupla-faixa-pink-e-perola.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],101),
+  ('reguladora-roxo-lilas','Touca dupla com reguladora Roxo e Lilás',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado roxo e o outro lilás. Cetim macio que protege os fios.',10,'img/criativos/c-reguladora-roxo-e-lilas.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],111),
+  ('kit-simples-champanhe','Kit Touca Simples + Xuxinha Champanhe',10.00,3.50,'premium','kit-simples','Kit com touca simples de cetim e xuxinhas na cor champanhe. Protege os fios à noite e prende o cabelo sem marcar durante o dia.',10,'img/criativos/c-kit-simples-champanhe.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],71),
+  ('kit-reg-petroleo-prata','Kit Dupla com Reguladora + Xuxinha Petróleo e Prata',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (petróleo e prata) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-petroleo-e-prata.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],121),
+  ('modelador-preto','Modelador de cachos Preto',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor preto. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-preto.webp','{}'::text[],'{}'::text[],131),
+  ('kit-reg-chocolate-nude','Kit Dupla com Reguladora + Xuxinha Chocolate e Nude',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (chocolate e nude) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-chocolate-e-nude.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],122),
+  ('kit-reg-pink-perola','Kit Dupla com Reguladora + Xuxinha Pink e Pérola',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (pink e pérola) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-pink-e-perola.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],123),
+  ('kit-reg-roxo-lilas','Kit Dupla com Reguladora + Xuxinha Roxo e Lilás',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (roxo e lilás) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-roxo-e-lilas.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],124),
+  ('modelador-lilas','Modelador de cachos Lilás',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor lilás. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-lilas.webp','{}'::text[],'{}'::text[],132),
+  ('modelador-vinho','Modelador de cachos Vinho',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor vinho. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-vinho.webp','{}'::text[],'{}'::text[],133),
+  ('modelador-rosa','Modelador de cachos Rosa',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor rosa. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-rosa.webp','{}'::text[],'{}'::text[],134),
+  ('kit-reg-esmeralda-pessego','Kit Dupla com Reguladora + Xuxinha Esmeralda e Pêssego',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (esmeralda e pêssego) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-esmeralda-e-pessego.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],125),
+  ('kit-reg-preto-champanhe','Kit Dupla com Reguladora + Xuxinha Preto e Champanhe',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (preto e champanhe) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-preto-e-champanhe.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],126),
+  ('kit-reg-vinho-nude','Kit Dupla com Reguladora + Xuxinha Vinho e Nude',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (vinho e nude) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-vinho-e-nude.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],127),
+  ('kit-simples-chocolate','Kit Touca Simples + Xuxinha Chocolate',10.00,3.50,'premium','kit-simples','Kit com touca simples de cetim e xuxinhas na cor chocolate. Protege os fios à noite e prende o cabelo sem marcar durante o dia.',10,'img/criativos/c-kit-simples-chocolate.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],76),
+  ('kit-simples-azul-ceu','Kit Touca Simples + Xuxinha Azul céu',10.00,3.50,'premium','kit-simples','Kit com touca simples de cetim e xuxinhas na cor azul céu. Protege os fios à noite e prende o cabelo sem marcar durante o dia.',10,'img/criativos/c-kit-simples-azul-ceu.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],77),
+  ('kit-simples-rosa','Kit Touca Simples + Xuxinha Rosa',10.00,3.50,'premium','kit-simples','Kit com touca simples de cetim e xuxinhas na cor rosa. Protege os fios à noite e prende o cabelo sem marcar durante o dia.',10,'img/criativos/c-kit-simples-rosa.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],78),
+  ('dupla-faixa-marinho-prata','Touca dupla com faixa Marinho e Prata',20.00,10.00,'duplas','dupla-faixa','Touca dupla face com faixa larga: um lado marinho e o outro prata. Dá para usar dos dois lados. Cetim macio que protege os fios.',10,'img/criativos/c-dupla-faixa-marinho-e-prata.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],102),
+  ('dupla-faixa-esmeralda-perola','Touca dupla com faixa Esmeralda e Pérola',20.00,10.00,'duplas','dupla-faixa','Touca dupla face com faixa larga: um lado esmeralda e o outro pérola. Dá para usar dos dois lados. Cetim macio que protege os fios.',10,'img/criativos/c-dupla-faixa-esmeralda-e-perola.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],103),
+  ('dupla-faixa-vinho-nude','Touca dupla com faixa Vinho e Nude',20.00,10.00,'duplas','dupla-faixa','Touca dupla face com faixa larga: um lado vinho e o outro nude. Dá para usar dos dois lados. Cetim macio que protege os fios.',10,'img/criativos/c-dupla-faixa-vinho-e-nude.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],104),
+  ('faixa-chocolate-nude','Touca com faixa Chocolate ou Nude',10.00,5.00,'faixa','faixa','Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Chocolate ou Nude.',10,'img/criativos/c-faixa-chocolate-e-nude.webp',array['Chocolate','Nude']::text[],array['Padrão','G (cabelo volumoso)']::text[],22),
+  ('faixa-roxo-lilas','Touca com faixa Roxo ou Lilás',10.00,5.00,'faixa','faixa','Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Roxo ou Lilás.',10,'img/criativos/c-faixa-roxo-e-lilas.webp',array['Roxo','Lilás']::text[],array['Padrão','G (cabelo volumoso)']::text[],23),
+  ('faixa-vinho-rosa','Touca com faixa Vinho ou Rosa',10.00,5.00,'faixa','faixa','Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Vinho ou Rosa.',10,'img/criativos/c-faixa-vinho-e-rosa.webp',array['Vinho','Rosa']::text[],array['Padrão','G (cabelo volumoso)']::text[],24),
+  ('reguladora-preto-champanhe','Touca dupla com reguladora Preto e Champanhe',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado preto e o outro champanhe. Cetim macio que protege os fios.',10,'img/criativos/c-reguladora-preto-e-champanhe.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],112),
+  ('reguladora-marinho-azul-ceu','Touca dupla com reguladora Marinho e Azul céu',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado marinho e o outro azul céu. Cetim macio que protege os fios.',10,'img/criativos/c-reguladora-marinho-e-azul-ceu.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],113),
+  ('reguladora-vinho-rosa','Touca dupla com reguladora Vinho e Rosa',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado vinho e o outro rosa. Cetim macio que protege os fios.',10,'img/criativos/c-reguladora-vinho-e-rosa.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],114),
+  ('simples-esmeralda-preto','Touca simples Esmeralda ou Preto',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Esmeralda ou Preto.',10,'img/criativos/c-simples-esmeralda-e-preto.webp',array['Esmeralda','Preto']::text[],array['Padrão','G (cabelo volumoso)']::text[],12),
+  ('simples-marinho-azul-ceu','Touca simples Marinho ou Azul céu',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Marinho ou Azul céu.',10,'img/criativos/c-simples-marinho-e-azul-ceu.webp',array['Marinho','Azul céu']::text[],array['Padrão','G (cabelo volumoso)']::text[],13),
+  ('simples-vinho-rosa','Touca simples Vinho ou Rosa',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Vinho ou Rosa.',10,'img/criativos/c-simples-vinho-e-rosa.webp',array['Vinho','Rosa']::text[],array['Padrão','G (cabelo volumoso)']::text[],14),
+  ('kit-reg-marinho-azul-ceu','Kit Dupla com Reguladora + Xuxinha Marinho e Azul céu',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (marinho e azul céu) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-marinho-e-azul-ceu.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],128),
+  ('modelador-champanhe','Modelador de cachos Champanhe',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor champanhe. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-champanhe.webp','{}'::text[],'{}'::text[],135)
+) as v(codigo,nome,preco,preco_atacado,categoria,linha,descricao,estoque,foto,cores,modelos,ordem)
+on conflict (codigo) do nothing;
+
+-- kits simples que ganharam foto nova (criativo)
+update public.produtos set foto_url = 'img/criativos/c-kit-simples-esmeralda.webp', nome = 'Kit Touca Simples + Xuxinha Esmeralda', descricao = 'Kit com touca simples de cetim e xuxinhas na cor esmeralda. Protege os fios à noite e prende o cabelo sem marcar durante o dia.', ordem = 72, destaque = true where codigo = 'kit-simples-esmeralda';
+update public.produtos set foto_url = 'img/criativos/c-kit-simples-preto.webp', nome = 'Kit Touca Simples + Xuxinha Preto', descricao = 'Kit com touca simples de cetim e xuxinhas na cor preto. Protege os fios à noite e prende o cabelo sem marcar durante o dia.', ordem = 73, destaque = true where codigo = 'kit-simples-preto';
+update public.produtos set foto_url = 'img/criativos/c-kit-simples-vinho.webp', nome = 'Kit Touca Simples + Xuxinha Vinho', descricao = 'Kit com touca simples de cetim e xuxinhas na cor vinho. Protege os fios à noite e prende o cabelo sem marcar durante o dia.', ordem = 74, destaque = true where codigo = 'kit-simples-vinho';
+update public.produtos set foto_url = 'img/criativos/c-kit-simples-lilas.webp', nome = 'Kit Touca Simples + Xuxinha Lilás', descricao = 'Kit com touca simples de cetim e xuxinhas na cor lilás. Protege os fios à noite e prende o cabelo sem marcar durante o dia.', ordem = 75, destaque = true where codigo = 'kit-simples-lilas';
+
+-- linha (tipo da peça) de cada produto
+update public.produtos set linha = case
+    when codigo = 'simples' then 'simples'
+    when codigo = 'dupla' then 'faixa'
+    when codigo = 'xuxinha' then 'xuxinha'
+    when codigo = 'kit-touca-xuxinha' then 'kit-simples'
+    when codigo like 'kit-simples-%' then 'kit-simples'
+    when codigo like 'kit-faixa-%' then 'kit-faixa'
+    when codigo like 'kit-reg-%' then 'kit-reguladora'
+    when codigo like 'simples-%' then 'simples'
+    when codigo like 'faixa-%' then 'faixa'
+    when codigo like 'dupla-faixa-%' then 'dupla-faixa'
+    when codigo like 'reguladora-%' then 'reguladora'
+    when codigo like 'xuxinha-%' then 'xuxinha'
+    when codigo like 'modelador-%' then 'modelador'
+    else coalesce(linha, codigo) end
+ where linha is null or linha = codigo;
+
+-- preços pedidos pelo Kaleb (27/12): varejo / atacado a partir de 10 peças
+-- kits = touca + xuxinha somadas ([TROCAR] se o Kaleb definir outro valor)
+update public.produtos p set preco = v.preco, preco_atacado = v.atacado, atacado_min = 10, atualizado_em = now()
+from (values
+  ('simples', 5.00, 2.00), ('faixa', 10.00, 5.00), ('dupla-faixa', 20.00, 10.00), ('reguladora', 15.00, 7.00),
+  ('modelador', 10.00, 6.50), ('xuxinha', 5.00, 1.50),
+  ('kit-simples', 10.00, 3.50), ('kit-faixa', 15.00, 6.50), ('kit-reguladora', 20.00, 8.50)
+) as v(linha, preco, atacado)
+where p.linha = v.linha;
 -- ---------------------------------------------------------------------
 -- 4. PEDIDOS
 -- ---------------------------------------------------------------------
@@ -391,20 +471,26 @@ create table if not exists public.oauth_estados (
 -- REGRAS DE NEGÓCIO NO BANCO (o front não decide preço nem total)
 -- =====================================================================
 
--- Preço do item: vem do catálogo. Atacado vale quando qtd >= atacado_min
--- (e nunca deixa mais caro). Só admin pode dar um preço diferente.
+-- Preço do item: vem do catálogo. Atacado vale quando o pedido tem atacado_min peças
+-- ou mais da mesma linha (tipo de peça), somando as cores (e nunca deixa mais caro).
+-- Só admin pode dar um preço diferente.
 create or replace function public.definir_preco_item()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare
   p public.produtos%rowtype;
   preco_catalogo numeric(10,2);
+  v_linha_qtd int;
 begin
   if new.produto_id is not null then
     select * into p from public.produtos where id = new.produto_id;
     if not found then raise exception 'Produto não encontrado.'; end if;
     preco_catalogo := p.preco;
-    -- atacado é automático: a partir da quantidade mínima vale o preço de atacado
-    new.atacado := p.preco_atacado is not null and new.qtd >= p.atacado_min;
+    -- atacado é automático: soma esta linha + as outras peças do mesmo tipo no pedido
+    select new.qtd + coalesce(sum(i.qtd), 0) into v_linha_qtd
+      from public.itens_pedido i join public.produtos pr on pr.id = i.produto_id
+     where i.pedido_id = new.pedido_id and i.id <> new.id
+       and coalesce(pr.linha, pr.codigo) = coalesce(p.linha, p.codigo);
+    new.atacado := p.preco_atacado is not null and v_linha_qtd >= p.atacado_min;
     if new.atacado then
       preco_catalogo := least(p.preco_atacado, p.preco);
     end if;
@@ -729,7 +815,8 @@ begin
     insert into public.itens_pedido (pedido_id, produto_id, produto_nome, cor, cor2, modelo, qtd)
     values (v_pedido.id, v_prod.id, v_prod.nome, v_cor, v_cor2, v_modelo, v_qtd);
   end loop;
-
+  -- com todos os itens gravados, recalcula o preço: o atacado soma as cores da mesma linha
+  update public.itens_pedido set preco_unit = 0 where pedido_id = v_pedido.id;
   select * into v_pedido from public.pedidos where id = v_pedido.id;
   return jsonb_build_object(
     'numero', v_pedido.numero,
@@ -881,7 +968,7 @@ revoke all on public.perfis, public.clientes, public.pedidos, public.itens_pedid
               public.planilha_pedidos from anon;
 revoke all on public.google_conexao, public.oauth_estados from authenticated;
 revoke all on public.produtos from anon;
-grant select (id, codigo, nome, preco, preco_atacado, atacado_min, ativo, descricao, categoria, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem) on public.produtos to anon;
+grant select (id, codigo, nome, preco, preco_atacado, atacado_min, ativo, descricao, categoria, linha, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem) on public.produtos to anon;
 
 revoke all on function public.criar_pedido_site(jsonb) from public;
 grant execute on function public.criar_pedido_site(jsonb) to anon, authenticated;
