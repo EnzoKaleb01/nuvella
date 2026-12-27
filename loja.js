@@ -92,7 +92,7 @@
   const CATEGORIAS = [
     { id: "simples", nome: "Toucas de cetim simples", curto: "Simples", foto: "img/touca-simples.webp", texto: "16 cores, uma por touca" },
     { id: "premium", nome: "Toucas premium", curto: "Premium", foto: "img/premium-5.webp", texto: "Combinações prontas" },
-    { id: "faixa", nome: "Toucas com faixa", curto: "Com faixa", foto: "img/pessoa-marrom.webp", capa: true, texto: "Você escolhe as duas cores" },
+    { id: "faixa", nome: "Toucas com faixa", curto: "Com faixa", foto: "img/pessoa-marrom.webp", capa: true, texto: "12 combinações prontas" },
     { id: "duplas", nome: "Toucas duplas", curto: "Duplas", foto: "img/cena-duo.webp", capa: true, texto: "Dupla face" },
     { id: "acessorios", nome: "Acessórios", curto: "Acessórios", foto: "img/xuxinha.webp", texto: "Xuxinhas em 12 cores" },
     { id: "kits", nome: "Kits e combos", curto: "Kits", foto: "img/galeria-1.webp", texto: "Para presentear" }

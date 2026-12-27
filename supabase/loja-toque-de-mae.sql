@@ -224,6 +224,27 @@ from (values
 on conflict (codigo) do nothing;
 update public.produtos set categoria = 'monte' where codigo in ('simples','xuxinha','kit-touca-xuxinha');
 
+-- 27/12 (2): toucas com faixa também viram um produto por combinação, com foto no cenário aprovado.
+-- A "Touca Faixa Dupla Cor" (escolha de duas cores) fica em "monte": só no Monte a sua e nas artes.
+insert into public.produtos (codigo, nome, preco, preco_atacado, atacado_min, categoria, descricao, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem)
+select v.codigo, v.nome, v.preco, v.preco_atacado, 10, v.categoria, v.descricao, v.estoque, v.foto, '{}', v.modelos, false, v.destaque, v.ordem
+from (values
+  ('faixa-roxo-pink','Touca com Faixa Roxo & Pink',20.00,12.00,'faixa','Touca de cetim roxo com babado e faixa pink. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-roxo-pink.webp',array['Padrão','G (cabelo volumoso)'],true,45),
+  ('faixa-marrom-nude','Touca com Faixa Marrom & Nude',20.00,12.00,'faixa','Touca de cetim marrom com babado e faixa nude. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-marrom-nude.webp',array['Padrão','G (cabelo volumoso)'],true,46),
+  ('faixa-petroleo-cinza','Touca com Faixa Petróleo & Cinza',20.00,12.00,'faixa','Touca de cetim petróleo com babado e faixa cinza. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-petroleo-cinza.webp',array['Padrão','G (cabelo volumoso)'],true,47),
+  ('faixa-preto-rosa-bebe','Touca com Faixa Preto & Rosa bebê',20.00,12.00,'faixa','Touca de cetim preto com babado e faixa rosa bebê. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-preto-rosa-bebe.webp',array['Padrão','G (cabelo volumoso)'],true,48),
+  ('faixa-vinho-nude','Touca com Faixa Vinho & Nude',20.00,12.00,'faixa','Touca de cetim vinho com babado e faixa nude. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-vinho-nude.webp',array['Padrão','G (cabelo volumoso)'],false,49),
+  ('faixa-lilas-roxo','Touca com Faixa Lilás & Roxo',20.00,12.00,'faixa','Touca de cetim lilás com babado e faixa roxo. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-lilas-roxo.webp',array['Padrão','G (cabelo volumoso)'],false,50),
+  ('faixa-rosa-bebe-lilas','Touca com Faixa Rosa bebê & Lilás',20.00,12.00,'faixa','Touca de cetim rosa bebê com babado e faixa lilás. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-rosa-bebe-lilas.webp',array['Padrão','G (cabelo volumoso)'],false,51),
+  ('faixa-marinho-azul-ceu','Touca com Faixa Marinho & Azul céu',20.00,12.00,'faixa','Touca de cetim marinho com babado e faixa azul céu. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-marinho-azul-ceu.webp',array['Padrão','G (cabelo volumoso)'],false,52),
+  ('faixa-esmeralda-champanhe','Touca com Faixa Esmeralda & Champanhe',20.00,12.00,'faixa','Touca de cetim esmeralda com babado e faixa champanhe. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-esmeralda-champanhe.webp',array['Padrão','G (cabelo volumoso)'],false,53),
+  ('faixa-preto-dourado','Touca com Faixa Preto & Dourado',20.00,12.00,'faixa','Touca de cetim preto com babado e faixa dourado. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-preto-dourado.webp',array['Padrão','G (cabelo volumoso)'],false,54),
+  ('faixa-pink-perola','Touca com Faixa Pink & Pérola',20.00,12.00,'faixa','Touca de cetim pink com babado e faixa pérola. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-pink-perola.webp',array['Padrão','G (cabelo volumoso)'],false,55),
+  ('faixa-chocolate-caramelo','Touca com Faixa Chocolate & Caramelo',20.00,12.00,'faixa','Touca de cetim chocolate com babado e faixa caramelo. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-chocolate-caramelo.webp',array['Padrão','G (cabelo volumoso)'],false,56)
+) as v(codigo,nome,preco,preco_atacado,categoria,descricao,estoque,foto,modelos,destaque,ordem)
+on conflict (codigo) do nothing;
+update public.produtos set categoria = 'monte' where codigo = 'dupla';
+
 -- o produto genérico "premium" do painel antigo dá lugar às 13 combinações
 update public.produtos set ativo = false, categoria = coalesce(categoria,'premium')
  where codigo = 'premium';

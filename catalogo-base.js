@@ -54,7 +54,7 @@ window.CATALOGO_BASE = [
   "preco": 20.0,
   "preco_atacado": 12.0,
   "atacado_min": 10,
-  "categoria": "faixa",
+  "categoria": "monte",
   "descricao": "Touca de cetim com faixa e forro em uma segunda cor. Você escolhe as duas cores e monta a combinação do seu jeito. Acabamento reforçado e elástico confortável.",
   "estoque": 20,
   "foto_url": "img/touca-dupla.webp",
@@ -1168,6 +1168,246 @@ window.CATALOGO_BASE = [
   "duas_cores": false,
   "destaque": false,
   "ordem": 89,
+  "ativo": true
+ },
+ {
+  "codigo": "faixa-roxo-pink",
+  "nome": "Touca com Faixa Roxo & Pink",
+  "preco": 20.0,
+  "preco_atacado": 12.0,
+  "atacado_min": 10,
+  "categoria": "faixa",
+  "descricao": "Touca de cetim roxo com babado e faixa pink. Acabamento reforçado e elástico confortável que não marca a testa.",
+  "estoque": 5,
+  "foto_url": "img/loja/faixa-roxo-pink.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 45,
+  "ativo": true
+ },
+ {
+  "codigo": "faixa-marrom-nude",
+  "nome": "Touca com Faixa Marrom & Nude",
+  "preco": 20.0,
+  "preco_atacado": 12.0,
+  "atacado_min": 10,
+  "categoria": "faixa",
+  "descricao": "Touca de cetim marrom com babado e faixa nude. Acabamento reforçado e elástico confortável que não marca a testa.",
+  "estoque": 5,
+  "foto_url": "img/loja/faixa-marrom-nude.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 46,
+  "ativo": true
+ },
+ {
+  "codigo": "faixa-petroleo-cinza",
+  "nome": "Touca com Faixa Petróleo & Cinza",
+  "preco": 20.0,
+  "preco_atacado": 12.0,
+  "atacado_min": 10,
+  "categoria": "faixa",
+  "descricao": "Touca de cetim petróleo com babado e faixa cinza. Acabamento reforçado e elástico confortável que não marca a testa.",
+  "estoque": 5,
+  "foto_url": "img/loja/faixa-petroleo-cinza.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 47,
+  "ativo": true
+ },
+ {
+  "codigo": "faixa-preto-rosa-bebe",
+  "nome": "Touca com Faixa Preto & Rosa bebê",
+  "preco": 20.0,
+  "preco_atacado": 12.0,
+  "atacado_min": 10,
+  "categoria": "faixa",
+  "descricao": "Touca de cetim preto com babado e faixa rosa bebê. Acabamento reforçado e elástico confortável que não marca a testa.",
+  "estoque": 5,
+  "foto_url": "img/loja/faixa-preto-rosa-bebe.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 48,
+  "ativo": true
+ },
+ {
+  "codigo": "faixa-vinho-nude",
+  "nome": "Touca com Faixa Vinho & Nude",
+  "preco": 20.0,
+  "preco_atacado": 12.0,
+  "atacado_min": 10,
+  "categoria": "faixa",
+  "descricao": "Touca de cetim vinho com babado e faixa nude. Acabamento reforçado e elástico confortável que não marca a testa.",
+  "estoque": 5,
+  "foto_url": "img/loja/faixa-vinho-nude.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 49,
+  "ativo": true
+ },
+ {
+  "codigo": "faixa-lilas-roxo",
+  "nome": "Touca com Faixa Lilás & Roxo",
+  "preco": 20.0,
+  "preco_atacado": 12.0,
+  "atacado_min": 10,
+  "categoria": "faixa",
+  "descricao": "Touca de cetim lilás com babado e faixa roxo. Acabamento reforçado e elástico confortável que não marca a testa.",
+  "estoque": 5,
+  "foto_url": "img/loja/faixa-lilas-roxo.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 50,
+  "ativo": true
+ },
+ {
+  "codigo": "faixa-rosa-bebe-lilas",
+  "nome": "Touca com Faixa Rosa bebê & Lilás",
+  "preco": 20.0,
+  "preco_atacado": 12.0,
+  "atacado_min": 10,
+  "categoria": "faixa",
+  "descricao": "Touca de cetim rosa bebê com babado e faixa lilás. Acabamento reforçado e elástico confortável que não marca a testa.",
+  "estoque": 5,
+  "foto_url": "img/loja/faixa-rosa-bebe-lilas.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 51,
+  "ativo": true
+ },
+ {
+  "codigo": "faixa-marinho-azul-ceu",
+  "nome": "Touca com Faixa Marinho & Azul céu",
+  "preco": 20.0,
+  "preco_atacado": 12.0,
+  "atacado_min": 10,
+  "categoria": "faixa",
+  "descricao": "Touca de cetim marinho com babado e faixa azul céu. Acabamento reforçado e elástico confortável que não marca a testa.",
+  "estoque": 5,
+  "foto_url": "img/loja/faixa-marinho-azul-ceu.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 52,
+  "ativo": true
+ },
+ {
+  "codigo": "faixa-esmeralda-champanhe",
+  "nome": "Touca com Faixa Esmeralda & Champanhe",
+  "preco": 20.0,
+  "preco_atacado": 12.0,
+  "atacado_min": 10,
+  "categoria": "faixa",
+  "descricao": "Touca de cetim esmeralda com babado e faixa champanhe. Acabamento reforçado e elástico confortável que não marca a testa.",
+  "estoque": 5,
+  "foto_url": "img/loja/faixa-esmeralda-champanhe.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 53,
+  "ativo": true
+ },
+ {
+  "codigo": "faixa-preto-dourado",
+  "nome": "Touca com Faixa Preto & Dourado",
+  "preco": 20.0,
+  "preco_atacado": 12.0,
+  "atacado_min": 10,
+  "categoria": "faixa",
+  "descricao": "Touca de cetim preto com babado e faixa dourado. Acabamento reforçado e elástico confortável que não marca a testa.",
+  "estoque": 5,
+  "foto_url": "img/loja/faixa-preto-dourado.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 54,
+  "ativo": true
+ },
+ {
+  "codigo": "faixa-pink-perola",
+  "nome": "Touca com Faixa Pink & Pérola",
+  "preco": 20.0,
+  "preco_atacado": 12.0,
+  "atacado_min": 10,
+  "categoria": "faixa",
+  "descricao": "Touca de cetim pink com babado e faixa pérola. Acabamento reforçado e elástico confortável que não marca a testa.",
+  "estoque": 5,
+  "foto_url": "img/loja/faixa-pink-perola.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 55,
+  "ativo": true
+ },
+ {
+  "codigo": "faixa-chocolate-caramelo",
+  "nome": "Touca com Faixa Chocolate & Caramelo",
+  "preco": 20.0,
+  "preco_atacado": 12.0,
+  "atacado_min": 10,
+  "categoria": "faixa",
+  "descricao": "Touca de cetim chocolate com babado e faixa caramelo. Acabamento reforçado e elástico confortável que não marca a testa.",
+  "estoque": 5,
+  "foto_url": "img/loja/faixa-chocolate-caramelo.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 56,
   "ativo": true
  }
 ];
