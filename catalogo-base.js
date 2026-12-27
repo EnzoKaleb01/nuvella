@@ -428,6 +428,198 @@ window.CATALOGO_BASE = [
   "linha": "simples"
  },
  {
+  "codigo": "simples-pink-perola",
+  "nome": "Touca simples Pink ou Pérola",
+  "preco": 5,
+  "preco_atacado": 2,
+  "atacado_min": 10,
+  "categoria": "simples",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Pink ou Pérola.",
+  "estoque": 500,
+  "foto_url": "img/vitrine/simples-1.webp",
+  "cores": [
+   "Pink",
+   "Pérola"
+  ],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 15,
+  "ativo": true,
+  "linha": "simples"
+ },
+ {
+  "codigo": "simples-chocolate-caramelo",
+  "nome": "Touca simples Chocolate ou Caramelo",
+  "preco": 5,
+  "preco_atacado": 2,
+  "atacado_min": 10,
+  "categoria": "simples",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Chocolate ou Caramelo.",
+  "estoque": 500,
+  "foto_url": "img/vitrine/simples-2.webp",
+  "cores": [
+   "Chocolate",
+   "Caramelo"
+  ],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 16,
+  "ativo": true,
+  "linha": "simples"
+ },
+ {
+  "codigo": "simples-turquesa-pessego",
+  "nome": "Touca simples Turquesa ou Pêssego",
+  "preco": 5,
+  "preco_atacado": 2,
+  "atacado_min": 10,
+  "categoria": "simples",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Turquesa ou Pêssego.",
+  "estoque": 500,
+  "foto_url": "img/vitrine/simples-3.webp",
+  "cores": [
+   "Turquesa",
+   "Pêssego"
+  ],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 17,
+  "ativo": true,
+  "linha": "simples"
+ },
+ {
+  "codigo": "simples-preto-prata",
+  "nome": "Touca simples Preto ou Prata",
+  "preco": 5,
+  "preco_atacado": 2,
+  "atacado_min": 10,
+  "categoria": "simples",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Preto ou Prata.",
+  "estoque": 500,
+  "foto_url": "img/vitrine/simples-4.webp",
+  "cores": [
+   "Preto",
+   "Prata"
+  ],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 18,
+  "ativo": true,
+  "linha": "simples"
+ },
+ {
+  "codigo": "simples-marinho-azul-ceu-2",
+  "nome": "Touca simples Marinho ou Azul céu",
+  "preco": 5,
+  "preco_atacado": 2,
+  "atacado_min": 10,
+  "categoria": "simples",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Marinho ou Azul céu.",
+  "estoque": 500,
+  "foto_url": "img/vitrine/simples-5.webp",
+  "cores": [
+   "Marinho",
+   "Azul céu"
+  ],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 19,
+  "ativo": true,
+  "linha": "simples"
+ },
+ {
+  "codigo": "simples-esmeralda-champanhe",
+  "nome": "Touca simples Esmeralda ou Champanhe",
+  "preco": 5,
+  "preco_atacado": 2,
+  "atacado_min": 10,
+  "categoria": "simples",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Esmeralda ou Champanhe.",
+  "estoque": 500,
+  "foto_url": "img/vitrine/simples-6.webp",
+  "cores": [
+   "Esmeralda",
+   "Champanhe"
+  ],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 20,
+  "ativo": true,
+  "linha": "simples"
+ },
+ {
+  "codigo": "simples-lilas-rosa",
+  "nome": "Touca simples Lilás ou Rosa",
+  "preco": 5,
+  "preco_atacado": 2,
+  "atacado_min": 10,
+  "categoria": "simples",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Lilás ou Rosa.",
+  "estoque": 500,
+  "foto_url": "img/vitrine/simples-7.webp",
+  "cores": [
+   "Lilás",
+   "Rosa"
+  ],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 21,
+  "ativo": true,
+  "linha": "simples"
+ },
+ {
+  "codigo": "simples-vinho-nude",
+  "nome": "Touca simples Vinho ou Nude",
+  "preco": 5,
+  "preco_atacado": 2,
+  "atacado_min": 10,
+  "categoria": "simples",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Vinho ou Nude.",
+  "estoque": 500,
+  "foto_url": "img/vitrine/simples-8.webp",
+  "cores": [
+   "Vinho",
+   "Nude"
+  ],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 22,
+  "ativo": true,
+  "linha": "simples"
+ },
+ {
   "codigo": "kit-simples-champanhe",
   "nome": "Kit Touca Simples + Xuxinha Champanhe",
   "preco": 15,

@@ -434,6 +434,25 @@ update public.produtos set ativo = false, atualizado_em = now() where foto_url l
 update public.produtos p set preco = v.preco, preco_atacado = v.atacado, atualizado_em = now()
 from (values ('kit-simples', 15.00, 5.00), ('kit-reguladora', 25.00, 10.00)) as v(linha, preco, atacado)
 where p.linha = v.linha;
+-- 27/12 (7): mais toucas simples: as 8 artes da pasta "Touca simples" viram produtos (escolhe entre as 2 cores).
+insert into public.produtos (codigo, nome, preco, preco_atacado, atacado_min, categoria, linha, descricao, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem, ativo)
+select v.codigo, v.nome, v.preco, v.atacado, 10, v.categoria, v.linha, v.descricao, 500, v.foto, v.cores, v.modelos, false, true, v.ordem, true
+from (values
+  ('simples-pink-perola','Touca simples Pink ou Pérola',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Pink ou Pérola.','img/vitrine/simples-1.webp',array['Pink','Pérola']::text[],array['Padrão','G (cabelo volumoso)']::text[],15),
+  ('simples-chocolate-caramelo','Touca simples Chocolate ou Caramelo',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Chocolate ou Caramelo.','img/vitrine/simples-2.webp',array['Chocolate','Caramelo']::text[],array['Padrão','G (cabelo volumoso)']::text[],16),
+  ('simples-turquesa-pessego','Touca simples Turquesa ou Pêssego',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Turquesa ou Pêssego.','img/vitrine/simples-3.webp',array['Turquesa','Pêssego']::text[],array['Padrão','G (cabelo volumoso)']::text[],17),
+  ('simples-preto-prata','Touca simples Preto ou Prata',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Preto ou Prata.','img/vitrine/simples-4.webp',array['Preto','Prata']::text[],array['Padrão','G (cabelo volumoso)']::text[],18),
+  ('simples-marinho-azul-ceu-2','Touca simples Marinho ou Azul céu',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Marinho ou Azul céu.','img/vitrine/simples-5.webp',array['Marinho','Azul céu']::text[],array['Padrão','G (cabelo volumoso)']::text[],19),
+  ('simples-esmeralda-champanhe','Touca simples Esmeralda ou Champanhe',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Esmeralda ou Champanhe.','img/vitrine/simples-6.webp',array['Esmeralda','Champanhe']::text[],array['Padrão','G (cabelo volumoso)']::text[],20),
+  ('simples-lilas-rosa','Touca simples Lilás ou Rosa',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Lilás ou Rosa.','img/vitrine/simples-7.webp',array['Lilás','Rosa']::text[],array['Padrão','G (cabelo volumoso)']::text[],21),
+  ('simples-vinho-nude','Touca simples Vinho ou Nude',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Vinho ou Nude.','img/vitrine/simples-8.webp',array['Vinho','Nude']::text[],array['Padrão','G (cabelo volumoso)']::text[],22)
+) as v(codigo, nome, preco, atacado, categoria, linha, descricao, foto, cores, modelos, ordem)
+on conflict (codigo) do update set
+  nome = excluded.nome, preco = excluded.preco, preco_atacado = excluded.preco_atacado, categoria = excluded.categoria,
+  linha = excluded.linha, descricao = excluded.descricao, foto_url = excluded.foto_url, cores = excluded.cores,
+  modelos = excluded.modelos, duas_cores = false, ordem = excluded.ordem, ativo = true, atualizado_em = now();
+
+
 -- ---------------------------------------------------------------------
 -- 4. PEDIDOS
 -- ---------------------------------------------------------------------

@@ -219,7 +219,8 @@
       look("dupla", "faixa-6", "Preto e turquesa", "Preto", "Turquesa")
     ],
     // Dia a dia: toucas simples (criativos da pasta do Kaleb)
-    dia: ["simples-chocolate-champanhe", "simples-esmeralda-preto", "simples-marinho-azul-ceu", "simples-vinho-rosa"],
+    dia: ["simples-chocolate-champanhe", "simples-pink-perola", "simples-esmeralda-preto", "simples-chocolate-caramelo", "simples-marinho-azul-ceu", "simples-turquesa-pessego",
+      "simples-vinho-rosa", "simples-preto-prata", "simples-esmeralda-champanhe", "simples-lilas-rosa", "simples-vinho-nude", "simples-marinho-azul-ceu-2"],
     // Premium: alterna kit simples + xuxinha e kit dupla com reguladora + xuxinha
     premium: ["kit-simples-champanhe", "kit-reg-pink-perola", "kit-simples-preto", "kit-reg-roxo-lilas", "kit-simples-esmeralda", "kit-reg-preto-champanhe",
       "kit-simples-vinho", "kit-reg-chocolate-nude", "kit-simples-lilas", "kit-reg-marinho-azul-ceu", "kit-simples-rosa", "kit-reg-esmeralda-pessego",
