@@ -91,11 +91,10 @@
 
   const CATEGORIAS = [
     { id: "simples", nome: "Toucas de cetim simples", curto: "Simples", foto: "img/touca-simples.webp", texto: "16 cores, uma por touca" },
-    { id: "premium", nome: "Toucas premium", curto: "Premium", foto: "img/premium-5.webp", texto: "Combinações prontas" },
+    { id: "premium", nome: "Premium: touca + xuxinha", curto: "Premium", foto: "img/loja/kit-simples-pink.webp", texto: "Kits de touca com xuxinha" },
     { id: "faixa", nome: "Toucas com faixa", curto: "Com faixa", foto: "img/pessoa-marrom.webp", capa: true, texto: "12 combinações prontas" },
     { id: "duplas", nome: "Toucas duplas", curto: "Duplas", foto: "img/cena-duo.webp", capa: true, texto: "Dupla face" },
     { id: "acessorios", nome: "Acessórios", curto: "Acessórios", foto: "img/xuxinha.webp", texto: "Xuxinhas em 12 cores" },
-    { id: "kits", nome: "Kits e combos", curto: "Kits", foto: "img/galeria-1.webp", texto: "Para presentear" }
   ];
   const nomeCat = (id) => (CATEGORIAS.find((c) => c.id === id) || {}).nome || "";
 
@@ -229,7 +228,7 @@
     const cards = LOOKS[abaAtual].map((l) => [produtos.find((p) => p.codigo === l.codigo), l]).filter(([p]) => p).map(([p, l]) => card(p, l));
     // se o produto saiu do catálogo, mostra o que houver da categoria
     if (cards.length) return cards;
-    const cat = { mais: "faixa", dia: "simples", premium: "kits", xux: "acessorios" }[abaAtual];
+    const cat = { mais: "faixa", dia: "simples", premium: "premium", xux: "acessorios" }[abaAtual];
     return produtos.filter((p) => p.categoria === cat).map((p) => card(p));
   }
   function renderMais() {
@@ -265,7 +264,7 @@
   function corDoTopo() { document.body.classList.toggle("abre-topo", window.scrollY < 80); }
   window.addEventListener("scroll", corDoTopo, { passive: true });
 
-  const CAPAS = { simples: "simples-1", faixa: "faixa-1", premium: "faixa-3", acessorios: "xuxinha-2", kits: "combo-1", duplas: "simples-8" };
+  const CAPAS = { simples: "simples-1", faixa: "faixa-1", premium: "combo-1", acessorios: "xuxinha-2", kits: "combo-1", duplas: "simples-8" };
   function renderCats() {
     const g = $("#gradeCats"); g.replaceChildren();
     const rod = $("#linksCats"); rod.replaceChildren();
@@ -523,7 +522,7 @@
 
   function renderLoja() {
     const g = $("#gradeLoja"); g.replaceChildren();
-    const termo = semAcento(filtro.busca.trim());
+    const termo = "";
     // "monte" = produtos com escolha de cor, usados só no Monte a sua e nas artes da vitrine
     let lista = produtos.filter((p) => p.categoria !== "monte" && (filtro.cat === "todos" || p.categoria === filtro.cat) &&
       (!termo || semAcento(p.nome + " " + p.descricao + " " + p.cores.join(" ")).includes(termo)));
@@ -538,7 +537,7 @@
     $("#contaLoja").textContent = lista.length + (lista.length === 1 ? " produto" : " produtos");
     if (!lista.length) {
       g.append(h("div", { class: "vazio" }, h("b", null, "Nenhum produto encontrado"), "Tente outra cor ou veja a loja toda.",
-        h("div", { style: { marginTop: "16px" } }, h("button", { class: "btn btn-sec", type: "button", onclick: () => { filtro.busca = ""; $("#busca").value = ""; escolherCat("todos", false); } }, "Limpar filtros"))));
+        h("div", { style: { marginTop: "16px" } }, h("button", { class: "btn btn-sec", type: "button", onclick: () => { escolherCat("todos", false); } }, "Limpar filtros"))));
       return;
     }
     lista.forEach((p) => g.append(card(p)));
@@ -1249,9 +1248,6 @@
     bm.addEventListener("click", () => { const ab = menu.classList.toggle("aberto"); bm.setAttribute("aria-expanded", String(ab)); });
     menu.addEventListener("click", (e) => { if (e.target.closest("a")) { menu.classList.remove("aberto"); bm.setAttribute("aria-expanded", "false"); } });
 
-    let tb;
-    $("#busca").addEventListener("input", (e) => { clearTimeout(tb); tb = setTimeout(() => { filtro.busca = e.target.value.slice(0, 60); renderLoja(); }, 150); });
-    $("#ordem").addEventListener("change", (e) => { filtro.ordem = e.target.value; renderLoja(); });
     atualizarBolha();
   }
 

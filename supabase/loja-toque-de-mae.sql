@@ -245,6 +245,30 @@ from (values
 on conflict (codigo) do nothing;
 update public.produtos set categoria = 'monte' where codigo = 'dupla';
 
+-- 27/12 (3): a aba Premium agora é a dos kits (touca simples ou com faixa + xuxinha), com fotos no cenário.
+-- A aba Kits sai. Os kits antigos por cor e as toucas "Premium" antigas ficam inativos (dá para reativar no painel).
+insert into public.produtos (codigo, nome, preco, preco_atacado, atacado_min, categoria, descricao, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem)
+select v.codigo, v.nome, v.preco, null, 10, v.categoria, v.descricao, v.estoque, v.foto, '{}', array['Padrão','G (cabelo volumoso)'], false, v.destaque, v.ordem
+from (values
+  ('kit-simples-preto','Kit Touca Simples + Xuxinha Preto',12.00,'premium','Touca de cetim preto com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-preto.webp',true,80),
+  ('kit-simples-rosa-bebe','Kit Touca Simples + Xuxinha Rosa bebê',12.00,'premium','Touca de cetim rosa bebê com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-rosa-bebe.webp',true,81),
+  ('kit-simples-vinho','Kit Touca Simples + Xuxinha Vinho',12.00,'premium','Touca de cetim vinho com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-vinho.webp',false,82),
+  ('kit-simples-lilas','Kit Touca Simples + Xuxinha Lilás',12.00,'premium','Touca de cetim lilás com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-lilas.webp',false,83),
+  ('kit-simples-nude','Kit Touca Simples + Xuxinha Nude',12.00,'premium','Touca de cetim nude com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-nude.webp',false,84),
+  ('kit-simples-pink','Kit Touca Simples + Xuxinha Pink',12.00,'premium','Touca de cetim pink com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-pink.webp',false,85),
+  ('kit-simples-marinho','Kit Touca Simples + Xuxinha Marinho',12.00,'premium','Touca de cetim marinho com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-marinho.webp',false,86),
+  ('kit-simples-esmeralda','Kit Touca Simples + Xuxinha Esmeralda',12.00,'premium','Touca de cetim esmeralda com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-esmeralda.webp',false,87),
+  ('kit-faixa-roxo-pink','Kit Touca com Faixa + Xuxinha Roxo & Pink',22.00,'premium','Touca de cetim roxo com faixa pink e xuxinha pink combinando. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-faixa-roxo-pink.webp',true,90),
+  ('kit-faixa-marrom-nude','Kit Touca com Faixa + Xuxinha Marrom & Nude',22.00,'premium','Touca de cetim marrom com faixa nude e xuxinha nude combinando. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-faixa-marrom-nude.webp',true,91),
+  ('kit-faixa-preto-rosa-bebe','Kit Touca com Faixa + Xuxinha Preto & Rosa bebê',22.00,'premium','Touca de cetim preto com faixa rosa bebê e xuxinha rosa bebê combinando. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-faixa-preto-rosa-bebe.webp',false,92),
+  ('kit-faixa-vinho-nude','Kit Touca com Faixa + Xuxinha Vinho & Nude',22.00,'premium','Touca de cetim vinho com faixa nude e xuxinha nude combinando. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-faixa-vinho-nude.webp',false,93),
+  ('kit-faixa-petroleo-cinza','Kit Touca com Faixa + Xuxinha Petróleo & Cinza',22.00,'premium','Touca de cetim petróleo com faixa cinza e xuxinha cinza combinando. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-faixa-petroleo-cinza.webp',false,94),
+  ('kit-faixa-esmeralda-champanhe','Kit Touca com Faixa + Xuxinha Esmeralda & Champanhe',22.00,'premium','Touca de cetim esmeralda com faixa champanhe e xuxinha champanhe combinando. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-faixa-esmeralda-champanhe.webp',false,95)
+) as v(codigo,nome,preco,categoria,descricao,estoque,foto,destaque,ordem)
+on conflict (codigo) do nothing;
+update public.produtos set ativo = false
+ where categoria = 'kits' or (codigo like 'premium-%' and categoria = 'premium');
+
 -- o produto genérico "premium" do painel antigo dá lugar às 13 combinações
 update public.produtos set ativo = false, categoria = coalesce(categoria,'premium')
  where codigo = 'premium';

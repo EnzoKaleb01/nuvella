@@ -187,266 +187,6 @@ window.CATALOGO_BASE = [
   "ativo": true
  },
  {
-  "codigo": "premium-nude-nude",
-  "nome": "Premium Nude & Nude",
-  "preco": 20.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "premium",
-  "descricao": "Touca de cetim nude por fora e por dentro. Discreta e elegante, combina com qualquer look.",
-  "estoque": 8,
-  "foto_url": "img/premium-1.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 10,
-  "ativo": true
- },
- {
-  "codigo": "premium-lilas-lilas",
-  "nome": "Premium Lilás & Lilás",
-  "preco": 20.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "premium",
-  "descricao": "Touca toda em cetim lilás, delicada e cheia de brilho.",
-  "estoque": 8,
-  "foto_url": "img/premium-2.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 11,
-  "ativo": true
- },
- {
-  "codigo": "premium-rosa-lilas",
-  "nome": "Premium Rosa & Lilás",
-  "preco": 20.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "premium",
-  "descricao": "Cetim rosa por fora com faixa lilás. Uma combinação suave e feminina.",
-  "estoque": 8,
-  "foto_url": "img/premium-3.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": true,
-  "ordem": 12,
-  "ativo": true
- },
- {
-  "codigo": "premium-petroleo-cinza",
-  "nome": "Premium Petróleo & Cinza",
-  "preco": 20.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "premium",
-  "descricao": "Petróleo intenso com faixa cinza. Moderna e marcante.",
-  "estoque": 8,
-  "foto_url": "img/premium-4.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 13,
-  "ativo": true
- },
- {
-  "codigo": "premium-nude-vinho",
-  "nome": "Premium Nude & Vinho",
-  "preco": 20.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "premium",
-  "descricao": "Nude com detalhe vinho. Clássica e sofisticada.",
-  "estoque": 8,
-  "foto_url": "img/premium-5.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 14,
-  "ativo": true
- },
- {
-  "codigo": "premium-petroleo-petroleo",
-  "nome": "Premium Petróleo & Petróleo",
-  "preco": 20.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "premium",
-  "descricao": "Toda em cetim petróleo, com brilho profundo.",
-  "estoque": 8,
-  "foto_url": "img/premium-6.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 15,
-  "ativo": true
- },
- {
-  "codigo": "premium-preto-petroleo",
-  "nome": "Premium Preto & Petróleo",
-  "preco": 20.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "premium",
-  "descricao": "Preto por fora e faixa petróleo. Elegante e cheia de personalidade.",
-  "estoque": 8,
-  "foto_url": "img/premium-7.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 16,
-  "ativo": true
- },
- {
-  "codigo": "premium-rosa-rosa",
-  "nome": "Premium Rosa & Rosa",
-  "preco": 20.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "premium",
-  "descricao": "Toda em cetim rosa, a queridinha das clientes.",
-  "estoque": 8,
-  "foto_url": "img/premium-8.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 17,
-  "ativo": true
- },
- {
-  "codigo": "premium-preto-cinza",
-  "nome": "Premium Preto & Cinza",
-  "preco": 20.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "premium",
-  "descricao": "Preto com faixa cinza. Sóbria e fácil de combinar.",
-  "estoque": 8,
-  "foto_url": "img/premium-9.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 18,
-  "ativo": true
- },
- {
-  "codigo": "premium-roxo-branco",
-  "nome": "Premium Roxo & Branco",
-  "preco": 20.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "premium",
-  "descricao": "Roxo vibrante com faixa clara.",
-  "estoque": 8,
-  "foto_url": "img/premium-10.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 19,
-  "ativo": true
- },
- {
-  "codigo": "premium-roxo-vinho",
-  "nome": "Premium Roxo & Vinho",
-  "preco": 20.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "premium",
-  "descricao": "Roxo com faixa vinho, um tom sobre tom elegante.",
-  "estoque": 8,
-  "foto_url": "img/premium-11.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 20,
-  "ativo": true
- },
- {
-  "codigo": "premium-marrom-nude",
-  "nome": "Premium Marrom & Nude",
-  "preco": 20.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "premium",
-  "descricao": "Marrom chocolate com faixa nude.",
-  "estoque": 8,
-  "foto_url": "img/premium-12.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 21,
-  "ativo": true
- },
- {
-  "codigo": "premium-preto-preto",
-  "nome": "Premium Preto & Preto",
-  "preco": 20.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "premium",
-  "descricao": "Toda em cetim preto. Básica que nunca sai de moda.",
-  "estoque": 8,
-  "foto_url": "img/premium-13.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 22,
-  "ativo": true
- },
- {
   "codigo": "simples-preto",
   "nome": "Touca Simples Preto",
   "preco": 10.0,
@@ -971,206 +711,6 @@ window.CATALOGO_BASE = [
   "ativo": true
  },
  {
-  "codigo": "kit-rosa",
-  "nome": "Kit Touca + Xuxinha Rosa",
-  "preco": 12.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "kits",
-  "descricao": "Touca de cetim rosa com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
-  "estoque": 5,
-  "foto_url": "img/loja/kit-rosa.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": true,
-  "ordem": 80,
-  "ativo": true
- },
- {
-  "codigo": "kit-preto",
-  "nome": "Kit Touca + Xuxinha Preto",
-  "preco": 12.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "kits",
-  "descricao": "Touca de cetim preto com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
-  "estoque": 5,
-  "foto_url": "img/loja/kit-preto.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": true,
-  "ordem": 81,
-  "ativo": true
- },
- {
-  "codigo": "kit-lilas",
-  "nome": "Kit Touca + Xuxinha Lilás",
-  "preco": 12.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "kits",
-  "descricao": "Touca de cetim lilás com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
-  "estoque": 5,
-  "foto_url": "img/loja/kit-lilas.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 82,
-  "ativo": true
- },
- {
-  "codigo": "kit-vinho",
-  "nome": "Kit Touca + Xuxinha Vinho",
-  "preco": 12.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "kits",
-  "descricao": "Touca de cetim vinho com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
-  "estoque": 5,
-  "foto_url": "img/loja/kit-vinho.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 83,
-  "ativo": true
- },
- {
-  "codigo": "kit-nude",
-  "nome": "Kit Touca + Xuxinha Nude",
-  "preco": 12.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "kits",
-  "descricao": "Touca de cetim nude com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
-  "estoque": 5,
-  "foto_url": "img/loja/kit-nude.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 84,
-  "ativo": true
- },
- {
-  "codigo": "kit-pink",
-  "nome": "Kit Touca + Xuxinha Pink",
-  "preco": 12.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "kits",
-  "descricao": "Touca de cetim pink com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
-  "estoque": 5,
-  "foto_url": "img/loja/kit-pink.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 85,
-  "ativo": true
- },
- {
-  "codigo": "kit-marrom",
-  "nome": "Kit Touca + Xuxinha Marrom",
-  "preco": 12.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "kits",
-  "descricao": "Touca de cetim marrom com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
-  "estoque": 5,
-  "foto_url": "img/loja/kit-marrom.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 86,
-  "ativo": true
- },
- {
-  "codigo": "kit-marinho",
-  "nome": "Kit Touca + Xuxinha Marinho",
-  "preco": 12.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "kits",
-  "descricao": "Touca de cetim marinho com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
-  "estoque": 5,
-  "foto_url": "img/loja/kit-marinho.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 87,
-  "ativo": true
- },
- {
-  "codigo": "kit-esmeralda",
-  "nome": "Kit Touca + Xuxinha Esmeralda",
-  "preco": 12.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "kits",
-  "descricao": "Touca de cetim esmeralda com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
-  "estoque": 5,
-  "foto_url": "img/loja/kit-esmeralda.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 88,
-  "ativo": true
- },
- {
-  "codigo": "kit-dourado",
-  "nome": "Kit Touca + Xuxinha Dourado",
-  "preco": 12.0,
-  "preco_atacado": null,
-  "atacado_min": 10,
-  "categoria": "kits",
-  "descricao": "Touca de cetim dourado com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
-  "estoque": 5,
-  "foto_url": "img/loja/kit-dourado.webp",
-  "cores": [],
-  "modelos": [
-   "Padrão",
-   "G (cabelo volumoso)"
-  ],
-  "duas_cores": false,
-  "destaque": false,
-  "ordem": 89,
-  "ativo": true
- },
- {
   "codigo": "faixa-roxo-pink",
   "nome": "Touca com Faixa Roxo & Pink",
   "preco": 20.0,
@@ -1408,6 +948,286 @@ window.CATALOGO_BASE = [
   "duas_cores": false,
   "destaque": false,
   "ordem": 56,
+  "ativo": true
+ },
+ {
+  "codigo": "kit-simples-preto",
+  "nome": "Kit Touca Simples + Xuxinha Preto",
+  "preco": 12.0,
+  "preco_atacado": null,
+  "atacado_min": 10,
+  "categoria": "premium",
+  "descricao": "Touca de cetim preto com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
+  "estoque": 5,
+  "foto_url": "img/loja/kit-simples-preto.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 80,
+  "ativo": true
+ },
+ {
+  "codigo": "kit-simples-rosa-bebe",
+  "nome": "Kit Touca Simples + Xuxinha Rosa bebê",
+  "preco": 12.0,
+  "preco_atacado": null,
+  "atacado_min": 10,
+  "categoria": "premium",
+  "descricao": "Touca de cetim rosa bebê com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
+  "estoque": 5,
+  "foto_url": "img/loja/kit-simples-rosa-bebe.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 81,
+  "ativo": true
+ },
+ {
+  "codigo": "kit-simples-vinho",
+  "nome": "Kit Touca Simples + Xuxinha Vinho",
+  "preco": 12.0,
+  "preco_atacado": null,
+  "atacado_min": 10,
+  "categoria": "premium",
+  "descricao": "Touca de cetim vinho com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
+  "estoque": 5,
+  "foto_url": "img/loja/kit-simples-vinho.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 82,
+  "ativo": true
+ },
+ {
+  "codigo": "kit-simples-lilas",
+  "nome": "Kit Touca Simples + Xuxinha Lilás",
+  "preco": 12.0,
+  "preco_atacado": null,
+  "atacado_min": 10,
+  "categoria": "premium",
+  "descricao": "Touca de cetim lilás com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
+  "estoque": 5,
+  "foto_url": "img/loja/kit-simples-lilas.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 83,
+  "ativo": true
+ },
+ {
+  "codigo": "kit-simples-nude",
+  "nome": "Kit Touca Simples + Xuxinha Nude",
+  "preco": 12.0,
+  "preco_atacado": null,
+  "atacado_min": 10,
+  "categoria": "premium",
+  "descricao": "Touca de cetim nude com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
+  "estoque": 5,
+  "foto_url": "img/loja/kit-simples-nude.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 84,
+  "ativo": true
+ },
+ {
+  "codigo": "kit-simples-pink",
+  "nome": "Kit Touca Simples + Xuxinha Pink",
+  "preco": 12.0,
+  "preco_atacado": null,
+  "atacado_min": 10,
+  "categoria": "premium",
+  "descricao": "Touca de cetim pink com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
+  "estoque": 5,
+  "foto_url": "img/loja/kit-simples-pink.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 85,
+  "ativo": true
+ },
+ {
+  "codigo": "kit-simples-marinho",
+  "nome": "Kit Touca Simples + Xuxinha Marinho",
+  "preco": 12.0,
+  "preco_atacado": null,
+  "atacado_min": 10,
+  "categoria": "premium",
+  "descricao": "Touca de cetim marinho com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
+  "estoque": 5,
+  "foto_url": "img/loja/kit-simples-marinho.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 86,
+  "ativo": true
+ },
+ {
+  "codigo": "kit-simples-esmeralda",
+  "nome": "Kit Touca Simples + Xuxinha Esmeralda",
+  "preco": 12.0,
+  "preco_atacado": null,
+  "atacado_min": 10,
+  "categoria": "premium",
+  "descricao": "Touca de cetim esmeralda com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.",
+  "estoque": 5,
+  "foto_url": "img/loja/kit-simples-esmeralda.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 87,
+  "ativo": true
+ },
+ {
+  "codigo": "kit-faixa-roxo-pink",
+  "nome": "Kit Touca com Faixa + Xuxinha Roxo & Pink",
+  "preco": 22.0,
+  "preco_atacado": null,
+  "atacado_min": 10,
+  "categoria": "premium",
+  "descricao": "Touca de cetim roxo com faixa pink e xuxinha pink combinando. Um presente pronto para quem cuida do cabelo.",
+  "estoque": 5,
+  "foto_url": "img/loja/kit-faixa-roxo-pink.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 90,
+  "ativo": true
+ },
+ {
+  "codigo": "kit-faixa-marrom-nude",
+  "nome": "Kit Touca com Faixa + Xuxinha Marrom & Nude",
+  "preco": 22.0,
+  "preco_atacado": null,
+  "atacado_min": 10,
+  "categoria": "premium",
+  "descricao": "Touca de cetim marrom com faixa nude e xuxinha nude combinando. Um presente pronto para quem cuida do cabelo.",
+  "estoque": 5,
+  "foto_url": "img/loja/kit-faixa-marrom-nude.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": true,
+  "ordem": 91,
+  "ativo": true
+ },
+ {
+  "codigo": "kit-faixa-preto-rosa-bebe",
+  "nome": "Kit Touca com Faixa + Xuxinha Preto & Rosa bebê",
+  "preco": 22.0,
+  "preco_atacado": null,
+  "atacado_min": 10,
+  "categoria": "premium",
+  "descricao": "Touca de cetim preto com faixa rosa bebê e xuxinha rosa bebê combinando. Um presente pronto para quem cuida do cabelo.",
+  "estoque": 5,
+  "foto_url": "img/loja/kit-faixa-preto-rosa-bebe.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 92,
+  "ativo": true
+ },
+ {
+  "codigo": "kit-faixa-vinho-nude",
+  "nome": "Kit Touca com Faixa + Xuxinha Vinho & Nude",
+  "preco": 22.0,
+  "preco_atacado": null,
+  "atacado_min": 10,
+  "categoria": "premium",
+  "descricao": "Touca de cetim vinho com faixa nude e xuxinha nude combinando. Um presente pronto para quem cuida do cabelo.",
+  "estoque": 5,
+  "foto_url": "img/loja/kit-faixa-vinho-nude.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 93,
+  "ativo": true
+ },
+ {
+  "codigo": "kit-faixa-petroleo-cinza",
+  "nome": "Kit Touca com Faixa + Xuxinha Petróleo & Cinza",
+  "preco": 22.0,
+  "preco_atacado": null,
+  "atacado_min": 10,
+  "categoria": "premium",
+  "descricao": "Touca de cetim petróleo com faixa cinza e xuxinha cinza combinando. Um presente pronto para quem cuida do cabelo.",
+  "estoque": 5,
+  "foto_url": "img/loja/kit-faixa-petroleo-cinza.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 94,
+  "ativo": true
+ },
+ {
+  "codigo": "kit-faixa-esmeralda-champanhe",
+  "nome": "Kit Touca com Faixa + Xuxinha Esmeralda & Champanhe",
+  "preco": 22.0,
+  "preco_atacado": null,
+  "atacado_min": 10,
+  "categoria": "premium",
+  "descricao": "Touca de cetim esmeralda com faixa champanhe e xuxinha champanhe combinando. Um presente pronto para quem cuida do cabelo.",
+  "estoque": 5,
+  "foto_url": "img/loja/kit-faixa-esmeralda-champanhe.webp",
+  "cores": [],
+  "modelos": [
+   "Padrão",
+   "G (cabelo volumoso)"
+  ],
+  "duas_cores": false,
+  "destaque": false,
+  "ordem": 95,
   "ativo": true
  }
 ];
