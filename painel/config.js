@@ -8,6 +8,8 @@ window.CONFIG_PAINEL = {
   SUPABASE_URL: "https://lwczufewpptvcxyyybcp.supabase.co",
   SUPABASE_KEY: "sb_publishable_jx3ObiHYNQlTsNauipuHeA_XGBgn9d8",
   WHATSAPP_LOJA: "558596822257",
+  // endereço do site (vai na mensagem de WhatsApp para a cliente acompanhar o pedido)
+  SITE_URL: "https://enzokaleb01.github.io/nuvella/",
   // Sai sozinho depois de X minutos sem mexer no painel
   MINUTOS_INATIVIDADE: 60
 };

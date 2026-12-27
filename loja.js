@@ -660,6 +660,9 @@
       h("div", { class: "resumo-acomp" }, h("h3", null, "Pedido nº " + p.numero),
         h("span", { style: { color: "var(--tinta-2)", fontSize: ".9rem" } }, [brl(p.total), p.pagamento, PAG[p.pagamento_status]].filter(Boolean).join(" · "))),
       p.pagamento_status === "pendente" ? h("p", { class: "aviso-pag" }, "Ainda não recebemos o pagamento. Assim que ele entrar, o pedido vai para a produção.") : null,
+      // dia da entrega marcado pela loja no painel
+      p.entrega_em && !["concluido", "cancelado"].includes(p.status) ? h("p", { class: "aviso-pag", style: { background: "var(--rosa-50)", color: "var(--ameixa-esc)" } },
+        "Entrega marcada para " + new Date(p.entrega_em).toLocaleString("pt-BR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "America/Fortaleza" }) + ".") : null,
       h("ol", { class: "linha-tempo" }, ETAPAS.map((e, i) => {
         const estado = i < idx || p.status === "concluido" ? "feito" : i === idx ? "atual" : "";
         const quando = p[e.campo];
@@ -690,7 +693,7 @@
           await new Promise((ok) => setTimeout(ok, 400));
           const agora = Date.now();
           mostrarAcomp({ numero: n, status: "em_andamento", total: 48, pagamento: "Pix", pagamento_status: "aprovado",
-            criado_em: new Date(agora - 864e5 * 2).toISOString(), producao_em: new Date(agora - 864e5).toISOString(),
+            criado_em: new Date(agora - 864e5 * 2).toISOString(), producao_em: new Date(agora - 864e5).toISOString(), entrega_em: new Date(agora + 864e5 * 2).toISOString(),
             itens: [{ qtd: 2, produto: "Touca Simples (exemplo)", cor: "Vinho" }, { qtd: 1, produto: "Premium Rosa & Lilás (exemplo)" }] });
         } else {
           const { data, error } = await sb.rpc("acompanhar_pedido", { p_numero: Number(n), p_whatsapp: z });

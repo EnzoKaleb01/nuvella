@@ -1,5 +1,5 @@
 // =====================================================================
-// Funções compartilhadas pelas Edge Functions do painel Toque de Mãe.
+// Funções compartilhadas pelas Edge Functions do painel Nuvella.
 // Roda no SERVIDOR (Deno / Supabase). Os segredos ficam em
 // "Edge Functions > Secrets" e nunca chegam ao navegador.
 // =====================================================================
@@ -75,7 +75,23 @@ export type Conexao = {
   refresh_token: string;
   calendar_id: string;
   drive_pasta_id: string | null;
+  planilha_id?: string | null;
 };
+
+// Aviso no celular pelo app ntfy. O tópico fica SÓ no servidor (segredo NTFY_TOPICO):
+// quem souber o tópico consegue mandar aviso, por isso ele não vai para o site.
+// O aviso leva só número e valor, nenhum dado pessoal.
+export async function avisarCelular(titulo: string, mensagem: string, tags = "shopping_bags") {
+  const topico = Deno.env.get("NTFY_TOPICO") ?? "";
+  if (!/^[A-Za-z0-9_-]{12,64}$/.test(topico)) return;
+  try {
+    await fetch(`https://ntfy.sh/${topico}`, {
+      method: "POST",
+      headers: { Title: titulo, Tags: tags, Click: PAINEL_URL || "https://ntfy.sh" },
+      body: mensagem,
+    });
+  } catch (e) { console.error("ntfy", e); }
+}
 
 export async function conexaoGoogle(): Promise<Conexao | null> {
   const { data } = await admin.from("google_conexao").select("*").eq("id", 1).maybeSingle();

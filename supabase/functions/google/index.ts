@@ -1,5 +1,5 @@
 // =====================================================================
-// google — Google Agenda e Google Drive do painel Toque de Mãe.
+// google — Google Agenda e Google Drive do painel Nuvella.
 //
 // O painel chama com POST {acao, ...} e o token de login no cabeçalho.
 // Ações:
@@ -10,6 +10,7 @@
 //   listar_eventos ..... próximos eventos da agenda (entregas e compromissos)
 //   criar_compromisso .. novo compromisso na agenda
 //   enviar_boleto ...... guarda o PDF do boleto no Drive e registra no banco
+//   planilha ........... cria/atualiza a planilha "Nuvella — Pedidos" no Google Planilhas
 //   desconectar ........ revoga o acesso ao Google
 //
 // Também aceita o "Database Webhook" do Supabase (INSERT em pedidos),
@@ -27,7 +28,7 @@ import {
 const WEBHOOK_SECRET = Deno.env.get("WEBHOOK_SECRET") ?? "";
 const CAL = "https://www.googleapis.com/calendar/v3";
 const FUSO = "America/Fortaleza";
-const PASTA_BOLETOS = "Toque de Mãe — Boletos";
+const PASTA_BOLETOS = "Nuvella — Boletos";
 const MAX_PDF = 5 * 1024 * 1024; // 5 MB
 
 const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
@@ -222,7 +223,7 @@ async function enviarBoleto(corpo: any, usuario: Usuario) {
     bytes,
     enc.encode(`\r\n--${fronteira}--`),
   ];
-  const corpoUpload = new Blob(partes);
+  const corpoUpload = new Blob(partes as BlobPart[]);
   const arq = await google(
     token,
     "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink",
@@ -265,6 +266,58 @@ async function enviarBoleto(corpo: any, usuario: Usuario) {
 // ---------------------------------------------------------------------
 // Roteador
 // ---------------------------------------------------------------------
+
+// ---------------------------------------------------------------------
+// Google Planilhas: "Nuvella — Pedidos" (aba Pedidos + aba Itens).
+// Escopo drive.file: o painel só enxerga a planilha que ele mesmo criou.
+// ---------------------------------------------------------------------
+const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets";
+const STATUS_TXT: Record<string, string> = { novo: "Novo pedido", em_andamento: "Em produção", pronto: "Pronto", enviado: "Enviado", concluido: "Concluído", cancelado: "Cancelado" };
+const PAG_TXT: Record<string, string> = { pendente: "Aguardando pagamento", aprovado: "Pago", expirado: "Expirou", estornado: "Estornado", recusado: "Recusado" };
+// impede que um texto vire fórmula na planilha
+const cel = (v: unknown) => { const s = v == null ? "" : String(v); return /^[=+\-@]/.test(s) ? "'" + s : s; };
+const dataBR = (iso: string | null) => iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: FUSO }) : "";
+
+async function sincronizarPlanilha() {
+  const { con, token } = await precisaConexao();
+  let id = (con as Conexao & { planilha_id?: string | null }).planilha_id ?? null;
+  if (id) {
+    // a planilha pode ter sido apagada no Drive: confere antes de usar
+    const r = await fetch(`${SHEETS}/${id}?fields=spreadsheetId`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!r.ok) id = null;
+  }
+  if (!id) {
+    const nova = await google(token, SHEETS, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ properties: { title: "Nuvella — Pedidos", locale: "pt_BR", timeZone: FUSO },
+        sheets: [{ properties: { title: "Pedidos", gridProperties: { frozenRowCount: 1 } } }, { properties: { title: "Itens", gridProperties: { frozenRowCount: 1 } } }] }),
+    });
+    id = nova.spreadsheetId as string;
+    await admin.from("google_conexao").update({ planilha_id: id }).eq("id", 1);
+  }
+  const { data: pedidos } = await admin.from("pedidos")
+    .select("numero, criado_em, status, pagamento, pagamento_status, pago_em, total, prazo_entrega, entrega_em, entrega_tipo, endereco_entrega, observacoes, origem, clientes(nome, whatsapp), itens_pedido(produto_nome, cor, cor2, modelo, qtd, preco_unit, subtotal)")
+    .order("numero", { ascending: false }).limit(5000);
+  const lp: unknown[][] = [["Nº", "Data", "Cliente", "WhatsApp", "Situação", "Pagamento", "Pago em", "Total (R$)", "Entrega marcada", "Prazo", "Endereço", "Origem", "Observações"]];
+  const li: unknown[][] = [["Nº", "Data", "Cliente", "Produto", "Cor", "Cor 2", "Modelo", "Qtd", "Unitário (R$)", "Subtotal (R$)", "Situação"]];
+  for (const p of (pedidos ?? []) as any[]) {
+    const cli = p.clientes ?? {};
+    lp.push([p.numero, dataBR(p.criado_em), cel(cli.nome), cel(cli.whatsapp), STATUS_TXT[p.status] ?? p.status,
+      [p.pagamento, PAG_TXT[p.pagamento_status] ?? ""].filter(Boolean).join(" · "), dataBR(p.pago_em), Number(p.total),
+      dataBR(p.entrega_em), p.prazo_entrega ?? "", cel(p.endereco_entrega), p.origem === "site" ? "Site" : "Painel", cel(p.observacoes)]);
+    for (const i of p.itens_pedido ?? []) {
+      li.push([p.numero, dataBR(p.criado_em), cel(cli.nome), cel(i.produto_nome), cel(i.cor), cel(i.cor2), cel(i.modelo), i.qtd, Number(i.preco_unit), Number(i.subtotal), STATUS_TXT[p.status] ?? p.status]);
+    }
+  }
+  for (const [aba, linhas] of [["Pedidos", lp], ["Itens", li]] as const) {
+    await google(token, `${SHEETS}/${id}/values/${encodeURIComponent(aba)}:clear`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    await google(token, `${SHEETS}/${id}/values/${encodeURIComponent(aba + "!A1")}?valueInputOption=RAW`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values: linhas }),
+    });
+  }
+  return { planilha: `https://docs.google.com/spreadsheets/d/${id}/edit`, pedidos: lp.length - 1, itens: li.length - 1 };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
@@ -365,6 +418,10 @@ Deno.serve(async (req) => {
         });
         return json({ id: ev.id, link: ev.htmlLink });
       }
+
+      case "planilha":
+        exigirAdmin(usuario);
+        return json(await sincronizarPlanilha());
 
       case "enviar_boleto":
         return json(await enviarBoleto(corpo, usuario));

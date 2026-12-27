@@ -1199,6 +1199,157 @@ begin
   end if;
 end $$;
 
+-- =====================================================================
+-- 27/12 (8): PAINEL NUVELLA
+--  - histórico de cada pedido (acompanhamento por cliente, no painel e no site)
+--  - só a administradora muda a situação do pedido
+--  - Google Planilhas (id da planilha criada pelo painel)
+--  - Instagram: respostas automáticas (estilo ManyChat) e registro
+-- =====================================================================
+create table if not exists public.pedidos_historico (
+  id          bigint generated always as identity primary key,
+  pedido_id   uuid not null references public.pedidos(id) on delete cascade,
+  status      text,
+  pagamento_status text,
+  entrega_em  timestamptz,
+  por         uuid references public.perfis(id) on delete set null,
+  criado_em   timestamptz not null default now()
+);
+create index if not exists pedidos_historico_pedido on public.pedidos_historico (pedido_id, criado_em);
+alter table public.pedidos_historico enable row level security;
+revoke all on public.pedidos_historico from anon;
+drop policy if exists historico_ler on public.pedidos_historico;
+create policy historico_ler on public.pedidos_historico for select to authenticated
+  using (public.eh_admin() or exists (select 1 from public.pedidos p where p.id = pedido_id and p.vendedor_id = auth.uid()));
+-- ninguém grava direto: só o gatilho abaixo (security definer)
+
+create or replace function public.registrar_historico()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT'
+     or new.status is distinct from old.status
+     or new.pagamento_status is distinct from old.pagamento_status
+     or new.entrega_em is distinct from old.entrega_em then
+    insert into public.pedidos_historico (pedido_id, status, pagamento_status, entrega_em, por)
+    values (new.id, new.status, new.pagamento_status, new.entrega_em,
+            (select id from public.perfis where id = auth.uid()));
+  end if;
+  return null;
+end $$;
+revoke all on function public.registrar_historico() from public, anon, authenticated;
+drop trigger if exists tg_historico on public.pedidos;
+create trigger tg_historico after insert or update of status, pagamento_status, entrega_em on public.pedidos
+  for each row execute function public.registrar_historico();
+
+-- pedidos antigos ganham um ponto de partida no histórico
+insert into public.pedidos_historico (pedido_id, status, pagamento_status, entrega_em, criado_em)
+select p.id, p.status, p.pagamento_status, p.entrega_em, p.criado_em from public.pedidos p
+ where not exists (select 1 from public.pedidos_historico h where h.pedido_id = p.id);
+
+-- Situação do pedido: só admin muda pelo painel. O banco (pagamento confirmado,
+-- pedido expirado) roda sem login e continua podendo mudar.
+create or replace function public.proteger_status()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not public.eh_admin()
+     and new.status is distinct from old.status then
+    raise exception 'Só a administradora pode mudar a situação do pedido.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists tg_proteger_status on public.pedidos;
+create trigger tg_proteger_status before update on public.pedidos
+  for each row execute function public.proteger_status();
+
+-- Acompanhamento do site: inclui o dia marcado para a entrega e o histórico
+create or replace function public.acompanhar_pedido(p_numero bigint, p_whatsapp text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  v_zap text := regexp_replace(coalesce(p_whatsapp, ''), '\D', '', 'g');
+  v_p   public.pedidos%rowtype;
+begin
+  if char_length(v_zap) in (10, 11) then v_zap := '55' || v_zap; end if;
+  if p_numero is null or v_zap !~ '^55[0-9]{10,11}$' then return null; end if;
+  select p.* into v_p from public.pedidos p join public.clientes c on c.id = p.cliente_id
+   where p.numero = p_numero and c.whatsapp = v_zap;
+  if not found then return null; end if;
+  return jsonb_build_object(
+    'numero', v_p.numero, 'status', v_p.status, 'total', v_p.total,
+    'entrega_tipo', v_p.entrega_tipo, 'codigo_rastreio', v_p.codigo_rastreio,
+    'pagamento', v_p.pagamento, 'pagamento_quando', v_p.pagamento_quando, 'pagamento_status', v_p.pagamento_status,
+    'criado_em', v_p.criado_em, 'producao_em', v_p.producao_em, 'pronto_em', v_p.pronto_em,
+    'enviado_em', v_p.enviado_em, 'concluido_em', v_p.concluido_em, 'prazo_entrega', v_p.prazo_entrega,
+    'entrega_em', v_p.entrega_em, 'pago_em', v_p.pago_em,
+    'itens', (select jsonb_agg(jsonb_build_object('produto', produto_nome, 'qtd', qtd, 'cor', cor, 'cor2', cor2, 'modelo', modelo) order by criado_em)
+                from public.itens_pedido where pedido_id = v_p.id)
+  );
+end $$;
+revoke all on function public.acompanhar_pedido(bigint, text) from public;
+grant execute on function public.acompanhar_pedido(bigint, text) to anon, authenticated;
+
+-- Google Planilhas: a planilha "Nuvella — Pedidos" criada pelo painel
+alter table public.google_conexao add column if not exists planilha_id text;
+
+-- Instagram: respostas automáticas (palavra-chave -> resposta) e registro do que foi respondido
+create table if not exists public.ig_automacoes (
+  id          uuid primary key default gen_random_uuid(),
+  nome        text not null check (char_length(nome) between 1 and 80),
+  palavras    text[] not null default '{}',            -- vazio = responde qualquer mensagem
+  onde        text not null default 'ambos' check (onde in ('comentario','direct','ambos')),
+  resposta_comentario text check (char_length(resposta_comentario) <= 300),
+  resposta_direct     text check (char_length(resposta_direct) <= 900),
+  ativo       boolean not null default true,
+  usos        int not null default 0,
+  criado_em   timestamptz not null default now()
+);
+alter table public.ig_automacoes enable row level security;
+revoke all on public.ig_automacoes from anon;
+drop policy if exists ig_auto_admin on public.ig_automacoes;
+create policy ig_auto_admin on public.ig_automacoes for all to authenticated
+  using (public.eh_admin()) with check (public.eh_admin());
+
+create table if not exists public.ig_eventos (
+  id          bigint generated always as identity primary key,
+  tipo        text not null check (tipo in ('comentario','direct')),
+  ig_id       text,                 -- id do comentário ou da mensagem (evita responder duas vezes)
+  de_usuario  text check (char_length(de_usuario) <= 60),
+  texto       text check (char_length(texto) <= 1000),
+  automacao_id uuid references public.ig_automacoes(id) on delete set null,
+  respondido  boolean not null default false,
+  erro        text check (char_length(erro) <= 300),
+  criado_em   timestamptz not null default now()
+);
+create unique index if not exists ig_eventos_unico on public.ig_eventos (tipo, ig_id);
+alter table public.ig_eventos enable row level security;
+revoke all on public.ig_eventos from anon;
+drop policy if exists ig_eventos_admin on public.ig_eventos;
+create policy ig_eventos_admin on public.ig_eventos for select to authenticated using (public.eh_admin());
+
+-- Faturamento só conta pedido que vale: pago pelo site (Inter) ou lançado no
+-- painel. Pedido do site que ainda espera o Pix/boleto, ou que expirou, fica fora.
+create or replace function public.resumo_mensal(meses int default 12)
+returns table (mes date, faturamento numeric, concluido numeric, em_aberto numeric, pedidos bigint)
+language sql stable security invoker set search_path = public as $$
+  with m as (
+    select generate_series(
+      date_trunc('month', now() at time zone 'America/Fortaleza') - make_interval(months => greatest(meses, 1) - 1),
+      date_trunc('month', now() at time zone 'America/Fortaleza'),
+      interval '1 month')::date as mes
+  ), v as (
+    select * from public.pedidos
+     where status <> 'cancelado' and (pagamento_status is null or pagamento_status = 'aprovado')
+  )
+  select m.mes,
+         coalesce(sum(v.total), 0),
+         coalesce(sum(v.total) filter (where v.status = 'concluido'), 0),
+         coalesce(sum(v.total) filter (where v.status in ('novo','em_andamento','pronto','enviado')), 0),
+         count(v.id)
+    from m
+    left join v on date_trunc('month', v.criado_em at time zone 'America/Fortaleza')::date = m.mes
+   group by m.mes
+   order by m.mes;
+$$;
+
 -- Para virar admin manualmente (se precisar):
 --   update public.perfis set papel = 'admin' where id =
 --     (select id from auth.users where email = 'SEU-EMAIL-AQUI');

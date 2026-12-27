@@ -1,87 +1,98 @@
-> Este painel faz parte da loja. Veja também o `LEIA-ME.md` da pasta principal (estoque, produtos, status novos).
+> Este painel faz parte da loja Nuvella. Veja também o `LEIA-ME.md` da pasta principal (site, pagamento pelo Inter, produtos).
 
-# Painel de pedidos — Toque de Mãe
+# Painel Nuvella
 
-Painel interno da loja. Os pedidos do site (página inicial e Catálogo Premium) **não abrem mais o WhatsApp**: eles são gravados direto no banco e aparecem na hora no painel. A cliente informa o WhatsApp no formulário, e a loja usa esse número para confirmar pagamento e entrega.
+Painel interno da loja. O pedido feito no site é gravado no banco na hora, mas **só vale quando o Pix ou o boleto cai na conta do Inter**. Nesse momento ele aparece no painel como **Pago**, toca um aviso e a cliente já vê no acompanhamento do site.
+
+Endereço: `https://enzokaleb01.github.io/nuvella/painel/` (para conhecer sem banco, abra com `?demo` no fim).
 
 ## O que tem no painel
 
 | Aba | O que faz |
 |---|---|
-| **Visão geral** | Faturamento do mês (▲/▼ vs mês passado), pedidos no mês, ticket médio, atrasados, gráfico de faturamento mensal (12 meses), status dos pedidos, próximas entregas |
-| **Pedidos** | Todos os pedidos, filtro por status (novo, em andamento, enviado, concluído, cancelado) e aviso automático de atrasados, busca, período, ordenação, paginação, CSV, troca de status na própria tabela, detalhe do pedido, pedido manual |
-| **Planilha** | Planilha automática: nº do pedido, data, cliente, produto, cor, quantidade, valor unitário e valor. Filtro por mês, **Baixar PDF**, Imprimir e CSV |
-| **Clientes** | Nome, WhatsApp (link direto), cidade, nº de pedidos, total gasto e histórico |
-| **Produtos** | Nomes e preços (normal e atacado). **O site lê os preços daqui** |
-| **Agenda** | Conexão com o Google, entregas e compromissos dos próximos 45 dias, novo compromisso, sincronizar |
-| **Boletos** | Envia o PDF do boleto para o Google Drive, registra valor e vencimento e cria lembrete na agenda |
+| **Visão geral** | Faixa com os pedidos pagos para começar e os que ainda esperam pagamento, faturamento do mês (só pedidos pagos, ▲/▼ vs mês passado), pedidos no mês, ticket médio, atrasados, gráfico de 12 meses, situação dos pedidos e próximas entregas |
+| **Pedidos** | Filtro padrão *Pagos e em dia*; chips por situação, *Atrasados*, *Aguardando pagamento* e *Todos*; busca, período, CSV, pedido manual. Detalhe do pedido com dia e hora da entrega, prazo, observações, **linha do tempo** e mensagem pronta de WhatsApp com o link de acompanhamento |
+| **Clientes e acompanhamento** | Cada cliente com o pedido em andamento, a etapa (barra de 5 passos) e o dia da entrega. Ao abrir a cliente: todos os pedidos com a etapa de cada um |
+| **Planilha** | Planilha dos pedidos pagos por mês, PDF, impressão, CSV e botão **Google Planilhas** (cria e atualiza a planilha “Nuvella — Pedidos” na conta Google da loja) |
+| **Agenda de entregas** | Conexão com o Google, lista de **pedidos pagos sem dia de entrega** (é só abrir e marcar), entregas dos próximos 45 dias e compromissos |
+| **Produtos** | Nomes, fotos, preços (varejo e atacado) e estoque. **O site lê daqui** |
+| **Instagram** *(só admin)* | Conta conectada, últimas 24 postagens com curtidas e comentários, **respostas automáticas** estilo ManyChat (palavra-chave no comentário ou no direct → resposta sozinha) e as últimas mensagens recebidas |
+| **Opiniões** | Opiniões que as clientes deixam no site; esconda as que não quiser mostrar |
+| **Minha conta** | Dados do login, **trocar senha**, instalar o painel e ligar os avisos |
 
-Pedido com prazo vencido vira **Atrasado** sozinho (ao abrir o painel, ou todo dia com o pg_cron, veja o SQL).
+**Só a administradora muda a situação do pedido** (novo → em produção → pronto → enviado → concluído). A vendedora vê a etiqueta e pode anotar observações. Isso vale também no banco: o gatilho `proteger_status` recusa a troca feita por quem não é admin.
 
-## Arquivos
+**Atraso:** passou do prazo máximo e o pedido não saiu, ele aparece como *Atrasado* (contador vermelho no menu, aviso na tela uma vez por dia e notificação no celular).
 
-```
-painel/
-  index.html            painel (visual)
-  painel.js             lógica do painel
-  config.js             URL e chave pública do Supabase (troque só aqui)
-  supabase/
-    (o banco agora fica em ../supabase/loja-toque-de-mae.sql)
-    functions/google/            Edge Function: Agenda + Drive
-    functions/google-oauth/      Edge Function: login com o Google
-    functions/_shared/comum.ts   funções em comum
-index.html, catalogo-premium.html   site: envio do pedido trocado para o painel
-```
+## Entrar
 
-## Como colocar no ar (3 passos + Google)
+Login só com **e-mail e senha** (Supabase Auth). *Esqueci a senha* manda um link para o e-mail; o link abre o painel direto em *Minha conta* para criar a senha nova. Sai sozinho depois de 60 min sem uso (`config.js`).
 
-**1. Banco.** No Supabase do site (o mesmo das avaliações), abra **SQL Editor**, cole todo o `../supabase/loja-toque-de-mae.sql` e clique em **Run**. Pode rodar de novo sem quebrar.
+Para o link de senha funcionar, em **Authentication > URL Configuration** coloque o endereço do painel em *Site URL* e em *Redirect URLs*.
 
-**2. Usuária do painel.** Em **Authentication > Users > Add user**, crie o e-mail e a senha da dona da loja. **O primeiro usuário criado vira admin sozinho.** Depois, em **Authentication > Sign In / Providers**, desligue *Allow new users to sign up*. Para liberar uma vendedora, crie o usuário e rode no SQL Editor:
+## Instalar o painel (baixar como aplicativo)
 
+O painel é um PWA. No Chrome/Edge (Android ou computador) aparece o botão **Instalar o painel** no menu. No iPhone: Safari > Compartilhar > *Adicionar à Tela de Início*. Abre com o ícone da Nuvella, em tela cheia. Os dados nunca ficam guardados no aparelho: só a “casca” do painel.
+
+## Avisos no celular
+
+1. **Com o painel aberto ou instalado:** menu > *Avisos no celular* > *Ligar avisos neste aparelho*. Avisa quando um pedido é pago e mostra os atrasados do dia.
+2. **Mesmo com o painel fechado (app ntfy):** crie o segredo `NTFY_TOPICO` no Supabase com um nome difícil de adivinhar (12 a 64 letras/números, ex.: `nuvella-pedidos-8kq3m2x7`) e assine esse tópico no app **ntfy**. Chega um aviso a cada pagamento confirmado. Para o resumo diário de atrasos, publique a função `avisos` e agende no SQL Editor:
+   ```sql
+   select cron.schedule('avisos-nuvella', '0 11 * * *', $$
+     select net.http_post('https://lwczufewpptvcxyyybcp.supabase.co/functions/v1/avisos',
+       headers => jsonb_build_object('x-webhook-secret', 'O-MESMO-WEBHOOK_SECRET'));
+   $$);
+   ```
+   (11h UTC = 8h em Fortaleza. Precisa das extensões `pg_cron` e `pg_net`, em Database > Extensions.)
+
+O tópico antigo das avaliações saiu do site, porque estava público no GitHub. Use um tópico **novo**. O aviso leva só o número e o valor do pedido, nenhum dado da cliente.
+
+## Como colocar no ar
+
+**1. Banco.** No SQL Editor do Supabase, cole todo o `../supabase/loja-toque-de-mae.sql` e clique em **Run**. Pode rodar de novo sem quebrar.
+
+**2. Usuária admin.** Em **Authentication > Users > Add user**, crie o e-mail e a senha da dona da loja. O primeiro usuário vira admin sozinho. Depois desligue *Allow new users to sign up*. Para liberar uma vendedora:
 ```sql
 update public.perfis set papel = 'vendedor'
  where id = (select id from auth.users where email = 'EMAIL-DA-VENDEDORA');
 ```
 
-**3. Publicar.** Suba para o GitHub (GitHub Pages). O painel fica em `https://enzokaleb01.github.io/nuvella/painel/`. Para conhecer sem banco, abra com `?demo` no fim do endereço.
+**3. Funções** (com a [CLI do Supabase](https://supabase.com/docs/guides/cli), da pasta principal da loja):
+```bash
+supabase functions deploy google-oauth --no-verify-jwt --project-ref lwczufewpptvcxyyybcp
+supabase functions deploy google       --no-verify-jwt --project-ref lwczufewpptvcxyyybcp
+supabase functions deploy instagram    --no-verify-jwt --project-ref lwczufewpptvcxyyybcp
+supabase functions deploy avisos       --no-verify-jwt --project-ref lwczufewpptvcxyyybcp
+```
+(As de pagamento estão no LEIA-ME principal. `--no-verify-jwt` porque Google, Meta e o agendador não mandam login; cada função confere o login ou a senha por dentro.)
 
-Pronto: o site já grava pedidos e o painel já funciona. A parte do Google é opcional e pode vir depois.
+## Google Agenda e Google Planilhas
 
-### 4. Google Agenda e Drive (opcional)
+Tudo logado na **conta Google da loja**.
 
-O token do Google fica **só no servidor** (Edge Function + tabela que o navegador não lê).
+1. No [Google Cloud Console](https://console.cloud.google.com/): crie um projeto e ative **Google Calendar API**, **Google Drive API** e **Google Sheets API**.
+2. *Tela de consentimento OAuth*, tipo Externo, com o e-mail da loja como usuário de teste.
+3. *Credenciais > ID do cliente OAuth > Aplicativo da Web*, com o redirecionamento `https://lwczufewpptvcxyyybcp.supabase.co/functions/v1/google-oauth`.
+4. Em **Edge Functions > Secrets**: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `PAINEL_URL` (endereço do painel), `GOOGLE_CONTA` (e-mail da loja; o painel recusa outra conta) e `WEBHOOK_SECRET` (senha longa).
+5. No painel: **Agenda de entregas > Conectar Google**.
 
-Faça estes passos logado na **conta Google da loja** (a mesma que vai em `GOOGLE_CONTA`).
+Cada pedido com dia de entrega (ou prazo) entra na Google Agenda e muda junto quando você muda o pedido. O botão **Google Planilhas** (aba Planilha) cria a planilha “Nuvella — Pedidos” com as abas *Pedidos* e *Itens* e reescreve tudo a cada clique. O Google só deixa o painel ver os eventos da agenda e os arquivos que o próprio painel criou.
 
-1. No [Google Cloud Console](https://console.cloud.google.com/): crie um projeto, ative **Google Calendar API** e **Google Drive API**.
-2. Em **Tela de consentimento OAuth**, tipo *Externo*, adicione o e-mail da loja como usuário de teste (ou publique o app).
-3. Em **Credenciais > Criar credenciais > ID do cliente OAuth > Aplicativo da Web**, adicione como *URI de redirecionamento autorizado*:
-   `https://lwczufewpptvcxyyybcp.supabase.co/functions/v1/google-oauth`
-4. No Supabase, em **Edge Functions > Secrets**, crie:
-   - `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (do passo 3)
-   - `PAINEL_URL` = endereço do painel (ex: `https://enzokaleb01.github.io/nuvella/painel/`)
-   - `GOOGLE_CONTA` = o e-mail da conta Google da loja. Só essa conta consegue ser conectada (o Google já abre sugerindo ela). Agenda, Drive e boletos ficam todos nessa conta.
-   - `WEBHOOK_SECRET` = uma senha longa qualquer (só se for usar o passo 6)
-5. Publique as funções (com a [CLI do Supabase](https://supabase.com/docs/guides/cli)), de dentro da pasta `painel/`:
-   ```bash
-   supabase functions deploy google-oauth --no-verify-jwt --project-ref lwczufewpptvcxyyybcp
-   supabase functions deploy google       --no-verify-jwt --project-ref lwczufewpptvcxyyybcp
-   ```
-   (`--no-verify-jwt` porque o Google e o webhook não mandam login; as duas funções conferem o login por dentro.)
-6. *(Opcional, agenda 100% automática mesmo com o painel fechado)* Em **Database > Webhooks**, crie um webhook em `public.pedidos`, evento **Insert**, tipo *Supabase Edge Function* → `google`, com o cabeçalho `x-webhook-secret` = o mesmo `WEBHOOK_SECRET`. Sem isso, os pedidos novos entram na agenda quando o painel é aberto (botão *Sincronizar* também).
-7. No painel, aba **Agenda > Conectar Google**, entre com a conta da loja e autorize. Se outra conta for escolhida, o painel recusa e avisa.
+## Instagram (respostas automáticas)
 
-Permissões pedidas ao Google: só **eventos da agenda** e **arquivos criados pelo próprio painel no Drive** (o painel não enxerga o resto do Drive). Os boletos ficam na pasta *Toque de Mãe — Boletos*.
+1. A conta do Instagram precisa ser **profissional** e ligada a uma página do Facebook.
+2. Em [developers.facebook.com](https://developers.facebook.com/), crie um app (tipo Empresa), adicione **Instagram** e gere um token de acesso de longa duração com as permissões `instagram_basic`, `instagram_manage_comments`, `instagram_manage_messages` e `pages_show_list`. Anote o id da conta do Instagram.
+3. No Supabase, **Edge Functions > Secrets**: `IG_TOKEN` (o token), `IG_USER_ID` (o id), `META_APP_SECRET` (Configurações do app > Básico > Chave secreta) e `META_VERIFY_TOKEN` (uma senha que você inventa, 12+ caracteres).
+4. No app da Meta, em **Webhooks > Instagram**, URL de retorno `https://lwczufewpptvcxyyybcp.supabase.co/functions/v1/instagram`, token de verificação = o `META_VERIFY_TOKEN`, e assine **comments** e **messages**.
+5. No painel, aba **Instagram > Nova resposta**: palavras-chave, resposta no comentário e/ou mensagem no direct.
 
-## Avisos no celular
-
-Cada pedido novo manda um aviso pelo app **ntfy** (mesmo tópico das avaliações, que já está no site). O aviso leva só o número e o valor do pedido, nenhum dado pessoal. Com o painel aberto, aparece também um aviso na tela na hora em que o pedido chega.
+Enquanto o app da Meta estiver em modo de desenvolvimento, só responde contas marcadas como testadoras. Para responder todo mundo, a Meta pede a revisão do app. O token de longa duração vale 60 dias: quando vencer, o painel avisa e é só trocar o `IG_TOKEN`.
 
 ## Segurança verificada
 
-- O navegador só tem a chave **publishable/anon**. Nenhuma service_role nem segredo do Google no front: ficam nos *Secrets* das Edge Functions.
-- **RLS ligado em todas as tabelas.** O site (anon) não lê nem grava nada direto: só lê produtos ativos e chama `criar_pedido_site`, que valida nome, WhatsApp, prazo, produtos e quantidades, tem campo-isca contra robôs e limite de envios (5 por WhatsApp por hora, 30 por 10 min no total).
-- **Preço e total são calculados no banco** (gatilhos). Ninguém consegue mudar o valor pelo navegador. Vendedora vê só os próprios pedidos e não muda preço nem responsável. Testado num Postgres local com papéis anon, admin, vendedora e pendente.
-- Textos do banco entram na tela com `textContent` (sem `innerHTML`), o CSV é protegido contra fórmulas e o upload de boleto confere se o arquivo é PDF de verdade (até 5 MB).
-- Login só pelo Supabase Auth, com saída automática depois de 60 min sem uso (ajuste em `config.js`).
+- O navegador só tem a chave **publishable/anon**. Tokens do Google, do Instagram, do Inter e o tópico do ntfy ficam só nos *Secrets* do Supabase.
+- **RLS em todas as tabelas**, inclusive `pedidos_historico`, `ig_automacoes` e `ig_eventos` (só admin). A troca de situação é conferida no banco (`proteger_status`), não só na tela.
+- O webhook do Instagram confere a assinatura `X-Hub-Signature-256` com a chave secreta do app; a planilha é escrita como texto (sem fórmulas); textos entram na tela com `textContent`.
+- “Esqueci a senha” responde igual para qualquer e-mail (não revela quem tem conta). Senha nova pede 8+ caracteres com letras e números.
+- O service worker não guarda nenhum dado: só HTML, JS, fontes e ícones do painel.

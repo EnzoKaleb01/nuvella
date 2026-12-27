@@ -11,7 +11,7 @@
 //   INTER_CONTA (opcional) .................. nº da conta, se tiver mais de uma
 //   INTER_AMBIENTE (opcional) ............... "sandbox" para testes
 // =====================================================================
-import { admin, ErroHttp } from "./comum.ts";
+import { admin, ErroHttp, avisarCelular } from "./comum.ts";
 
 const AMBIENTE = (Deno.env.get("INTER_AMBIENTE") ?? "producao").toLowerCase();
 const BASE = AMBIENTE === "sandbox" ? "https://cdpj-sandbox.partners.uatinter.co" : "https://cdpj.partners.bancointer.com.br";
@@ -120,6 +120,8 @@ async function marcarPago(p: Pedido, valorPago: number, detalhe: string, quando?
     await admin.from("pedidos").update({ pagamento_status: "aprovado", pago_em: mudanca.pago_em,
       pagamento_detalhe: ("PAGO APÓS EXPIRAR, sem estoque: devolver. " + detalhe).slice(0, 120) }).eq("id", p.id);
   }
+  const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(p.total));
+  await avisarCelular("Pedido #" + p.numero + " pago", brl + " · " + detalhe + ". Já pode produzir.", "moneybag");
   return { ...p, ...mudanca } as Pedido;
 }
 

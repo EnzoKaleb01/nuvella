@@ -1,5 +1,5 @@
 // =====================================================================
-// google-oauth — conecta a conta Google da Toque de Mãe ao painel.
+// google-oauth — conecta a conta Google da Nuvella ao painel.
 //
 //  1) O painel (logado como admin) chama POST {acao:"iniciar"}
 //     e recebe o link de autorização do Google.

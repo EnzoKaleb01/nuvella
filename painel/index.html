@@ -4,52 +4,57 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel Nuvella</title>
-<meta name="description" content="Painel interno de pedidos da Nuvella: pedidos do site, planilha, faturamento, agenda de entregas e boletos.">
+<meta name="description" content="Painel interno da Nuvella: pedidos do site, acompanhamento das clientes, Google Agenda e Planilhas, Instagram e avisos no celular.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#FFFFFF">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23F6DDE2'/%3E%3Cpath d='M32 14c-12 0-18 11-18 20 0 8 7 13 18 13s18-5 18-13c0-9-6-20-18-20z' fill='%239C3D66'/%3E%3Cellipse cx='32' cy='31' rx='7' ry='6' fill='%23FFFFFF'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;1,6..96,500&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#62273F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../img/nuvella-icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nuvella">
+<link rel="icon" type="image/png" sizes="32x32" href="../img/nuvella-icone-32.png">
 <style>
 /* =========================================================
    PAINEL NUVELLA — visual
-   Fundo branco, detalhes em rosa-claro, mesma tipografia do site
-   (Bodoni Moda nos títulos, Archivo no resto).
+   Mesma identidade do site: ameixa + rosa, Unbounded nos títulos e
+   Manrope no texto (fontes locais, sem Google Fonts). Menu lateral
+   ameixa escuro com a logo clara.
    ========================================================= */
+@font-face{font-family:"Unbounded";src:url(../fontes/unbounded.woff2) format("woff2");font-weight:200 900;font-display:swap}
+@font-face{font-family:"Manrope";src:url(../fontes/manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}
 :root{
-  --fundo:#FFFFFF;
+  --fundo:#FAF6F7;        /* fundo levemente rosado, cartões brancos */
   --superficie:#FFFFFF;
-  --rosa-50:#FDF4F6;      /* fundos de destaque bem suaves */
-  --rosa-100:#F9E6EB;
-  --rosa-200:#F6DDE2;     /* rosa-claro do site */
-  --rosa-300:#E7AFB9;
-  --rosa-forte:#9C3D66;   /* ação principal (contraste AA no branco) */
-  --rosa-forte-esc:#7B2E50;
-  --serie-1:#9C3D66;      /* gráfico: concluído  (validado p/ daltonismo) */
-  --serie-2:#E2849F;      /* gráfico: em aberto */
-  --tinta:#2A1F26;
-  --tinta-suave:#6E6169;
-  --linha:#EFE3E7;
-  --linha-forte:#E2D0D6;
+  --rosa-50:#FCF6F7;
+  --rosa-100:#F6E4E8;
+  --rosa-200:#EFD2D9;
+  --rosa-300:#E2B3BE;
+  --rosa-forte:#7E3553;   /* ameixa do site: ação principal (AA no branco) */
+  --rosa-forte-esc:#62273F;
+  --ameixa-noite:#3A1626; /* menu lateral */
+  --serie-1:#7E3553;      /* gráfico: concluído */
+  --serie-2:#D98299;      /* gráfico: em aberto */
+  --tinta:#221A1E;
+  --tinta-suave:#5F5359;
+  --linha:#EDE4E7;
+  --linha-forte:#E0D2D7;
   --ok:#2F7D5B;      --ok-fundo:#E8F4EE;
   --atraso:#B42318;  --atraso-fundo:#FDECEA;
   --andamento:#0E6B72; --andamento-fundo:#E5F2F3;
   --cancelado:#6B6168; --cancelado-fundo:#F1EEF0;
   --r-lg:16px; --r-md:12px; --r-sm:8px;
-  --sombra:0 1px 2px rgba(42,31,38,.04), 0 8px 24px -16px rgba(124,46,80,.25);
+  --sombra:0 1px 2px rgba(34,26,30,.04), 0 10px 28px -20px rgba(98,39,63,.35);
   --s1:4px; --s2:8px; --s3:16px; --s4:24px; --s5:32px; --s6:48px; --s7:64px;
   --lateral:248px;
   --rapido:180ms;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
-body{font-family:'Archivo',system-ui,sans-serif;background:var(--fundo);color:var(--tinta);font-size:15px;line-height:1.5;min-height:100vh}
+body{font-family:'Manrope',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--fundo);color:var(--tinta);font-size:15px;line-height:1.5;min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0}
 a{color:var(--rosa-forte)}
 svg.ic{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-h1,h2,h3{font-family:'Bodoni Moda',serif;font-weight:600;letter-spacing:-.01em;line-height:1.15}
+h1,h2,h3{font-family:'Unbounded',system-ui,sans-serif;font-weight:500;letter-spacing:-.03em;line-height:1.15}
 .oculto{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 :focus-visible{outline:2px solid var(--rosa-forte);outline-offset:2px;border-radius:6px}
@@ -77,39 +82,55 @@ textarea{resize:vertical;min-height:72px}
 @media (max-width:640px){.grade-2,.grade-3{grid-template-columns:1fr}}
 
 /* ---------- login ---------- */
-#telaLogin{min-height:100vh;display:grid;place-items:center;padding:var(--s4) var(--s3);background:
-  radial-gradient(900px 500px at 85% -10%,var(--rosa-100),transparent 60%),
-  radial-gradient(700px 400px at -10% 110%,var(--rosa-50),transparent 60%),#fff}
-.cartao-login{width:100%;max-width:400px;background:#fff;border:1px solid var(--linha);border-radius:var(--r-lg);padding:var(--s5);box-shadow:var(--sombra)}
-.cartao-login h1{font-size:1.9rem;margin:var(--s3) 0 var(--s1)}
+#telaLogin{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr;background:#fff}
+.login-arte{background:var(--rosa-forte-esc);color:#F3E9E2;padding:var(--s5) var(--s6);display:flex;flex-direction:column;justify-content:space-between;gap:var(--s4);overflow:hidden}
+.login-arte img.logo-nome{width:min(260px,70%);height:auto}
+.login-arte h2{font-size:clamp(2rem,4vw,3.4rem);font-weight:500;line-height:1;color:#fff;max-width:9em}
+.login-arte p{color:#E9CBD3;max-width:28em}
+.login-arte .artes{display:flex;gap:var(--s3);min-height:0;flex:1;align-items:center}
+.login-arte .artes img{width:calc(50% - 8px);max-height:46vh;object-fit:cover;border-radius:var(--r-lg);aspect-ratio:4/5}
+.login-arte .artes img:last-child{transform:translateY(28px)}
+.login-lado{display:grid;place-items:center;padding:var(--s4) var(--s3)}
+@media (max-width:860px){#telaLogin{grid-template-columns:1fr}.login-arte{padding:var(--s4)}.login-arte .artes{display:none}.login-arte h2{font-size:1.6rem}}
+.cartao-login{width:100%;max-width:400px;background:#fff;padding:var(--s3)}
+.cartao-login h1{font-size:1.7rem;margin:0 0 var(--s1)}
+.cartao-login .linha-acoes{display:flex;justify-content:space-between;gap:var(--s2);flex-wrap:wrap;font-size:.84rem}
+.cartao-login .linha-acoes button{color:var(--rosa-forte);font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:0}
+.ok-bloco{background:var(--ok-fundo);color:var(--ok);border-radius:var(--r-md);padding:var(--s3);font-size:.9rem}
 .cartao-login p{color:var(--tinta-suave);margin-bottom:var(--s4)}
 .cartao-login form{display:flex;flex-direction:column;gap:var(--s3)}
 .cartao-login .btn{justify-content:center;width:100%;padding:12px}
 .marca{display:flex;align-items:center;gap:10px}
 .marca .selo{width:38px;height:38px;border-radius:50%;background:var(--rosa-200);display:grid;place-items:center}
 .marca .selo svg{width:24px;height:24px}
-.marca b{font-family:'Bodoni Moda',serif;font-size:1.15rem;font-weight:600;display:block;line-height:1.1}
+.marca b{font-family:'Unbounded',sans-serif;font-size:1.05rem;font-weight:500;display:block;line-height:1.1}
+.marca img{height:18px;width:auto;display:block}
 .marca small{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--tinta-suave)}
 
 /* ---------- layout do app ---------- */
 .app{display:grid;grid-template-columns:var(--lateral) 1fr;min-height:100vh}
-.lateral{position:sticky;top:0;height:100vh;border-right:1px solid var(--linha);background:#fff;display:flex;flex-direction:column;padding:var(--s4) var(--s3);gap:var(--s4);z-index:30}
+.lateral{position:sticky;top:0;height:100vh;background:var(--ameixa-noite);color:#F3E9E2;overflow-y:auto;display:flex;flex-direction:column;padding:var(--s4) var(--s3);gap:var(--s4);z-index:30}
 .lateral nav{display:flex;flex-direction:column;gap:2px}
-.lateral nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--tinta-suave);font-weight:500;font-size:.92rem;transition:background var(--rapido),color var(--rapido)}
-.lateral nav a:hover{background:var(--rosa-50);color:var(--tinta)}
-.lateral nav a[aria-current=page]{background:var(--rosa-200);color:var(--rosa-forte-esc);font-weight:600}
+.lateral nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;text-decoration:none;color:#D8BEC6;font-weight:500;font-size:.92rem;transition:background var(--rapido),color var(--rapido)}
+.lateral nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.lateral nav a[aria-current=page]{background:#fff;color:var(--rosa-forte-esc);font-weight:700}
+.lateral .marca small{color:#C9A9B3}
+.lateral .btn-fan{color:#D8BEC6}.lateral .btn-fan:hover{background:rgba(255,255,255,.08);color:#fff}
+.lateral .extra{display:flex;flex-direction:column;gap:6px}
+.lateral .extra .btn{justify-content:flex-start;color:#D8BEC6;background:rgba(255,255,255,.06);border:0;width:100%}
+.lateral .extra .btn:hover{background:rgba(255,255,255,.12);color:#fff}
 .lateral nav a .cont{margin-left:auto;background:var(--atraso);color:#fff;font-size:.7rem;font-weight:700;border-radius:999px;padding:1px 7px}
-.lateral .rodape{margin-top:auto;border-top:1px solid var(--linha);padding-top:var(--s3);display:flex;align-items:center;gap:10px}
+.lateral .rodape{margin-top:auto;border-top:1px solid rgba(255,255,255,.12);padding-top:var(--s3);display:flex;align-items:center;gap:10px}
 .lateral .rodape .quem{flex:1;min-width:0}
 .lateral .rodape .quem b{display:block;font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lateral .rodape .quem small{color:var(--tinta-suave);font-size:.76rem;text-transform:capitalize}
+.lateral .rodape .quem small{color:#C9A9B3;font-size:.76rem;text-transform:capitalize}
 .conteudo{min-width:0;display:flex;flex-direction:column}
-.topo{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--linha);display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s5)}
+.topo{position:sticky;top:0;z-index:20;background:rgba(250,246,247,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--linha);display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s5)}
 .topo h1{font-size:1.55rem;flex:1}
 .topo .menu-btn{display:none}
 main{padding:var(--s5);display:flex;flex-direction:column;gap:var(--s4);max-width:1320px;width:100%}
 main>section{display:flex;flex-direction:column;gap:var(--s4);min-width:0}
-.faixa-demo{background:var(--rosa-200);color:var(--rosa-forte-esc);text-align:center;font-size:.84rem;font-weight:600;padding:8px var(--s3)}
+.faixa-demo{background:var(--rosa-forte-esc);color:#fff!important;color:var(--rosa-forte-esc);text-align:center;font-size:.84rem;font-weight:600;padding:8px var(--s3)}
 @media (max-width:960px){
   .app{grid-template-columns:1fr}
   .lateral{position:fixed;left:0;top:0;bottom:0;width:min(84vw,280px);transform:translateX(-102%);transition:transform 220ms ease;box-shadow:var(--sombra)}
@@ -132,7 +153,7 @@ main>section{display:flex;flex-direction:column;gap:var(--s4);min-width:0}
 .kpi{padding:var(--s4) var(--s4) var(--s3)}
 .kpi .rot{font-size:.8rem;color:var(--tinta-suave);font-weight:600;display:flex;align-items:center;gap:8px}
 .kpi .rot .pino{width:8px;height:8px;border-radius:50%;background:var(--rosa-300)}
-.kpi .val{font-family:'Bodoni Moda',serif;font-size:2rem;font-weight:600;margin:6px 0 2px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .val{font-family:'Unbounded',sans-serif;font-size:2rem;font-weight:600;margin:6px 0 2px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .kpi .comp{font-size:.8rem;color:var(--tinta-suave)}
 .kpi .comp b{font-weight:700}
 .kpi .comp .sobe{color:var(--ok)} .kpi .comp .desce{color:var(--atraso)}
@@ -236,7 +257,7 @@ table.planilha .n-pedido{font-weight:700;color:var(--rosa-forte-esc)}
 .lista .item{display:flex;align-items:center;gap:var(--s3);padding:12px 0;border-bottom:1px solid var(--linha)}
 .lista .item:last-child{border-bottom:0}
 .lista .data{width:52px;flex:none;text-align:center;border-radius:10px;background:var(--rosa-50);padding:6px 0;line-height:1.1}
-.lista .data b{display:block;font-family:'Bodoni Moda',serif;font-size:1.25rem}
+.lista .data b{display:block;font-family:'Unbounded',sans-serif;font-size:1.25rem}
 .lista .data small{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--tinta-suave)}
 .lista .meio{flex:1;min-width:0}
 .lista .meio b{display:block;font-weight:600;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -264,7 +285,7 @@ dialog.gaveta .modal{width:min(520px,100vw);height:100vh;max-height:100vh;border
 .item-linha{display:grid;grid-template-columns:1.4fr 1fr 1fr 70px auto;gap:var(--s2);align-items:end;padding:var(--s3);background:var(--rosa-50);border-radius:var(--r-md)}
 @media (max-width:640px){.item-linha{grid-template-columns:1fr 1fr}}
 .total-previa{display:flex;justify-content:space-between;align-items:baseline;padding:var(--s3);border-top:1px dashed var(--linha-forte)}
-.total-previa b{font-family:'Bodoni Moda',serif;font-size:1.6rem}
+.total-previa b{font-family:'Unbounded',sans-serif;font-size:1.6rem}
 .det{display:grid;grid-template-columns:120px 1fr;gap:10px var(--s3);font-size:.9rem}
 .det dt{color:var(--tinta-suave)}
 .det dd{font-weight:500;word-break:break-word}
@@ -287,6 +308,40 @@ dialog.gaveta .modal{width:min(520px,100vw);height:100vh;max-height:100vh;border
 .conexao .txt{flex:1;min-width:200px}
 .dia-agenda{font-size:.76rem;text-transform:uppercase;letter-spacing:.1em;color:var(--rosa-forte);font-weight:700;margin:var(--s3) 0 4px}
 
+/* ---------- linha do tempo (acompanhamento) ---------- */
+.tempo{list-style:none;display:flex;flex-direction:column;gap:0;position:relative;margin-left:6px}
+.tempo li{position:relative;padding:0 0 16px 22px;border-left:2px solid var(--rosa-200)}
+.tempo li:last-child{border-left-color:transparent;padding-bottom:0}
+.tempo li::before{content:"";position:absolute;left:-7px;top:3px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--rosa-forte)}
+.tempo li.atual::before{background:var(--rosa-forte)}
+.tempo b{display:block;font-size:.9rem}
+.tempo small{color:var(--tinta-suave);font-size:.78rem}
+.trilha{display:flex;gap:4px;margin:6px 0 2px}
+.trilha i{flex:1;height:6px;border-radius:999px;background:var(--rosa-100)}
+.trilha i.on{background:var(--rosa-forte)}
+.trilha i.cancel{background:var(--cancelado)}
+/* ---------- instagram ---------- */
+.ig-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:var(--s3)}
+.ig-post{display:flex;flex-direction:column;border-radius:var(--r-md);overflow:hidden;border:1px solid var(--linha);background:#fff;text-decoration:none;color:inherit;transition:transform var(--rapido)}
+.ig-post:hover{transform:translateY(-2px)}
+.ig-post img{width:100%;aspect-ratio:1;object-fit:cover;background:var(--rosa-50)}
+.ig-post .info{padding:8px 10px;font-size:.78rem;color:var(--tinta-suave);display:flex;gap:12px}
+.ig-post .leg{padding:0 10px 10px;font-size:.8rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.auto{border:1px solid var(--linha);border-radius:var(--r-md);padding:var(--s3);display:flex;flex-direction:column;gap:8px}
+.auto.off{opacity:.6}
+.auto .palavras{display:flex;flex-wrap:wrap;gap:4px}
+.auto .palavras span{background:var(--rosa-100);color:var(--rosa-forte-esc);border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:600}
+.lista-auto{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--s3)}
+.chave{position:relative;width:40px;height:22px;flex:none}
+.chave input{opacity:0;width:0;height:0}
+.chave span{position:absolute;inset:0;background:var(--linha-forte);border-radius:999px;transition:background var(--rapido);cursor:pointer}
+.chave span::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform var(--rapido)}
+.chave input:checked+span{background:var(--rosa-forte)}
+.chave input:checked+span::after{transform:translateX(18px)}
+.chave input:focus-visible+span{outline:2px solid var(--rosa-forte);outline-offset:2px}
+.passos{margin:0 0 0 18px;display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.passos code{background:var(--rosa-50);padding:1px 6px;border-radius:6px;font-size:.82rem;word-break:break-all}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---------- impressão: só a planilha ---------- */
@@ -308,24 +363,35 @@ dialog.gaveta .modal{width:min(520px,100vw);height:100vh;max-height:100vh;border
 
 <!-- ================= LOGIN ================= -->
 <div id="telaLogin" class="oculto">
-  <div class="cartao-login">
-    <div class="marca">
-      <span class="selo"><svg viewBox="0 0 40 40"><path d="M20 6C11 6 7 15 7 22c0 6 5 10 13 10s13-4 13-10C33 15 29 6 20 6z" fill="#9C3D66"/><ellipse cx="20" cy="20" rx="5.5" ry="4.5" fill="#fff"/></svg></span>
-      <span><b>Nuvella</b><small>Painel de pedidos</small></span>
+  <div class="login-arte" aria-hidden="true">
+    <img class="logo-nome" src="../img/nuvella-nome-claro.webp" alt="" width="900" height="90">
+    <div class="artes"><img src="../img/vitrine/faixa-1.webp" alt="" width="1000" height="1250"><img src="../img/vitrine/combo-1.webp" alt="" width="1000" height="1250"></div>
+    <div>
+      <h2>Seus pedidos, do pagamento à entrega.</h2>
+      <p>Pedidos pagos no site chegam aqui sozinhos. Você muda a situação, marca a entrega e a cliente acompanha.</p>
     </div>
-    <h1>Bem-vinda de volta</h1>
-    <p>Entre com o e-mail e a senha cadastrados no painel.</p>
+  </div>
+  <div class="login-lado">
+  <div class="cartao-login">
+    <h1 id="loginTitulo">Entrar no painel</h1>
+    <p id="loginSub">Use o e-mail e a senha cadastrados.</p>
     <form id="formLogin" novalidate>
       <label class="campo">E-mail
-        <input type="email" id="loginEmail" autocomplete="username" required>
+        <input type="email" id="loginEmail" autocomplete="username" required maxlength="160">
       </label>
-      <label class="campo">Senha
-        <input type="password" id="loginSenha" autocomplete="current-password" required minlength="6">
+      <label class="campo" id="campoSenha">Senha
+        <input type="password" id="loginSenha" autocomplete="current-password" required minlength="6" maxlength="72">
       </label>
       <button class="btn btn-pri" type="submit" id="btnEntrar">Entrar</button>
+      <div class="linha-acoes">
+        <button type="button" id="btnEsqueci">Esqueci a senha</button>
+        <button type="button" id="btnVoltarLogin" class="oculto">Voltar para entrar</button>
+      </div>
       <div class="erro-bloco oculto" id="loginErro" role="alert"></div>
+      <div class="ok-bloco oculto" id="loginOk" role="status"></div>
       <p class="ajuda" style="margin:0">Quer só conhecer o painel? <a href="?demo">Abrir com dados de exemplo</a>.</p>
     </form>
+  </div>
   </div>
 </div>
 
@@ -335,10 +401,13 @@ dialog.gaveta .modal{width:min(520px,100vw);height:100vh;max-height:100vh;border
   <div class="app">
     <aside class="lateral" id="lateral" aria-label="Menu do painel">
       <div class="marca">
-        <span class="selo"><svg viewBox="0 0 40 40"><path d="M20 6C11 6 7 15 7 22c0 6 5 10 13 10s13-4 13-10C33 15 29 6 20 6z" fill="#9C3D66"/><ellipse cx="20" cy="20" rx="5.5" ry="4.5" fill="#fff"/></svg></span>
-        <span><b>Nuvella</b><small>Painel</small></span>
+        <span><img src="../img/nuvella-nome-claro.webp" alt="Nuvella" width="180" height="18"><small>Painel</small></span>
       </div>
       <nav id="menu"></nav>
+      <div class="extra">
+        <button class="btn btn-mini oculto" id="btnInstalar" type="button"></button>
+        <button class="btn btn-mini" id="btnAvisos" type="button"></button>
+      </div>
       <div class="rodape">
         <div class="quem"><b id="quemNome">—</b><small id="quemPapel"></small></div>
         <button class="btn btn-fan" id="btnSair" title="Sair" aria-label="Sair do painel"></button>
@@ -361,7 +430,8 @@ dialog.gaveta .modal{width:min(520px,100vw);height:100vh;max-height:100vh;border
         <section data-tela="produtos" class="oculto"></section>
         <section data-tela="opinioes" class="oculto"></section>
         <section data-tela="agenda" class="oculto"></section>
-        <section data-tela="boletos" class="oculto"></section>
+        <section data-tela="instagram" class="oculto"></section>
+        <section data-tela="conta" class="oculto"></section>
       </main>
     </div>
   </div>
