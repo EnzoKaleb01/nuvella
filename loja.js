@@ -46,6 +46,7 @@
   /* ícones SVG (traço estilo Lucide) */
   const ICONES = {
     x: ["M18 6 6 18", "m6 6 12 12"],
+    sino: ["M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9", "M10.3 21a1.94 1.94 0 0 0 3.4 0"],
     seta: ["M5 12h14", "m12 5 7 7-7 7"],
     zap: ["M7.9 20A9 9 0 1 0 4 16.1L2 22z"],
     cadeado: ["M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z", "M7 11V7a5 5 0 0 1 10 0v4"],
@@ -633,11 +634,32 @@
     }
     for (const d of lista.slice(0, 6)) {
       const nota = Math.max(1, Math.min(5, Number(d.nota) || 5));
+      const caixaMidia = h("div", { class: "depo-midias" });
       g.append(h("figure", { class: "depo" },
         h("div", { class: "estrelas", role: "img", "aria-label": nota + " de 5 estrelas" }, Array.from({ length: nota }, estrela)),
         h("blockquote", null, "“" + String(d.comentario || "").trim().slice(0, 300) + "”"),
+        Array.isArray(d.midias) && d.midias.length ? caixaMidia : null,
         h("footer", null, h("b", null, String(d.nome || "Cliente")), [d.cidade, d.produto].filter(Boolean).map((x) => " · " + x).join(""))));
+      if (Array.isArray(d.midias) && d.midias.length) mostrarMidias(caixaMidia, d.midias.slice(0, 4), String(d.nome || "cliente"));
     }
+  }
+  // fotos e vídeos ficam num cofre privado: o site pede um link que vale 1 hora, só de opinião aprovada
+  async function mostrarMidias(caixa, midias, nome) {
+    let urls = midias.map((m) => m.url || null);
+    if (!DEMO) {
+      try {
+        const { data } = await sb.storage.from("opinioes").createSignedUrls(midias.map((m) => String(m.path)), 3600);
+        urls = (data || []).map((x) => (x && x.signedUrl) || null);
+      } catch { return; }
+    }
+    midias.forEach((m, i) => {
+      const u = urls[i];
+      if (!u || !/^(https:|blob:)/.test(u)) return;
+      const video = /^video\//.test(String(m.tipo || ""));
+      caixa.append(video
+        ? h("video", { src: u, controls: "", playsinline: "", preload: "metadata", "aria-label": "Vídeo enviado por " + nome })
+        : h("img", { src: u, alt: "Foto enviada por " + nome, loading: "lazy" }));
+    });
   }
 
   function ligarOpiniao() {
@@ -649,6 +671,57 @@
     const sel = $("#opProduto");
     const preencher = () => { sel.replaceChildren(h("option", { value: "" }, "Escolha"), ...produtos.filter((p) => p.categoria !== "monte").map((p) => h("option", { value: p.nome }, p.nome))); };
     preencher(); document.addEventListener("produtos-prontos", preencher);
+
+    // fotos e vídeo escolhidos (até 4 fotos ou 1 vídeo de até 1 min / 30 MB)
+    let midias = [];
+    const listaM = $("#opMidias");
+    const TIPOS_VIDEO = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
+    const desenharMidias = () => listaM.replaceChildren(...midias.map((m, i) => h("div", { class: "midia-item" },
+      m.tipo === "video" ? h("video", { src: m.url, muted: "", playsinline: "", preload: "metadata" }) : h("img", { src: m.url, alt: "Foto " + (i + 1) }),
+      m.tipo === "video" ? h("span", { class: "selo" }, "vídeo") : null,
+      h("button", { class: "tira", type: "button", "aria-label": "Tirar " + (m.tipo === "video" ? "vídeo" : "foto " + (i + 1)),
+        onclick: () => { URL.revokeObjectURL(m.url); midias.splice(i, 1); desenharMidias(); } }, icone("x")))));
+    const duracao = (arq) => new Promise((ok) => {
+      const v = document.createElement("video"); v.preload = "metadata"; v.muted = true;
+      const u = URL.createObjectURL(arq);
+      v.onloadedmetadata = () => { URL.revokeObjectURL(u); ok(v.duration); };
+      v.onerror = () => { URL.revokeObjectURL(u); ok(NaN); };
+      v.src = u;
+    });
+    // foto: diminui para no máximo 1600 px (sobe rápido e tira os dados de localização da câmera)
+    async function prepararFoto(arq) {
+      const bmp = await createImageBitmap(arq);
+      const esc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas"); c.width = Math.round(bmp.width * esc); c.height = Math.round(bmp.height * esc);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
+      if (!blob) throw new Error("foto");
+      return blob;
+    }
+    async function adicionarArquivos(lista) {
+      const erro = $("#opErro"); erro.hidden = true;
+      for (const arq of lista) {
+        try {
+          if (/^video\//.test(arq.type) || /\.(mp4|mov|webm)$/i.test(arq.name)) {
+            const tipo = TIPOS_VIDEO[arq.type] ? arq.type : /\.mov$/i.test(arq.name) ? "video/quicktime" : /\.webm$/i.test(arq.name) ? "video/webm" : "video/mp4";
+            if (midias.length) throw new Error("Envie só 1 vídeo, sem fotos junto.");
+            if (arq.size > 30 * 1024 * 1024) throw new Error("O vídeo passou de 30 MB. Grave um vídeo mais curto (até 1 minuto).");
+            const d = await duracao(arq);
+            if (d > 65) throw new Error("O vídeo pode ter até 1 minuto.");
+            midias = [{ tipo: "video", blob: arq, mime: tipo, ext: TIPOS_VIDEO[tipo], url: URL.createObjectURL(arq) }];
+          } else if (/^image\//.test(arq.type) || /\.(jpe?g|png|webp|heic)$/i.test(arq.name)) {
+            if (midias.some((m) => m.tipo === "video")) throw new Error("Com vídeo não dá para juntar fotos. Tire o vídeo para mandar fotos.");
+            if (midias.length >= 4) throw new Error("Você pode mandar até 4 fotos.");
+            let blob;
+            try { blob = await prepararFoto(arq); } catch { throw new Error("Não consegui abrir essa foto. Tente tirar de novo ou escolher outra."); }
+            midias.push({ tipo: "foto", blob, mime: "image/jpeg", ext: "jpg", url: URL.createObjectURL(blob) });
+          } else throw new Error("Escolha uma foto ou um vídeo.");
+        } catch (er) { erro.textContent = er.message; erro.hidden = false; }
+      }
+      desenharMidias();
+    }
+    ["#opCamera", "#opGaleria"].forEach((sel2) => $(sel2).addEventListener("change", (e) => { adicionarArquivos([...e.target.files]); e.target.value = ""; }));
+
     $("#formOpiniao").addEventListener("submit", async (e) => {
       e.preventDefault();
       const erro = $("#opErro"), ok = $("#opOk"), btn = e.target.querySelector("button[type=submit]");
@@ -656,15 +729,32 @@
       const d = { nome: $("#opNome").value.trim(), cidade: $("#opCidade").value.trim(), produto: sel.value, comentario: $("#opTexto").value.trim(), nota, site: $("#opSite").value };
       const falha = !nota ? "Toque nas estrelas para dar sua nota." : d.nome.length < 2 ? "Escreva seu nome." : d.comentario.length < 10 ? "Conte um pouco mais (pelo menos 10 letras)." : /https?:\/\/|www\./i.test(d.comentario) ? "Não use links na opinião." : null;
       if (falha) { erro.textContent = falha; erro.hidden = false; return; }
-      btn.disabled = true;
+      btn.disabled = true; const rotulo = btn.textContent;
+      const comMidia = midias.length > 0;
+      let faltou = 0;
       try {
-        if (DEMO) { opinioesLocais.unshift({ nome: d.nome.split(" ")[0], cidade: d.cidade, produto: d.produto, nota, comentario: d.comentario }); }
-        else { const { error } = await sb.rpc("enviar_avaliacao", { dados: d }); if (error) throw error; }
-        ok.textContent = "Obrigada! Sua opinião já aparece no site."; ok.hidden = false;
+        if (DEMO) {
+          await new Promise((r) => setTimeout(r, 300));
+          if (!comMidia) opinioesLocais.unshift({ nome: d.nome.split(" ")[0], cidade: d.cidade, produto: d.produto, nota, comentario: d.comentario });
+        } else {
+          const { data, error } = await sb.rpc("enviar_avaliacao", { dados: Object.assign({}, d, { com_midia: comMidia ? "true" : "" }) });
+          if (error) throw error;
+          // cada arquivo vai para a pasta da opinião (o banco só aceita até 4, nos 30 min seguintes)
+          for (let i = 0; i < midias.length; i++) {
+            btn.textContent = "Enviando " + (midias[i].tipo === "video" ? "o vídeo" : "foto " + (i + 1) + " de " + midias.length) + "…";
+            const { error: eUp } = await sb.storage.from("opinioes").upload(data.id + "/" + i + "." + midias[i].ext, midias[i].blob, { contentType: midias[i].mime, upsert: false });
+            if (eUp) faltou++;
+          }
+        }
+        ok.textContent = !comMidia ? "Obrigada! Sua opinião já aparece no site."
+          : faltou ? "Recebemos sua opinião, mas " + (faltou === 1 ? "um arquivo não subiu" : faltou + " arquivos não subiram") + ". Ela aparece depois da nossa aprovação."
+          : "Obrigada! Recebemos sua opinião " + (midias[0].tipo === "video" ? "com o vídeo" : "com as fotos") + ". Ela aparece no site assim que a Nuvella aprovar.";
+        ok.hidden = false;
         e.target.reset(); nota = 0; botoes.forEach((b) => { b.classList.remove("on"); b.setAttribute("aria-checked", "false"); });
+        midias.forEach((m) => URL.revokeObjectURL(m.url)); midias = []; desenharMidias();
         lerDepoimentos();
       } catch (er) { erro.textContent = (er && er.message) || "Não deu para enviar agora. Tente de novo."; erro.hidden = false; }
-      finally { btn.disabled = false; }
+      finally { btn.disabled = false; btn.textContent = rotulo; }
     });
   }
 
@@ -677,7 +767,57 @@
     { st: "concluido", tit: "Entregue", txt: "Aproveite o seu toque especial.", campo: "concluido_em", ic: "coracao" }
   ];
   const fmtDia = (iso) => iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-  function mostrarAcomp(p) {
+  /* ---------- avisos do pedido no celular (fora do site, como app de entrega) ----------
+     O navegador da cliente recebe a notificação mesmo com o site fechado.
+     Android/computador: Chrome, Edge ou Firefox. iPhone: só com a Nuvella
+     adicionada à Tela de Início (regra da Apple, iOS 16.4 ou mais novo). */
+  const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const instalado = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext;
+  const CHAVE_AVISOS = "nuvella_avisos";
+  const b64uParaBytes = (t) => { const b = atob((t + "=".repeat((4 - t.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
+  async function erroFuncao(r, padrao) { try { const c = await r.error.context.json(); if (c && c.erro) return c.erro; } catch { /* sem corpo */ } return padrao; }
+  function caixaAvisos(numero, whatsapp) {
+    const ligados = lerJSON(CHAVE_AVISOS, []);
+    const msg = h("p", { class: "avisos-msg", role: "status" });
+    const miolo = h("div", null, h("b", null, "Avisos no celular"),
+      h("small", null, "Receba uma notificação a cada etapa do pedido, sem precisar entrar no site."));
+    const caixa = h("div", { class: "avisos" }, h("span", { class: "avisos-ic" }, icone("sino")), miolo);
+    if (!pushOk()) {
+      msg.textContent = ehIOS && !instalado()
+        ? "No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”. Abra a Nuvella pelo ícone e ligue os avisos por lá."
+        : "Este navegador não recebe avisos. Tente pelo Chrome no Android ou pelo Safari no iPhone.";
+      miolo.append(msg); return caixa;
+    }
+    if (Notification.permission === "granted" && ligados.includes(String(numero))) { msg.textContent = "Avisos ligados neste aparelho."; miolo.append(msg); return caixa; }
+    if (Notification.permission === "denied") { msg.textContent = "As notificações estão bloqueadas para este site. Libere nas configurações do navegador e tente de novo."; miolo.append(msg); return caixa; }
+    const btn = h("button", { class: "btn btn-sec", type: "button" }, icone("sino"), "Ligar avisos");
+    btn.addEventListener("click", async () => {
+      btn.disabled = true; msg.textContent = "Ligando os avisos…";
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") throw new Error("Para receber os avisos, toque em “Permitir” quando o celular perguntar.");
+        await navigator.serviceWorker.register("sw.js");
+        const reg = await navigator.serviceWorker.ready;
+        if (DEMO) {
+          await reg.showNotification("Avisos ligados", { body: "Demonstração: é assim que chega o aviso de cada etapa do pedido nº " + numero + ".", icon: "img/nuvella-icone-180.png", tag: "pedido-" + numero });
+        } else {
+          const k = await sb.functions.invoke("aviso-pedido", { body: { acao: "chave" } });
+          if (k.error || !k.data || !k.data.chave) throw new Error(await erroFuncao(k, "Não deu para ligar os avisos agora. Tente de novo."));
+          let sub = await reg.pushManager.getSubscription();
+          if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uParaBytes(k.data.chave) });
+          const r = await sb.functions.invoke("aviso-pedido", { body: { acao: "assinar", numero: Number(numero), whatsapp: String(whatsapp || ""), assinatura: sub.toJSON() } });
+          if (r.error) throw new Error(await erroFuncao(r, "Não deu para ligar os avisos agora. Tente de novo."));
+        }
+        try { localStorage.setItem(CHAVE_AVISOS, JSON.stringify([...new Set([...ligados, String(numero)])].slice(-20))); } catch { /* modo anônimo */ }
+        btn.remove(); msg.textContent = "Pronto! Os avisos do pedido nº " + numero + " vão chegar neste aparelho.";
+      } catch (er) { msg.textContent = (er && er.message) || "Não deu para ligar os avisos agora."; btn.disabled = false; }
+    });
+    miolo.append(btn, msg);
+    return caixa;
+  }
+
+  function mostrarAcomp(p, whatsapp) {
     const box = $("#resAcomp"); box.replaceChildren();
     if (!p) { box.append(h("p", { class: "erro-msg", style: { marginTop: "16px" } }, "Não encontramos esse pedido. Confira o número e o WhatsApp usado na compra.")); return; }
     if (p.status === "cancelado") {
@@ -691,6 +831,7 @@
         h("span", { style: { color: "var(--tinta-2)", fontSize: ".9rem" } }, [brl(p.total), p.pagamento, PAG[p.pagamento_status]].filter(Boolean).join(" · "))),
       p.pagamento_status === "pendente" ? h("p", { class: "aviso-pag" }, "Ainda não recebemos o pagamento. Assim que ele entrar, o pedido vai para a produção.") : null,
       // dia da entrega marcado pela loja no painel
+      p.status !== "concluido" ? caixaAvisos(p.numero, whatsapp) : null,
       p.entrega_em && !["concluido", "cancelado"].includes(p.status) ? h("p", { class: "aviso-pag", style: { background: "var(--rosa-50)", color: "var(--ameixa-esc)" } },
         "Entrega marcada para " + new Date(p.entrega_em).toLocaleString("pt-BR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "America/Fortaleza" }) + ".") : null,
       h("ol", { class: "linha-tempo" }, ETAPAS.map((e, i) => {
@@ -724,11 +865,11 @@
           const agora = Date.now();
           mostrarAcomp({ numero: n, status: "em_andamento", total: 48, pagamento: "Pix", pagamento_status: "aprovado",
             criado_em: new Date(agora - 864e5 * 2).toISOString(), producao_em: new Date(agora - 864e5).toISOString(), entrega_em: new Date(agora + 864e5 * 2).toISOString(),
-            itens: [{ qtd: 2, produto: "Touca Simples (exemplo)", cor: "Vinho" }, { qtd: 1, produto: "Premium Rosa & Lilás (exemplo)" }] });
+            itens: [{ qtd: 2, produto: "Touca Simples (exemplo)", cor: "Vinho" }, { qtd: 1, produto: "Premium Rosa & Lilás (exemplo)" }] }, z);
         } else {
           const { data, error } = await sb.rpc("acompanhar_pedido", { p_numero: Number(n), p_whatsapp: z });
           if (error) throw error;
-          mostrarAcomp(data);
+          mostrarAcomp(data, z);
         }
       } catch { box.replaceChildren(h("p", { class: "erro-msg", style: { marginTop: "16px" } }, "Não conseguimos consultar agora. Tente de novo em instantes.")); }
       finally { btn.disabled = false; btn.textContent = "Ver andamento"; }
@@ -1290,6 +1431,7 @@
           (u.itens || []).map((i) => h("div", { class: "l", style: { display: "flex", justifyContent: "space-between", gap: "8px" } },
             h("span", null, i.qtd + "× " + i.produto), h("span", null, brl(i.subtotal)))),
           h("div", { style: { display: "flex", justifyContent: "space-between", fontWeight: 700, marginTop: "6px" } }, h("span", null, "Total pago"), h("span", null, brl(u.total))))),
+        caixaAvisos(u.numero, u.whatsapp),
         h("p", { style: { fontSize: ".88rem", color: "var(--tinta-2)" } }, "Acompanhe em “Acompanhar pedido” com o nº " + u.numero + " e o seu WhatsApp."));
     g.append(cabecaGaveta("Pedido confirmado"), corpo,
       h("footer", null, link,

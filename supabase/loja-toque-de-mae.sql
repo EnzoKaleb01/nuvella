@@ -1401,6 +1401,130 @@ revoke execute on function public.estoque_itens(), public.estoque_status(), publ
 revoke execute on function public.eh_admin(), public.eh_equipe() from public, anon;
 grant execute on function public.eh_admin(), public.eh_equipe() to authenticated;
 
+-- =====================================================================
+-- 28/12: OPINIÕES COM FOTO OU VÍDEO e AVISOS DO PEDIDO NO CELULAR
+--  - a cliente pode mandar até 4 arquivos (fotos ou 1 vídeo de até 30 MB)
+--  - opinião com foto/vídeo só aparece no site depois que a admin aprovar
+--  - os arquivos ficam num bucket PRIVADO; o site só consegue abrir os de
+--    opiniões aprovadas (link temporário)
+--  - avisos: o navegador da cliente guarda uma "assinatura" de notificação;
+--    o servidor (função aviso-pedido) manda o aviso quando o pedido muda
+-- =====================================================================
+alter table public.avaliacoes_loja add column if not exists tem_midia boolean not null default false;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('opinioes', 'opinioes', false, 31457280,
+        array['image/jpeg','image/png','image/webp','video/mp4','video/quicktime','video/webm'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+-- pode subir arquivo? só na pasta de uma opinião com foto/vídeo enviada há menos de 30 min, no máximo 4 arquivos
+create or replace function public.opiniao_pode_receber(p_nome text)
+returns boolean language plpgsql stable security definer set search_path = public as $$
+declare v_pasta text := split_part(coalesce(p_nome, ''), '/', 1);
+begin
+  if p_nome is null or p_nome !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9]\.(jpg|png|webp|mp4|mov|webm)$' then
+    return false;
+  end if;
+  if not exists (select 1 from public.avaliacoes_loja
+                  where id = v_pasta::uuid and tem_midia and criado_em > now() - interval '30 minutes') then
+    return false;
+  end if;
+  return (select count(*) from storage.objects where bucket_id = 'opinioes' and name like v_pasta || '/%') < 4;
+end $$;
+
+-- pode ver o arquivo? só de opinião aprovada (publicada), ou a equipe logada
+create or replace function public.opiniao_pode_ver(p_nome text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.avaliacoes_loja a
+                  where a.publicado and a.id::text = split_part(coalesce(p_nome, ''), '/', 1))
+      or public.eh_equipe();
+$$;
+revoke all on function public.opiniao_pode_receber(text), public.opiniao_pode_ver(text) from public;
+grant execute on function public.opiniao_pode_receber(text), public.opiniao_pode_ver(text) to anon, authenticated;
+
+drop policy if exists opinioes_enviar on storage.objects;
+drop policy if exists opinioes_ver on storage.objects;
+drop policy if exists opinioes_apagar on storage.objects;
+create policy opinioes_enviar on storage.objects for insert to anon, authenticated
+  with check (bucket_id = 'opinioes' and public.opiniao_pode_receber(name));
+create policy opinioes_ver on storage.objects for select to anon, authenticated
+  using (bucket_id = 'opinioes' and public.opiniao_pode_ver(name));
+create policy opinioes_apagar on storage.objects for delete to authenticated
+  using (bucket_id = 'opinioes' and public.eh_admin());
+
+-- enviar opinião: com foto/vídeo fica esperando aprovação e devolve o id (nome da pasta dos arquivos)
+create or replace function public.enviar_avaliacao(dados jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_nome text := btrim(coalesce(dados->>'nome', ''));
+  v_cid  text := nullif(btrim(coalesce(dados->>'cidade', '')), '');
+  v_com  text := btrim(coalesce(dados->>'comentario', ''));
+  v_prod text := nullif(btrim(coalesce(dados->>'produto', '')), '');
+  v_midia boolean := coalesce(dados->>'com_midia', '') = 'true';
+  v_nota int;
+  v_id   uuid;
+begin
+  if coalesce(dados->>'site', '') <> '' then raise exception 'Opinião recusada.'; end if;  -- honeypot
+  begin v_nota := (dados->>'nota')::int; exception when others then v_nota := null; end;
+  if v_nota is null or v_nota not between 1 and 5 then raise exception 'Escolha de 1 a 5 estrelas.'; end if;
+  if char_length(v_nome) not between 2 and 60 then raise exception 'Escreva seu nome.'; end if;
+  if char_length(v_com) not between 10 and 600 then raise exception 'Conte um pouco mais (10 a 600 letras).'; end if;
+  if v_com ~* '(https?://|www\.)' then raise exception 'Não use links na opinião.'; end if;
+  if (select count(*) from public.avaliacoes_loja where criado_em > now() - interval '10 minutes') >= 10 then
+    raise exception 'Muitas opiniões agora. Tente de novo em alguns minutos.';
+  end if;
+  insert into public.avaliacoes_loja (nome, cidade, nota, comentario, produto, tem_midia, publicado)
+  values (v_nome, left(v_cid, 60), v_nota, v_com, left(v_prod, 80), v_midia, not v_midia) returning id into v_id;
+  return jsonb_build_object('ok', true, 'id', v_id, 'aguardando', v_midia);
+end $$;
+revoke all on function public.enviar_avaliacao(jsonb) from public;
+grant execute on function public.enviar_avaliacao(jsonb) to anon, authenticated;
+
+-- vitrine: agora devolve também os arquivos (caminho + tipo) de cada opinião aprovada
+drop function if exists public.avaliacoes_publicas(int);
+create function public.avaliacoes_publicas(n int default 9)
+returns table (nome text, cidade text, nota smallint, comentario text, produto text, criado_em timestamptz, midias jsonb)
+language sql stable security definer set search_path = public as $$
+  select split_part(a.nome, ' ', 1), a.cidade, a.nota, a.comentario, a.produto, a.criado_em,
+         coalesce((select jsonb_agg(jsonb_build_object('path', o.name, 'tipo', o.metadata->>'mimetype') order by o.name)
+                     from storage.objects o
+                    where a.tem_midia and o.bucket_id = 'opinioes' and o.name like a.id::text || '/%'), '[]'::jsonb)
+    from public.avaliacoes_loja a
+   where a.publicado
+   order by a.tem_midia desc, a.criado_em desc
+   limit least(greatest(coalesce(n, 9), 1), 30);
+$$;
+revoke all on function public.avaliacoes_publicas(int) from public;
+grant execute on function public.avaliacoes_publicas(int) to anon, authenticated;
+
+-- Avisos no celular (Web Push). Só o servidor lê e escreve estas tabelas.
+create table if not exists public.push_assinaturas (
+  id         bigint generated always as identity primary key,
+  pedido_id  uuid not null references public.pedidos(id) on delete cascade,
+  endpoint   text not null check (char_length(endpoint) <= 800),
+  p256dh     text not null check (char_length(p256dh) <= 200),
+  auth       text not null check (char_length(auth) <= 100),
+  criado_em  timestamptz not null default now(),
+  unique (pedido_id, endpoint)
+);
+create table if not exists public.push_estado (
+  pedido_id  uuid primary key references public.pedidos(id) on delete cascade,
+  ultimo     text,
+  avisado_em timestamptz not null default now()
+);
+-- par de chaves VAPID criado pelo próprio servidor na 1ª vez (a privada nunca sai do banco/servidor)
+create table if not exists public.push_config (
+  id        int primary key default 1 check (id = 1),
+  publica   text not null,
+  privada   text not null,
+  criado_em timestamptz not null default now()
+);
+alter table public.push_assinaturas enable row level security;
+alter table public.push_estado enable row level security;
+alter table public.push_config enable row level security;
+revoke all on public.push_assinaturas, public.push_estado, public.push_config from anon, authenticated;
+
 -- Para virar admin manualmente (se precisar):
 --   update public.perfis set papel = 'admin' where id =
 --     (select id from auth.users where email = 'SEU-EMAIL-AQUI');

@@ -1,0 +1,15 @@
+{
+  "name": "Nuvella — toucas de cetim",
+  "short_name": "Nuvella",
+  "description": "Toucas de cetim feitas à mão em Fortaleza. Acompanhe o seu pedido.",
+  "start_url": "./#acompanhar",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAF6F7",
+  "theme_color": "#62273F",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "img/nuvella-icone-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "img/nuvella-icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

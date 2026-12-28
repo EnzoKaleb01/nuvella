@@ -105,3 +105,15 @@ Na página inicial, a cliente escolhe touca simples, touca com faixa ou xuxinha,
 - Pedido do site tem honeypot, limite de 30 pedidos a cada 10 minutos e 5 por hora por WhatsApp, e validação de nome, WhatsApp, e-mail, CEP e endereço.
 - Fotos vão para o bucket `produtos` do Storage: qualquer um vê, só admin envia, troca ou apaga (até 2 MB, WebP/JPG/PNG).
 - Nada de `innerHTML` com dados: tudo é montado com `textContent`. Os tokens do Google ficam só na Edge Function.
+
+## Opiniões com foto ou vídeo (28/12)
+
+Na parte de opiniões, a cliente pode **tirar foto ou filmar na hora** ou escolher da galeria: até 4 fotos (diminuídas para 1600 px, sem a localização da câmera) ou 1 vídeo de até 1 minuto e 30 MB. Opinião só com texto aparece na hora; **com foto ou vídeo, espera a sua aprovação** na aba *Opiniões* do painel ("Aprovar e mostrar no site"). Os arquivos ficam no bucket privado `opinioes`: o site só consegue abrir os de opiniões aprovadas, com link que vale 1 hora. O banco só aceita arquivos na pasta de uma opinião enviada há menos de 30 minutos, no máximo 4.
+
+## Avisos do pedido no celular (28/12)
+
+Em *Acompanhar pedido* e na tela de pedido confirmado aparece **Ligar avisos**. A cliente permite as notificações e passa a receber um aviso a cada etapa (pagamento confirmado, em produção, pronto, saiu para entrega, entregue), mesmo com o site fechado, como nos apps de entrega. Funciona no Chrome/Edge/Firefox (Android e computador) e no iPhone com a Nuvella adicionada à Tela de Início (iOS 16.4+).
+
+- Função `aviso-pedido` (`supabase functions deploy aviso-pedido --no-verify-jwt`). Não precisa de segredo novo: o servidor cria sozinho as chaves de aviso (VAPID) e guarda na tabela `push_config`, que a API não lê.
+- O aviso sai quando o Inter confirma o pagamento e quando você muda a situação no painel. O aviso leva só o nº do pedido e a etapa (nenhum dado pessoal).
+- Depois de mudar `_shared/`, publique de novo `pagamento` e `pagamento-webhook`.
