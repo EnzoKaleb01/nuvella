@@ -92,7 +92,7 @@
 
   const CATEGORIAS = [
     { id: "simples", nome: "Toucas de cetim simples", curto: "Simples", foto: "img/criativos/c-simples-chocolate-e-champanhe.webp", texto: "Varejo R$ 5 · atacado R$ 2" },
-    { id: "premium", nome: "Premium: touca + xuxinha", curto: "Premium", foto: "img/criativos/c-kit-simples-champanhe.webp", texto: "Kit = touca + 2 xuxinhas · simples R$ 15 · reguladora R$ 25" },
+    { id: "premium", nome: "Premium: touca + xuxinha", curto: "Premium", foto: "img/criativos/c-kit-simples-champanhe.webp", texto: "Kit = touca + 2 xuxinhas · simples R$ 20 · reguladora R$ 25" },
     { id: "faixa", nome: "Toucas com faixa", curto: "Com faixa", foto: "img/criativos/c-faixa-chocolate-e-nude.webp", texto: "Varejo R$ 10 · atacado R$ 5" },
     { id: "duplas", nome: "Toucas duplas com faixa", curto: "Dupla com faixa", foto: "img/criativos/c-dupla-faixa-pink-e-perola.webp", texto: "Dupla face · varejo R$ 20 · atacado R$ 10" },
     { id: "reguladora", nome: "Toucas duplas com reguladora", curto: "Com reguladora", foto: "img/criativos/c-reguladora-roxo-e-lilas.webp", texto: "Ajuste regulável · varejo R$ 15 · atacado R$ 7" },
@@ -144,6 +144,9 @@
   }
 
   /* ---------- carregamento ---------- */
+  // Máximo de unidades de UM produto por compra (pedido do Kaleb, 28/12). O banco confere o mesmo limite.
+  const LIMITE_PRODUTO = 50;
+  const faltaMsg = (n, p) => p && p.estoque >= LIMITE_PRODUTO ? "O limite é de " + LIMITE_PRODUTO + " unidades por produto." : "Só temos " + n + " disponíveis.";
   const COLUNAS = "id,codigo,nome,preco,preco_atacado,atacado_min,ativo,descricao,categoria,linha,estoque,foto_url,cores,modelos,duas_cores,destaque,ordem";
 
   function normalizar(p) {
@@ -154,7 +157,7 @@
       // linha = tipo da peça; o atacado soma todas as cores da mesma linha
       linha: String(p.linha || p.codigo),
       preco_atacado: p.preco_atacado === null || p.preco_atacado === undefined ? null : Number(p.preco_atacado),
-      atacado_min: Number(p.atacado_min) || 10, estoque: Math.max(0, Number(p.estoque) || 0),
+      atacado_min: Number(p.atacado_min) || 10, estoque: Math.min(LIMITE_PRODUTO, Math.max(0, Number(p.estoque) || 0)), estoque_real: Math.max(0, Number(p.estoque) || 0),
       // só aceita foto https ou da pasta img/ do próprio site
       foto_url: /^(https:\/\/|img\/)/.test(foto) ? foto : "img/touca-simples.webp",
       cores: Array.isArray(p.cores) ? p.cores : [], modelos: Array.isArray(p.modelos) ? p.modelos : [],
@@ -202,12 +205,12 @@
   const unitario = (p, qtd) => temAtacado(p) && qtd >= p.atacado_min ? p.preco_atacado : p.preco;
 
   // campo de quantidade que aceita digitar (ex.: 50 peças no atacado)
-  function campoQtd(valor, max, aoMudar) {
+  function campoQtd(valor, max, aoMudar, p) {
     const inp = h("input", { type: "number", inputmode: "numeric", min: 1, max: Math.max(1, max), step: 1, value: String(valor), "aria-label": "Quantidade" });
     inp.addEventListener("change", () => {
       let n = Math.floor(Number(inp.value));
       if (!Number.isFinite(n) || n < 1) n = 1;
-      if (n > max) { avisar("Só temos " + max + " disponíveis."); n = Math.max(1, max); }
+      if (n > max) { avisar(faltaMsg(max, p)); n = Math.max(1, max); }
       aoMudar(n);
     });
     return inp;
@@ -537,8 +540,8 @@
       h("div", { class: "monte-fim" },
         h("div", { class: "qtd" },
           h("button", { type: "button", "aria-label": "Diminuir", onclick: () => { monte.qtd = Math.max(1, monte.qtd - 1); renderMonte(); } }, "−"),
-          campoQtd(monte.qtd, livre(), (n) => { monte.qtd = n; renderMonte(); }),
-          h("button", { type: "button", "aria-label": "Aumentar", onclick: () => { if (monte.qtd < livre()) { monte.qtd++; renderMonte(); } else avisar("Só temos " + livre() + " disponíveis."); } }, "+")),
+          campoQtd(monte.qtd, livre(), (n) => { monte.qtd = n; renderMonte(); }, p),
+          h("button", { type: "button", "aria-label": "Aumentar", onclick: () => { if (monte.qtd < livre()) { monte.qtd++; renderMonte(); } else avisar(faltaMsg(livre(), p)); } }, "+")),
         h("p", { class: "preco" }, brl(unit * monte.qtd))),
       h("div", { class: "acoes" },
         h("button", { class: "btn btn-pri btn-cheio", type: "button", disabled: livre() <= 0 ? true : null, onclick: () => {
@@ -896,7 +899,7 @@
     const livre = () => Math.max(0, p.estoque - noCarrinho(p.codigo));
 
     const m = $("#modalProduto"); m.replaceChildren();
-    const out = campoQtd(1, livre(), (n) => { sel.qtd = n; atualizar(); });
+    const out = campoQtd(1, livre(), (n) => { sel.qtd = n; atualizar(); }, p);
     const txtEstoque = h("p", { class: "estoque" });
     const dica = h("p", { class: "dica" });
     const precoEl = h("p", { class: "preco" });
@@ -908,7 +911,7 @@
       if (sel.qtd > lv) sel.qtd = Math.max(1, lv);
       out.value = String(sel.qtd); out.max = String(Math.max(1, lv));
       precoEl.textContent = brl(unit());
-      txtEstoque.textContent = lv <= 0 ? (p.estoque <= 0 ? "Esgotado no momento." : "Você já colocou todo o estoque no carrinho.")
+      txtEstoque.textContent = lv <= 0 ? (p.estoque <= 0 ? "Esgotado no momento." : (p.estoque >= LIMITE_PRODUTO ? "Você já colocou o limite de " + LIMITE_PRODUTO + " no carrinho." : "Você já colocou todo o estoque no carrinho."))
         : lv + (lv === 1 ? " disponível" : " disponíveis") + (noCarrinho(p.codigo) ? " (além das " + noCarrinho(p.codigo) + " no carrinho)" : "");
       txtEstoque.className = "estoque" + (lv <= 3 ? " pouco" : "");
       dica.hidden = !temAtacado(p);
@@ -968,7 +971,7 @@
             h("div", { class: "qtd" },
               h("button", { type: "button", "aria-label": "Diminuir", onclick: () => { sel.qtd = Math.max(1, sel.qtd - 1); atualizar(); } }, "−"),
               out,
-              h("button", { type: "button", "aria-label": "Aumentar", onclick: () => { if (sel.qtd < livre()) { sel.qtd++; atualizar(); } else avisar("Só temos " + livre() + " disponíveis."); } }, "+")),
+              h("button", { type: "button", "aria-label": "Aumentar", onclick: () => { if (sel.qtd < livre()) { sel.qtd++; atualizar(); } else avisar(faltaMsg(livre(), p)); } }, "+")),
             txtEstoque)),
         dica,
         h("div", { class: "acoes" }, btnAdd))
@@ -1053,7 +1056,7 @@
         const outros = noCarrinho(i.codigo) - i.qtd;
         const nova = i.qtd + d;
         if (nova < 1) return;
-        if (outros + nova > p.estoque) { avisar("Só temos " + p.estoque + " de " + p.nome + "."); renderGaveta(); return; }
+        if (outros + nova > p.estoque) { avisar(p.estoque >= LIMITE_PRODUTO ? "O limite é de " + LIMITE_PRODUTO + " unidades de " + p.nome + "." : "Só temos " + p.estoque + " de " + p.nome + "."); renderGaveta(); return; }
         i.qtd = nova; salvarCarrinho(); renderGaveta();
       };
       corpo.append(h("div", { class: "item" },
@@ -1062,7 +1065,7 @@
           h("small", null, brl(precoItem(i)) + " cada"),
           h("div", { class: "qtd", style: { marginTop: "8px" } },
             h("button", { type: "button", "aria-label": "Diminuir " + p.nome, onclick: () => mudar(-1) }, "−"),
-            campoQtd(i.qtd, p.estoque - (noCarrinho(i.codigo) - i.qtd), (n) => mudar(n - i.qtd)),
+            campoQtd(i.qtd, p.estoque - (noCarrinho(i.codigo) - i.qtd), (n) => mudar(n - i.qtd), p),
             h("button", { type: "button", "aria-label": "Aumentar " + p.nome, onclick: () => mudar(1) }, "+"))),
         h("div", { class: "dir" }, h("b", null, brl(precoItem(i) * i.qtd)),
           h("button", { class: "tirar", type: "button", onclick: () => { carrinho = carrinho.filter((x) => x !== i); salvarCarrinho(); renderGaveta(); } }, "Remover"))));
@@ -1413,7 +1416,7 @@
   async function carregarEstoque() {
     try {
       const { data } = await sb.from("produtos").select("codigo,estoque").eq("ativo", true);
-      if (data) { for (const x of data) { const p = produtos.find((y) => y.codigo === x.codigo); if (p) p.estoque = Math.max(0, Number(x.estoque) || 0); } renderTudo(); }
+      if (data) { for (const x of data) { const p = produtos.find((y) => y.codigo === x.codigo); if (p) { p.estoque_real = Math.max(0, Number(x.estoque) || 0); p.estoque = Math.min(LIMITE_PRODUTO, p.estoque_real); } } renderTudo(); }
     } catch { /* fica como está */ }
   }
 

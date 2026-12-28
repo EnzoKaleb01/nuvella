@@ -432,7 +432,7 @@ on conflict (codigo) do update set
 update public.produtos set ativo = false, atualizado_em = now() where foto_url like 'img/loja/%' and ativo;
 
 update public.produtos p set preco = v.preco, preco_atacado = v.atacado, atualizado_em = now()
-from (values ('kit-simples', 15.00, 5.00), ('kit-reguladora', 25.00, 10.00)) as v(linha, preco, atacado)
+from (values ('kit-simples', 20.00, 8.00), ('kit-reguladora', 25.00, 10.00)) as v(linha, preco, atacado)
 where p.linha = v.linha;
 -- 27/12 (7): mais toucas simples: as 8 artes da pasta "Touca simples" viram produtos (escolhe entre as 2 cores).
 insert into public.produtos (codigo, nome, preco, preco_atacado, atacado_min, categoria, linha, descricao, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem, ativo)
@@ -892,7 +892,7 @@ begin
     select * into v_prod from public.produtos where codigo = v_item->>'codigo' and ativo;
     if not found then raise exception 'Produto indisponível: %', left(coalesce(v_item->>'codigo', '?'), 40); end if;
     begin v_qtd := (v_item->>'qtd')::int; exception when others then raise exception 'Quantidade inválida.'; end;
-    if v_qtd is null or v_qtd not between 1 and 999 then raise exception 'Quantidade inválida.'; end if;
+    if v_qtd is null or v_qtd not between 1 and 50 then raise exception 'O limite é de 50 unidades por produto.'; end if;
 
     v_cor := left(nullif(btrim(coalesce(v_item->>'cor', '')), ''), 60);
     v_cor2 := case when v_prod.duas_cores then left(nullif(btrim(coalesce(v_item->>'cor2', '')), ''), 60) end;
