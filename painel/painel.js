@@ -1230,6 +1230,8 @@ function abrirPedido(id) {
     finally { agendar.disabled = false; }
   } }, ic("agenda"), p.google_evento_id ? "Atualizar na agenda" : "Pôr na Google Agenda");
 
+  const relatorio = h("button", { class: "btn btn-sec", title: "Baixar o relatório deste pedido em PDF", onclick: () => baixarRelatorioPedido(p, relatorio) }, ic("imprimir"), "Relatório (PDF)");
+
   g.replaceChildren(
     h("header", null, h("h2", { text: "Pedido #" + p.numero }), etiqueta(p.status), seloPagamento(p), seloAtraso(p),
       h("button", { class: "btn btn-fan", "aria-label": "Fechar", onclick: () => fechar("gaveta") }, ic("x"))),
@@ -1260,7 +1262,7 @@ function abrirPedido(id) {
       h("h3", { text: "Acompanhamento", style: "font-size:1rem;margin-top:8px" }), trilha(p), linhaDoTempo(p)),
     h("footer", null,
       cli.whatsapp ? h("a", { class: "btn btn-sec", href: linkZap(cli.whatsapp, textoZap), target: "_blank", rel: "noopener noreferrer" }, ic("conversa"), "Avisar no WhatsApp") : null,
-      agendar, salvar));
+      relatorio, agendar, salvar));
   abrir("gaveta");
 }
 function toLocalInput(iso) {
@@ -1482,6 +1484,227 @@ function baixarPDF(linhas, totQtd, totVal) {
     }
   });
   doc.save("planilha-pedidos-" + S.planilhaMes + ".pdf");
+}
+
+/* ---------------------------------------------------------
+   Relatório do pedido (PDF) — pedido do Kaleb, 28/12.
+   Gera no próprio navegador (jsPDF), com a logo e as cores da
+   Nuvella: dados da cliente, itens, totais e pagamento.
+   Nada sai do aparelho: o arquivo é montado aqui e baixado.
+   --------------------------------------------------------- */
+const LOJA_INFO = {
+  nome: "Nuvella",
+  linha: "Toucas de cetim e xuxinhas feitas à mão",
+  cidade: "Fortaleza - CE",
+  // CNPJ e endereço ficam no config.js (CNPJ_LOJA / ENDERECO_LOJA); vazios, não aparecem
+};
+const imagensPDF = {};
+function imagemParaPDF(src, larguraMax) {
+  if (imagensPDF[src]) return imagensPDF[src];
+  imagensPDF[src] = new Promise((ok) => {
+    const img = new Image();
+    img.onload = () => {
+      const esc = Math.min(1, larguraMax / img.naturalWidth);
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(img.naturalWidth * esc); cv.height = Math.round(img.naturalHeight * esc);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      ok({ dado: cv.toDataURL("image/png"), w: cv.width, h: cv.height });
+    };
+    img.onerror = () => { delete imagensPDF[src]; ok(null); };
+    img.src = src;
+  });
+  return imagensPDF[src];
+}
+// recorta a foto no meio e deixa redonda (fica bonita no cabeçalho)
+function fotoRedondaPDF(src, lado) {
+  const chave = "redonda:" + src;
+  if (imagensPDF[chave]) return imagensPDF[chave];
+  imagensPDF[chave] = new Promise((ok) => {
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement("canvas"); cv.width = cv.height = lado;
+      const c = cv.getContext("2d");
+      c.beginPath(); c.arc(lado / 2, lado / 2, lado / 2, 0, Math.PI * 2); c.clip();
+      const m = Math.min(img.naturalWidth, img.naturalHeight);
+      c.drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) * 0.35, m, m, 0, 0, lado, lado);
+      ok(cv.toDataURL("image/png"));
+    };
+    img.onerror = () => { delete imagensPDF[chave]; ok(null); };
+    img.src = src;
+  });
+  return imagensPDF[chave];
+}
+
+async function baixarRelatorioPedido(p, botao) {
+  if (!window.jspdf || !window.jspdf.jsPDF) { avisar("A biblioteca de PDF não carregou. Recarregue a página e tente de novo.", "erro"); return; }
+  if (botao) botao.disabled = true;
+  try {
+    const [logo, foto] = await Promise.all([
+      imagemParaPDF("../img/nuvella-nome-claro.webp", 900),
+      fotoRedondaPDF("../img/cena-mesinha.webp", 360)
+    ]);
+    const doc = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const AMEIXA = [126, 53, 83], AMEIXA_ESC = [98, 39, 63], ROSA = [246, 221, 226], ROSA_50 = [253, 244, 246],
+      TINTA = [42, 31, 38], CINZA = [110, 97, 105], LINHA = [239, 227, 231], BRANCO = [255, 255, 255];
+    const W = 210, M = 14;
+    const cli = p.clientes || {};
+    const itens = p.itens_pedido || [];
+    const pecas = itens.reduce((s, i) => s + (Number(i.qtd) || 0), 0);
+    const CNPJ = String(CFG.CNPJ_LOJA || "").trim(), END = String(CFG.ENDERECO_LOJA || "").trim();
+
+    // ---- cabeçalho ameixa com a logo e a foto redonda
+    doc.setFillColor(...AMEIXA); doc.rect(0, 0, W, 46, "F");
+    doc.setFillColor(...AMEIXA_ESC); doc.rect(0, 46, W, 2.2, "F");
+    if (logo) { const lw = 74; doc.addImage(logo.dado, "PNG", M, 13, lw, lw * logo.h / logo.w); }
+    else { doc.setTextColor(...BRANCO); doc.setFont("helvetica", "bold"); doc.setFontSize(24); doc.text("NUVELLA", M, 22); }
+    doc.setTextColor(243, 233, 226); doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+    const infos = [LOJA_INFO.linha + " · " + LOJA_INFO.cidade,
+      ["WhatsApp " + fmtZap(CFG.WHATSAPP_LOJA || ""), CNPJ ? "CNPJ " + CNPJ : ""].filter(Boolean).join("  ·  "),
+      END || (CFG.SITE_URL || "").replace(/^https?:\/\//, "").replace(/\/$/, "")].filter(Boolean);
+    infos.forEach((t, k) => doc.text(t, M, 27 + k * 5));
+    if (foto) {
+      doc.addImage(foto, "PNG", W - M - 30, 8, 30, 30);
+      doc.setDrawColor(...ROSA); doc.setLineWidth(0.8); doc.circle(W - M - 15, 23, 15, "S");
+    }
+
+    // ---- título + número
+    let y = 60;
+    doc.setTextColor(...AMEIXA); doc.setFont("helvetica", "bold"); doc.setFontSize(16);
+    doc.text("PEDIDO DE VENDA", M, y);
+    doc.setFontSize(11); doc.setTextColor(...TINTA);
+    doc.text("Nº " + p.numero, W - M, y - 5, { align: "right" });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...CINZA);
+    doc.text("Feito em " + fmtDataHora(p.criado_em), W - M, y, { align: "right" });
+    // selos: situação e pagamento
+    y += 6;
+    const selo = (txt, x, cor, fundo) => {
+      doc.setFont("helvetica", "bold"); doc.setFontSize(8);
+      const w = doc.getTextWidth(txt) + 7;
+      doc.setFillColor(...fundo); doc.roundedRect(x, y, w, 6, 3, 3, "F");
+      doc.setTextColor(...cor); doc.text(txt, x + 3.5, y + 4.1);
+      return x + w + 3;
+    };
+    let x = selo((STATUS[p.status] ? STATUS[p.status].rot : p.status).toUpperCase(), M, BRANCO, AMEIXA);
+    const pago = p.pagamento_status === "aprovado" || (!p.pagamento_status && p.status !== "cancelado");
+    x = selo(p.status === "cancelado" ? "CANCELADO" : pago ? "PAGO" : "AGUARDANDO PAGAMENTO", x,
+      pago && p.status !== "cancelado" ? [47, 125, 91] : [138, 82, 0], pago && p.status !== "cancelado" ? [225, 243, 233] : [255, 241, 220]);
+    if (p.prioridade) selo("PRIORITÁRIO", x, AMEIXA, ROSA);
+
+    // ---- duas caixas: cliente e entrega/pagamento
+    y += 12;
+    // mede antes de desenhar, para as duas caixas ficarem da mesma altura
+    const larg = (W - 2 * M - 6) / 2;
+    const medir = (linhas, destaque) => linhas.map(([, v], k) => {
+      doc.setFont("helvetica", destaque && k === 0 ? "bold" : "normal"); doc.setFontSize(destaque && k === 0 ? 11 : 9.5);
+      return doc.splitTextToSize(String(v || "—"), larg - 31);
+    });
+    const altura = (txts) => 13 + txts.reduce((s, t) => s + 4.6 * t.length + 1.6, 0);
+    const caixa = (x0, titulo, linhas, txts, destaque, hTot) => {
+      doc.setFillColor(...ROSA_50); doc.roundedRect(x0, y, larg, hTot, 2.5, 2.5, "F");
+      doc.setFillColor(...AMEIXA); doc.rect(x0, y + 3, 1.2, hTot - 6, "F");
+      doc.setTextColor(...AMEIXA); doc.setFont("helvetica", "bold"); doc.setFontSize(8);
+      doc.text(titulo, x0 + 5, y + 7);
+      let yy = y + 13;
+      linhas.forEach(([rot], k) => {
+        doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(...CINZA);
+        doc.text(rot, x0 + 5, yy - 0.2);
+        doc.setFont("helvetica", destaque && k === 0 ? "bold" : "normal"); doc.setFontSize(destaque && k === 0 ? 11 : 9.5); doc.setTextColor(...TINTA);
+        doc.text(txts[k], x0 + 26, yy);
+        yy += 4.6 * txts[k].length + 1.6;
+      });
+    };
+    const ladoA = [["Nome", cli.nome], ["WhatsApp", cli.whatsapp ? fmtZap(cli.whatsapp) : "—"], ["E-mail", cli.email], ["Cidade", cli.cidade || "Fortaleza - CE"]];
+    const ladoB = [["Entrega", p.endereco_entrega || "Entrega em Fortaleza"],
+      ["Data", p.entrega_em ? fmtDataHora(p.entrega_em) : p.prazo_entrega ? "até " + fmtData(p.prazo_entrega) : "a combinar"],
+      ["Pagamento", [p.pagamento || "—", p.pago_em ? "pago em " + fmtDataHora(p.pago_em) : ""].filter(Boolean).join(" · ")],
+      ["Origem", p.origem === "site" ? "Site" : "Painel"]];
+    const tA = medir(ladoA, true), tB = medir(ladoB, false);
+    const hCaixa = Math.max(altura(tA), altura(tB));
+    caixa(M, "DADOS DA CLIENTE", ladoA, tA, true, hCaixa);
+    caixa(M + larg + 6, "ENTREGA E PAGAMENTO", ladoB, tB, false, hCaixa);
+    y += hCaixa + 8;
+
+    // ---- itens
+    doc.autoTable({
+      startY: y, margin: { left: M, right: M },
+      head: [["ITEM", "PRODUTO", "QTD", "VALOR UNIT.", "TOTAL"]],
+      body: itens.map((i, k) => [String(k + 1).padStart(2, "0"),
+        i.produto_nome + "\n" + ([[i.cor, i.cor2].filter(Boolean).join(" / "), i.modelo, i.atacado ? "preço de atacado" : ""].filter(Boolean).join(" · ") || " "),
+        i.qtd + " un", brl(i.preco_unit), brl(i.subtotal)]),
+      theme: "plain",
+      styles: { font: "helvetica", fontSize: 9.5, cellPadding: { top: 3, bottom: 3, left: 3, right: 3 }, textColor: TINTA, valign: "middle", lineColor: LINHA, lineWidth: { bottom: 0.25 } },
+      headStyles: { fillColor: AMEIXA, textColor: BRANCO, fontStyle: "bold", fontSize: 8.5, lineWidth: 0 },
+      alternateRowStyles: { fillColor: ROSA_50 },
+      columnStyles: { 0: { cellWidth: 14, halign: "center", textColor: CINZA }, 2: { cellWidth: 20, halign: "center" }, 3: { cellWidth: 30, halign: "right" }, 4: { cellWidth: 30, halign: "right", fontStyle: "bold", textColor: AMEIXA } },
+      didParseCell: (c) => {
+        if (c.section === "head" && c.column.index >= 2) c.cell.styles.halign = c.column.index === 2 ? "center" : "right";
+        // a coluna do produto é desenhada à mão (nome + detalhe); guarda 2 linhas de altura
+        if (c.section === "body" && c.column.index === 1) c.cell.text = ["", ""];
+      },
+      // segunda linha do produto (cor/modelo) em texto menor e cinza
+      didDrawCell: (c) => {
+        if (c.section === "body" && c.column.index === 1) {
+          const [nome, det] = String(c.cell.raw).split("\n");
+          doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); doc.setTextColor(...TINTA);
+          const cy = c.cell.y + c.cell.height / 2;
+          doc.text(nome, c.cell.x + 3, det && det.trim() ? cy - 0.6 : cy + 1.2);
+          if (det && det.trim()) { doc.setFont("helvetica", "normal"); doc.setFontSize(7.8); doc.setTextColor(...CINZA); doc.text(det, c.cell.x + 3, cy + 3.4); }
+        }
+      },
+      didDrawPage: () => rodapePDF(doc)
+    });
+    y = doc.lastAutoTable.finalY + 6;
+    if (y > 240) { doc.addPage(); rodapePDF(doc); y = 20; }
+
+    // ---- totais
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...CINZA);
+    doc.text("Total de peças", W - M - 66, y + 4); doc.setTextColor(...TINTA); doc.setFont("helvetica", "bold");
+    doc.text(pecas + " un", W - M, y + 4, { align: "right" });
+    if (itens.some((i) => i.atacado)) {
+      doc.setFont("helvetica", "normal"); doc.setTextColor(...CINZA); doc.setFontSize(8);
+      doc.text("Preço de atacado a partir de 10 peças do mesmo tipo.", M, y + 4);
+    }
+    y += 9;
+    doc.setFillColor(...AMEIXA); doc.roundedRect(W - M - 80, y, 80, 14, 2.5, 2.5, "F");
+    doc.setTextColor(...BRANCO); doc.setFont("helvetica", "bold"); doc.setFontSize(10);
+    doc.text("TOTAL DO PEDIDO", W - M - 75, y + 9);
+    doc.setFontSize(14); doc.text(brl(p.total), W - M - 5, y + 9.3, { align: "right" });
+    doc.setFont("helvetica", "italic"); doc.setFontSize(8); doc.setTextColor(...CINZA);
+    doc.text("Valores em reais (R$).", M, y + 9);
+    y += 22;
+
+    // ---- observações
+    if (p.observacoes) {
+      const t = doc.splitTextToSize(p.observacoes, W - 2 * M - 10);
+      if (y + 12 + t.length * 4.5 > 275) { doc.addPage(); rodapePDF(doc); y = 20; }
+      doc.setFillColor(...ROSA_50); doc.roundedRect(M, y, W - 2 * M, 10 + t.length * 4.5, 2.5, 2.5, "F");
+      doc.setTextColor(...AMEIXA); doc.setFont("helvetica", "bold"); doc.setFontSize(8); doc.text("OBSERVAÇÕES", M + 5, y + 6);
+      doc.setTextColor(...TINTA); doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.text(t, M + 5, y + 11);
+      y += 14 + t.length * 4.5;
+    }
+
+    // ---- agradecimento
+    if (y > 262) { doc.addPage(); rodapePDF(doc); y = 30; }
+    doc.setDrawColor(...AMEIXA); doc.setLineWidth(0.6); doc.line(M, y + 2, W - M, y + 2);
+    doc.setTextColor(...AMEIXA); doc.setFont("helvetica", "bolditalic"); doc.setFontSize(11);
+    doc.text("Obrigada pela preferência!", W / 2, y + 10, { align: "center" });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...CINZA);
+    doc.text("Dúvidas sobre o pedido? Fale com a gente no WhatsApp " + fmtZap(CFG.WHATSAPP_LOJA || "") + ".", W / 2, y + 15.5, { align: "center" });
+
+    const nomeArq = "pedido-" + p.numero + "-" + String(cli.nome || "cliente").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) + ".pdf";
+    doc.save(nomeArq);
+    avisar("Relatório do pedido #" + p.numero + " baixado.");
+  } catch (e) {
+    console.error(e);
+    avisar("Não deu para gerar o PDF. Tente de novo.", "erro");
+  } finally { if (botao) botao.disabled = false; }
+}
+function rodapePDF(doc) {
+  const n = doc.internal.getNumberOfPages();
+  doc.setFillColor(246, 221, 226); doc.rect(0, 287, 210, 10, "F");
+  doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(98, 39, 63);
+  doc.text("Nuvella · " + LOJA_INFO.linha + " · " + LOJA_INFO.cidade, 14, 293);
+  doc.text("Gerado em " + new Date().toLocaleString("pt-BR") + "  ·  pág. " + n, 196, 293, { align: "right" });
 }
 
 // CSV para Excel brasileiro (; e BOM). Protege contra fórmulas injetadas.

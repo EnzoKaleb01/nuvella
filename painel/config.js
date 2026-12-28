@@ -10,6 +10,9 @@ window.CONFIG_PAINEL = {
   WHATSAPP_LOJA: "558596822257",
   // endereço do site (vai na mensagem de WhatsApp para a cliente acompanhar o pedido)
   SITE_URL: "https://enzokaleb01.github.io/nuvella/",
+  // Aparecem no relatório do pedido (PDF). Deixe "" para não mostrar.
+  CNPJ_LOJA: "",
+  ENDERECO_LOJA: "",
   // Sai sozinho depois de X minutos sem mexer no painel
   MINUTOS_INATIVIDADE: 60
 };
