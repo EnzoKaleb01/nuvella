@@ -276,7 +276,20 @@ function criarApiSupabase() {
     async excluirProduto(id) { ok(await sb.from("produtos").delete().eq("id", id)); },
     async opinioes() { return ok(await sb.from("avaliacoes_loja").select("*").order("criado_em", { ascending: false }).limit(500)); },
     async mudarOpiniao(id, campos) { return ok(await sb.from("avaliacoes_loja").update(campos).eq("id", id).select().single()); },
-    async excluirOpiniao(id) { ok(await sb.from("avaliacoes_loja").delete().eq("id", id)); },
+    async excluirOpiniao(id) {
+      // apaga também as fotos/vídeo da opinião
+      const { data } = await sb.storage.from("opinioes").list(id);
+      if (data && data.length) await sb.storage.from("opinioes").remove(data.map((f) => id + "/" + f.name));
+      ok(await sb.from("avaliacoes_loja").delete().eq("id", id));
+    },
+    async midiasOpiniao(id) {
+      const { data } = await sb.storage.from("opinioes").list(id);
+      if (!data || !data.length) return [];
+      const caminhos = data.map((f) => id + "/" + f.name);
+      const { data: links } = await sb.storage.from("opinioes").createSignedUrls(caminhos, 3600);
+      return data.map((f, i) => ({ url: links && links[i] && links[i].signedUrl, tipo: (f.metadata && f.metadata.mimetype) || "" })).filter((m) => m.url);
+    },
+    async avisarCliente(pedidoId) { return this.funcao("aviso-pedido", { acao: "enviar", pedido_id: pedidoId }); },
     /* foto vai para o bucket público "produtos" (só admin envia, pelas políticas do Storage) */
     async enviarFoto(arquivo, codigo) {
       const ext = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" }[arquivo.type];
@@ -402,6 +415,7 @@ function criarApiDemo() {
   ];
   const opinioes = [
     { id: uuid(), nome: "Cliente (exemplo)", cidade: "Fortaleza", nota: 5, comentario: "Exemplo de opinião enviada pelo site. As reais aparecem aqui.", produto: "Touca Simples", publicado: true, criado_em: new Date(Date.now() - 2 * 864e5).toISOString() },
+    { id: uuid(), nome: "Cliente com fotos (exemplo)", cidade: "Fortaleza", nota: 5, comentario: "Exemplo de opinião com fotos, esperando a sua aprovação.", produto: "Kit Touca + Xuxinha", publicado: false, tem_midia: true, criado_em: new Date(Date.now() - 3 * 3600e3).toISOString() },
     { id: uuid(), nome: "Outra cliente (exemplo)", cidade: null, nota: 4, comentario: "Outro exemplo, este escondido do site.", produto: null, publicado: false, criado_em: new Date(Date.now() - 5 * 864e5).toISOString() }
   ];
   const espera = (v) => new Promise((r) => setTimeout(() => r(JSON.parse(JSON.stringify(v))), 120));
@@ -458,6 +472,8 @@ function criarApiDemo() {
     async excluirProduto(id) { const i = produtos.findIndex((x) => x.id === id); if (i >= 0) produtos.splice(i, 1); },
     async opinioes() { return espera(opinioes); },
     async mudarOpiniao(id, campos) { const o = opinioes.find((x) => x.id === id); Object.assign(o, campos); return espera(o); },
+    async midiasOpiniao(id) { const o = opinioes.find((x) => x.id === id); return espera(o && o.tem_midia ? [{ url: fotoSrc("img/cena-mesinha.webp"), tipo: "image/webp" }, { url: fotoSrc("img/cena-duo.webp"), tipo: "image/webp" }] : []); },
+    async avisarCliente() { return espera({ enviados: 0 }); },
     async excluirOpiniao(id) { const i = opinioes.findIndex((x) => x.id === id); if (i >= 0) opinioes.splice(i, 1); },
     async enviarFoto(arquivo) {
       if (!/^image\/(webp|jpeg|png)$/.test(arquivo.type)) throw new Error("Use foto WebP, JPG ou PNG.");
@@ -1137,6 +1153,8 @@ function seletorStatus(p) {
 // Atualiza no banco, troca na memória e reflete na agenda do Google
 async function mudarPedido(id, campos) {
   const atualizado = await API.atualizarPedido(id, campos);
+  // aviso no celular da cliente (se ela ligou os avisos no site); sem mudança de etapa, nada é enviado
+  if ("status" in campos || "pagamento_status" in campos) API.avisarCliente(id).catch(() => {});
   const i = S.pedidos.findIndex((x) => x.id === id);
   if (i >= 0) S.pedidos[i] = Object.assign({}, S.pedidos[i], atualizado);
   API.resumoMensal(12).then((r) => { S.resumo = r; if (S.tela === "visao") render(); }).catch(() => {});
@@ -1772,6 +1790,7 @@ function editarProduto(p) {
 /* ---------------------------------------------------------
    TELA: Opiniões das clientes (enviadas pelo site)
    --------------------------------------------------------- */
+const midiasCache = new Map();
 function telaOpinioes() {
   const lista = S.opinioes;
   let corpo;
@@ -1787,20 +1806,32 @@ function telaOpinioes() {
       try { await API.excluirOpiniao(o.id); S.opinioes = S.opinioes.filter((x) => x.id !== o.id); avisar("Opinião apagada."); render(); }
       catch (e) { avisar(mensagemErro(e), "erro"); }
     };
-    return h("div", { class: "opiniao" + (o.publicado ? "" : " escondida") },
+    const fotos = h("div", { class: "op-midias" });
+    if (o.tem_midia) {
+      const cache = midiasCache.get(o.id);
+      const pintar = (l) => fotos.replaceChildren(...(l.length ? l.map((m) => /^video\//.test(m.tipo)
+        ? h("video", { src: m.url, controls: "", playsinline: "", preload: "metadata" })
+        : h("a", { href: m.url, target: "_blank", rel: "noopener noreferrer", title: "Abrir foto" }, h("img", { src: m.url, alt: "Foto enviada por " + o.nome, loading: "lazy" })))
+        : [h("span", { class: "fraco", text: "A cliente marcou foto/vídeo, mas o arquivo não chegou." })]));
+      if (cache) pintar(cache);
+      else { fotos.append(h("span", { class: "fraco", text: "Carregando fotos…" })); API.midiasOpiniao(o.id).then((l) => { midiasCache.set(o.id, l); pintar(l); }).catch(() => pintar([])); }
+    }
+    const aguardando = o.tem_midia && !o.publicado;
+    return h("div", { class: "opiniao" + (o.publicado ? "" : " escondida") + (aguardando ? " aguardando" : "") },
       h("div", { class: "topo-op" },
         h("b", { text: o.nome }), h("span", { class: "fraco", text: [o.cidade, o.produto, fmtData(o.criado_em)].filter(Boolean).join(" · ") }),
         h("span", { class: "estrelas-op", "aria-label": o.nota + " de 5", text: "★".repeat(o.nota) + "☆".repeat(5 - o.nota) })),
       h("p", { text: o.comentario }),
+      o.tem_midia ? fotos : null,
       ehAdmin() ? h("div", { class: "acoes-op" },
-        h("span", { class: "etq " + (o.publicado ? "concluido" : "cancelado"), text: o.publicado ? "No site" : "Escondida" }),
-        h("button", { class: "btn btn-fan btn-mini", onclick: alternar }, o.publicado ? "Esconder do site" : "Mostrar no site"),
+        h("span", { class: "etq " + (o.publicado ? "concluido" : aguardando ? "atrasado" : "cancelado"), text: o.publicado ? "No site" : aguardando ? "Esperando aprovação" : "Escondida" }),
+        h("button", { class: "btn " + (aguardando ? "btn-pri" : "btn-fan") + " btn-mini", onclick: alternar }, o.publicado ? "Esconder do site" : aguardando ? "Aprovar e mostrar no site" : "Mostrar no site"),
         h("button", { class: "btn btn-fan btn-mini perigo", onclick: apagar }, ic("lixo"), "Apagar")) : null);
   }));
   const media = lista && lista.length ? (lista.reduce((s, o) => s + o.nota, 0) / lista.length).toFixed(1).replace(".", ",") : null;
   return h("div", { class: "cartao" },
     h("header", null, h("h2", { text: "Opiniões das clientes" }),
-      h("p", { class: "sub", text: "Aparecem no site assim que a cliente envia. Esconda as que não quiser mostrar." + (media ? " Nota média: " + media + " de 5." : "") })),
+      h("p", { class: "sub", text: "Só texto aparece no site na hora. Com foto ou vídeo, espera a sua aprovação. Esconda as que não quiser mostrar." + (media ? " Nota média: " + media + " de 5." : "") })),
     corpo);
 }
 

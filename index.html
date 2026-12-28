@@ -20,6 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="img/nuvella-icone-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="img/nuvella-icone-64.png">
 <link rel="apple-touch-icon" href="img/nuvella-icone-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fontes/unbounded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/modelo-abertura.webp" as="image">
 <script type="application/ld+json">
@@ -463,6 +464,32 @@ input[readonly]{background:#F6F1EF;color:var(--tinta-2)}
 .cartao-demo .ic{flex:none;width:22px;height:22px;color:var(--ameixa)}
 .boleto-ok{display:flex;gap:10px;align-items:center;font-size:.92rem}
 .boleto-ok .ic{flex:none;width:26px;height:26px;padding:5px;border-radius:50%;background:#E3F4E8;color:#1D7A3E}
+.depo-midias{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.depo-midias img,.depo-midias video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--rosa-50);display:block}
+.depo-midias video{aspect-ratio:3/4;grid-column:1/-1;max-height:420px;object-fit:contain;background:#000}
+.midia-op{display:grid;gap:8px}
+.midia-botoes{display:flex;flex-wrap:wrap;gap:8px}
+.midia-btn{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:.88rem;padding:10px 14px;border-radius:999px;border:1px solid var(--linha);background:#fff;color:var(--tinta);font-weight:600;transition:background var(--rapido)}
+.midia-btn:hover{background:var(--rosa-50)}
+.midia-btn:focus-within{outline:2px solid var(--ameixa);outline-offset:2px}
+.midia-btn .ic{width:18px;height:18px}
+.midia-lista{display:flex;flex-wrap:wrap;gap:8px}
+.midia-lista:empty{display:none}
+.midia-item{position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;background:var(--rosa-50)}
+.midia-item img,.midia-item video{width:100%;height:100%;object-fit:cover;display:block}
+.midia-item .tira{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;cursor:pointer}
+.midia-item .tira .ic{width:14px;height:14px}
+.midia-item .selo{position:absolute;left:4px;bottom:4px;font-size:.68rem;font-weight:700;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:1px 6px}
+.midia-dica{font-size:.8rem;color:var(--tinta-2)}
+.avisos{display:flex;gap:12px;align-items:flex-start;background:var(--rosa-50);border-radius:14px;padding:14px 16px;margin:16px 0}
+.avisos-ic{flex:none;width:36px;height:36px;border-radius:50%;background:#fff;color:var(--ameixa);display:grid;place-items:center}
+.avisos-ic .ic{width:18px;height:18px}
+.avisos b{display:block;font-size:.95rem}
+.avisos small{display:block;color:var(--tinta-2);font-size:.84rem;margin:2px 0 8px}
+.avisos-msg{font-size:.84rem;color:var(--ameixa-esc);margin:6px 0 0}
+.avisos-msg:empty{display:none}
+.sucesso .avisos{text-align:left;width:100%}
+.visualmente-oculto{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .aviso-pag{background:#FFF4E5;color:#7A4A00;border-radius:12px;padding:10px 14px;font-size:.88rem}
 .item .mini-desenho{width:72px;height:72px;border-radius:14px;background:radial-gradient(circle at 50% 42%,#FFF8F5 0,#F1DED3 75%);display:grid;place-items:center;overflow:hidden}
 .item .mini-desenho .desenho{width:84%;height:auto}
@@ -670,7 +697,7 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
       </div>
       <div class="colagem">
         <img class="grande" src="img/pessoa-vinho.webp" alt="Mulher sorrindo na cama com touca de cetim vinho" loading="lazy" width="1100" height="1466">
-        <img class="menor" src="img/pessoa-perola.webp" alt="Mulher de costas amarrando a touca de cetim pérola" loading="lazy" width="1000" height="1334">
+        <img class="menor" src="img/cena-mesinha.webp" alt="Touca de cetim chocolate e xuxinhas rosê e pérola sobre a mesa de cabeceira" loading="lazy" width="736" height="981">
       </div>
     </div>
   </section>
@@ -747,6 +774,17 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
             </div>
             <label class="campo"><span>Produto <span class="opc">(opcional)</span></span><select id="opProduto"><option value="">Escolha</option></select></label>
             <label class="campo">Sua opinião<textarea id="opTexto" rows="4" maxlength="600" placeholder="O que achou da touca?"></textarea></label>
+            <div class="midia-op">
+              <span class="opcao-tit">Foto ou vídeo <span>(opcional)</span></span>
+              <div class="midia-botoes">
+                <label class="midia-btn"><input type="file" id="opCamera" accept="image/*,video/*" capture="environment" class="visualmente-oculto">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg>Tirar foto ou filmar</label>
+                <label class="midia-btn"><input type="file" id="opGaleria" accept="image/*,video/*" multiple class="visualmente-oculto">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3z"/><path d="m21 15-5-5L5 21"/><path d="M9 9h.01"/></svg>Escolher da galeria</label>
+              </div>
+              <div class="midia-lista" id="opMidias" aria-live="polite"></div>
+              <span class="midia-dica">Até 4 fotos ou 1 vídeo de até 1 minuto. Com foto ou vídeo, a opinião aparece depois da nossa aprovação.</span>
+            </div>
             <div class="isca" aria-hidden="true"><label>Site<input id="opSite" tabindex="-1" autocomplete="off"></label></div>
             <p class="erro-msg" id="opErro" role="alert" hidden></p>
             <p class="ok-msg" id="opOk" role="status" hidden></p>
