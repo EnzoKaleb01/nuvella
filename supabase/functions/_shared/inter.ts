@@ -11,8 +11,7 @@
 //   INTER_CONTA (opcional) .................. nº da conta, se tiver mais de uma
 //   INTER_AMBIENTE (opcional) ............... "sandbox" para testes
 // =====================================================================
-import { admin, ErroHttp, avisarCelular } from "./comum.ts";
-import { avisarCliente } from "./push.ts";
+import { admin, ErroHttp, avisarCelular, SUPABASE_URL } from "./comum.ts";
 
 const AMBIENTE = (Deno.env.get("INTER_AMBIENTE") ?? "producao").toLowerCase();
 const BASE = AMBIENTE === "sandbox" ? "https://cdpj-sandbox.partners.uatinter.co" : "https://cdpj.partners.bancointer.com.br";
@@ -123,7 +122,14 @@ async function marcarPago(p: Pedido, valorPago: number, detalhe: string, quando?
   }
   const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(p.total));
   await avisarCelular("Pedido #" + p.numero + " pago", brl + " · " + detalhe + ". Já pode produzir.", "moneybag");
-  await avisarCliente(p.id).catch((e) => console.error("aviso da cliente", e)); // aviso no celular da cliente, se ela ligou
+  // aviso no celular da cliente, se ela ligou (pela função aviso-pedido; se falhar, o pagamento segue normal)
+  const segredo = Deno.env.get("WEBHOOK_SECRET") ?? "";
+  if (segredo) {
+    await fetch(`${SUPABASE_URL}/functions/v1/aviso-pedido`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-webhook-secret": segredo },
+      body: JSON.stringify({ table: "pedidos", record: { id: p.id } }),
+    }).catch((e) => console.error("aviso da cliente", e));
+  }
   return { ...p, ...mudanca } as Pedido;
 }
 
