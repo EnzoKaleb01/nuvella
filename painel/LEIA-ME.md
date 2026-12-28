@@ -17,7 +17,6 @@ Endereço: `https://enzokaleb01.github.io/nuvella/painel/` (para conhecer sem ba
 | **Agenda de entregas** | Calendário do mês (setas e "Hoje"): entregas, prazos, atrasos e os compromissos da sua Google Agenda no mesmo quadro. Clique num dia para ver tudo dele, criar um compromisso (vai direto para o Google) ou apagar um compromisso. Embaixo, os **pedidos pagos sem dia de entrega** |
 | **Funil de tráfego** (só admin) | Visitas do site → viram produto → carrinho → dados → pedido → pago, com a % de cada etapa, faturamento e uma tabela **de onde vêm as vendas** (Instagram, WhatsApp, anúncio, campanha). Tem um gerador de **link rastreado** para cada post ou anúncio |
 | **Produtos** | Nomes, fotos, preços (varejo e atacado) e estoque. **O site lê daqui** |
-| **Instagram** *(só admin)* | Conta conectada, últimas 24 postagens com curtidas e comentários, **respostas automáticas** estilo ManyChat (palavra-chave no comentário ou no direct → resposta sozinha) e as últimas mensagens recebidas |
 | **Opiniões** | Opiniões que as clientes deixam no site; esconda as que não quiser mostrar |
 | **Minha conta** | Dados do login, **trocar senha**, instalar o painel e ligar os avisos |
 
@@ -63,10 +62,9 @@ update public.perfis set papel = 'vendedor'
 ```bash
 supabase functions deploy google-oauth --no-verify-jwt --project-ref yvzggqzxgsxvzcvhntzk
 supabase functions deploy google       --no-verify-jwt --project-ref yvzggqzxgsxvzcvhntzk
-supabase functions deploy instagram    --no-verify-jwt --project-ref yvzggqzxgsxvzcvhntzk
 supabase functions deploy avisos       --no-verify-jwt --project-ref yvzggqzxgsxvzcvhntzk
 ```
-(As de pagamento estão no LEIA-ME principal. `--no-verify-jwt` porque Google, Meta e o agendador não mandam login; cada função confere o login ou a senha por dentro.)
+(As de pagamento estão no LEIA-ME principal. `--no-verify-jwt` porque o Google e o agendador não mandam login; cada função confere o login ou a senha por dentro.)
 
 ## Google Agenda e Google Planilhas
 
@@ -84,20 +82,10 @@ Cada pedido com dia de entrega (ou prazo) entra na Google Agenda e muda junto qu
 
 O site grava cada etapa da compra uma vez por visita, com um código aleatório (nenhum nome, telefone ou IP). A origem vem do link: use o **Link rastreado** da aba Funil (ex.: `https://enzokaleb01.github.io/nuvella/?utm_source=instagram&utm_medium=stories&utm_campaign=natal`). Sem link rastreado, o site tenta descobrir pelo endereço de onde a pessoa veio (Instagram, Google, Facebook…), senão marca “direto”. "Pagos" só conta pedido com pagamento aprovado pelo Inter. O banco aceita no máximo 3.000 registros a cada 10 minutos (trava contra robô) e apaga visitas com mais de 13 meses.
 
-## Instagram (respostas automáticas)
-
-1. A conta do Instagram precisa ser **profissional** e ligada a uma página do Facebook.
-2. Em [developers.facebook.com](https://developers.facebook.com/), crie um app (tipo Empresa), adicione **Instagram** e gere um token de acesso de longa duração com as permissões `instagram_basic`, `instagram_manage_comments`, `instagram_manage_messages` e `pages_show_list`. Anote o id da conta do Instagram.
-3. No Supabase, **Edge Functions > Secrets**: `IG_TOKEN` (o token), `IG_USER_ID` (o id), `META_APP_SECRET` (Configurações do app > Básico > Chave secreta) e `META_VERIFY_TOKEN` (uma senha que você inventa, 12+ caracteres).
-4. No app da Meta, em **Webhooks > Instagram**, URL de retorno `https://yvzggqzxgsxvzcvhntzk.supabase.co/functions/v1/instagram`, token de verificação = o `META_VERIFY_TOKEN`, e assine **comments** e **messages**.
-5. No painel, aba **Instagram > Nova resposta**: palavras-chave, resposta no comentário e/ou mensagem no direct.
-
-Enquanto o app da Meta estiver em modo de desenvolvimento, só responde contas marcadas como testadoras. Para responder todo mundo, a Meta pede a revisão do app. O token de longa duração vale 60 dias: quando vencer, o painel avisa e é só trocar o `IG_TOKEN`.
-
 ## Segurança verificada
 
-- O navegador só tem a chave **publishable/anon**. Tokens do Google, do Instagram, do Inter e o tópico do ntfy ficam só nos *Secrets* do Supabase.
-- **RLS em todas as tabelas**, inclusive `pedidos_historico`, `ig_automacoes` e `ig_eventos` (só admin). A troca de situação é conferida no banco (`proteger_status`), não só na tela.
-- O webhook do Instagram confere a assinatura `X-Hub-Signature-256` com a chave secreta do app; a planilha é escrita como texto (sem fórmulas); textos entram na tela com `textContent`.
+- O navegador só tem a chave **publishable/anon**. Tokens do Google, do Inter e o tópico do ntfy ficam só nos *Secrets* do Supabase.
+- **RLS em todas as tabelas**, inclusive `pedidos_historico` (só admin). A troca de situação é conferida no banco (`proteger_status`), não só na tela.
+- A planilha é escrita como texto (sem fórmulas); textos entram na tela com `textContent`.
 - “Esqueci a senha” responde igual para qualquer e-mail (não revela quem tem conta). Senha nova pede 8+ caracteres com letras e números.
 - O service worker não guarda nenhum dado: só HTML, JS, fontes e ícones do painel.

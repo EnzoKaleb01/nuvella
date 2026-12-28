@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel Nuvella</title>
-<meta name="description" content="Painel interno da Nuvella: pedidos do site, acompanhamento das clientes, Google Agenda e Planilhas, Instagram e avisos no celular.">
+<meta name="description" content="Painel interno da Nuvella: pedidos do site, acompanhamento das clientes, Google Agenda e Planilhas e avisos no celular.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#62273F">
 <link rel="manifest" href="manifest.webmanifest">
@@ -350,13 +350,6 @@ dialog.gaveta .modal{width:min(520px,100vw);height:100vh;max-height:100vh;border
 .funil-n{text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:640px){.funil-l{grid-template-columns:1fr 56px}.funil-trilho{grid-column:1/-1;grid-row:2}}
 
-/* ---------- instagram ---------- */
-.ig-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:var(--s3)}
-.ig-post{display:flex;flex-direction:column;border-radius:var(--r-md);overflow:hidden;border:1px solid var(--linha);background:#fff;text-decoration:none;color:inherit;transition:transform var(--rapido)}
-.ig-post:hover{transform:translateY(-2px)}
-.ig-post img{width:100%;aspect-ratio:1;object-fit:cover;background:var(--rosa-50)}
-.ig-post .info{padding:8px 10px;font-size:.78rem;color:var(--tinta-suave);display:flex;gap:12px}
-.ig-post .leg{padding:0 10px 10px;font-size:.8rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .auto{border:1px solid var(--linha);border-radius:var(--r-md);padding:var(--s3);display:flex;flex-direction:column;gap:8px}
 .auto.off{opacity:.6}
 .auto .palavras{display:flex;flex-wrap:wrap;gap:4px}
@@ -461,7 +454,6 @@ dialog.gaveta .modal{width:min(520px,100vw);height:100vh;max-height:100vh;border
         <section data-tela="opinioes" class="oculto"></section>
         <section data-tela="agenda" class="oculto"></section>
         <section data-tela="funil" class="oculto"></section>
-        <section data-tela="instagram" class="oculto"></section>
         <section data-tela="conta" class="oculto"></section>
       </main>
     </div>

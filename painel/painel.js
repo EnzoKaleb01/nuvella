@@ -3,7 +3,7 @@
    - Dados no Supabase (só a anon key + login; o RLS decide o que
      cada pessoa vê). Totais e preços são calculados no banco.
    - Google Agenda, Planilhas e Drive passam pela Edge Function
-     "google"; o Instagram pela função "instagram". Os tokens ficam
+     "google". Os tokens ficam
      só no servidor (segredos do Supabase), nunca aqui.
    - Só a administradora muda a situação do pedido (o banco também
      confere, no gatilho proteger_status).
@@ -73,12 +73,10 @@ const ICONES = {
   caminhao: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
   foto: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
   estrela: '<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
-  instagram: '<rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/>',
   funil: '<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
   sino: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   instalar: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 6v8M9 11l3 3 3-3M10 18h4"/>',
   usuario: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
-  robo: '<path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
   coracao: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
   ordenar: '<path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"/>'
 };
@@ -303,15 +301,6 @@ function criarApiSupabase() {
       return data;
     },
     async google(acao, dados) { return this.funcao("google", Object.assign({ acao }, dados || {})); },
-    async instagram(acao) { return this.funcao("instagram", { acao }); },
-    async igAutomacoes() { return ok(await sb.from("ig_automacoes").select("*").order("criado_em")); },
-    async salvarIgAutomacao(a) {
-      const dados = { nome: a.nome, palavras: a.palavras, onde: a.onde, resposta_comentario: a.resposta_comentario || null, resposta_direct: a.resposta_direct || null, ativo: !!a.ativo };
-      if (a.id) return ok(await sb.from("ig_automacoes").update(dados).eq("id", a.id).select().single());
-      return ok(await sb.from("ig_automacoes").insert(dados).select().single());
-    },
-    async excluirIgAutomacao(id) { ok(await sb.from("ig_automacoes").delete().eq("id", id)); },
-    async igEventos() { return ok(await sb.from("ig_eventos").select("*").order("criado_em", { ascending: false }).limit(50)); },
     async funil(de, ate) { return ok(await sb.rpc("funil_trafego", { p_de: de, p_ate: ate })); },
     async googleConectar() {
       const { data, error } = await sb.functions.invoke("google-oauth", { body: { acao: "iniciar" } });
@@ -404,14 +393,6 @@ function criarApiDemo() {
     if (p.status === "cancelado") linhas.push({ status: "cancelado", pagamento_status: p.pagamento_status || null, criado_em: new Date(t0 + 864e5).toISOString() });
     historicos.set(p.id, linhas);
   });
-  const igAuto = [
-    { id: uuid(), nome: "Preço da touca", palavras: ["preço", "valor", "quanto"], onde: "ambos", resposta_comentario: "Te mandei no direct!", resposta_direct: "Oi! A touca simples sai por R$ 5 e a com faixa por R$ 10. Veja todas no site e peça por lá (exemplo).", ativo: true, usos: 14, criado_em: new Date(Date.now() - 20 * 864e5).toISOString() },
-    { id: uuid(), nome: "Atacado", palavras: ["atacado", "revender"], onde: "direct", resposta_comentario: null, resposta_direct: "A partir de 10 peças do mesmo modelo você paga o preço de atacado, já calculado no site (exemplo).", ativo: false, usos: 3, criado_em: new Date(Date.now() - 9 * 864e5).toISOString() }
-  ];
-  const igEventos = [
-    { id: 1, tipo: "comentario", de_usuario: "cliente.exemplo", texto: "Qual o preço?", automacao_id: igAuto[0].id, respondido: true, erro: null, criado_em: new Date(Date.now() - 3 * 3600e3).toISOString() },
-    { id: 2, tipo: "direct", de_usuario: "1784…", texto: "Vocês fazem atacado?", automacao_id: null, respondido: false, erro: null, criado_em: new Date(Date.now() - 26 * 3600e3).toISOString() }
-  ];
   // compromissos de exemplo na "Google Agenda" (fora dos pedidos)
   const emDias = (n, h, m) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, m || 0, 0, 0); return d.toISOString(); };
   const eventos = [
@@ -497,21 +478,6 @@ function criarApiDemo() {
       }
       return espera(out);
     },
-    async instagram(acao) {
-      if (acao === "status") return { conectado: true, usuario: "nuvella.exemplo", nome: "Nuvella (exemplo)", seguidores: 1280, posts: 6 };
-      if (acao === "posts") {
-        const fotos = produtos.filter((p) => p.foto_url).slice(0, 9);
-        return { posts: fotos.map((p, i) => ({ id: "p" + i, legenda: p.nome + " · exemplo de legenda do post", tipo: "IMAGE", imagem: fotoSrc(p.foto_url), link: "#instagram", data: new Date(Date.now() - i * 2.5 * 864e5).toISOString(), curtidas: 40 + i * 7, comentarios: 3 + i })) };
-      }
-      return {};
-    },
-    async igAutomacoes() { return espera(igAuto); },
-    async salvarIgAutomacao(a) {
-      if (a.id) { const x = igAuto.find((y) => y.id === a.id); Object.assign(x, a); return espera(x); }
-      const n = Object.assign({ id: uuid(), usos: 0, criado_em: new Date().toISOString() }, a); igAuto.push(n); return espera(n);
-    },
-    async excluirIgAutomacao(id) { const i = igAuto.findIndex((x) => x.id === id); if (i >= 0) igAuto.splice(i, 1); },
-    async igEventos() { return espera(igEventos); },
     async funil(de, ate) {
       const dias = Math.max(1, Math.round((new Date(ate) - new Date(de)) / 864e5));
       const linha = (origem, campanha, v, taxas, ticket) => {
@@ -826,7 +792,6 @@ const TELAS = [
   { id: "agenda", rot: "Agenda de entregas", ic: "agenda" },
   { id: "produtos", rot: "Produtos", ic: "produtos" },
   { id: "funil", rot: "Funil de tráfego", ic: "funil", admin: true },
-  { id: "instagram", rot: "Instagram", ic: "instagram", admin: true },
   { id: "opinioes", rot: "Opiniões", ic: "estrela" },
   { id: "conta", rot: "Minha conta", ic: "usuario" }
 ];
@@ -881,7 +846,7 @@ function render() {
       h("div", { style: "margin-top:16px" }, h("button", { class: "btn btn-sec", onclick: carregarTudo }, ic("sync"), "Tentar de novo"))));
     return;
   }
-  const r = { visao: telaVisao, pedidos: telaPedidos, planilha: telaPlanilha, clientes: telaClientes, produtos: telaProdutos, opinioes: telaOpinioes, agenda: telaAgenda, funil: telaFunil, instagram: telaInstagram, conta: telaConta }[S.tela];
+  const r = { visao: telaVisao, pedidos: telaPedidos, planilha: telaPlanilha, clientes: telaClientes, produtos: telaProdutos, opinioes: telaOpinioes, agenda: telaAgenda, funil: telaFunil, conta: telaConta }[S.tela];
   sec.replaceChildren(...[].concat(r()));
 }
 
@@ -1653,7 +1618,7 @@ const CATEGORIAS = {
 };
 // fotos "img/..." ficam na pasta da loja, um nível acima do painel
 const fotoSrc = (url) => !url ? "" : /^img\//.test(url) ? "../" + url : url;
-let filtroProdutos = { cat: "todos", busca: "" };
+let filtroProdutos = { cat: "todos", busca: "", fora: false };
 
 function telaProdutos() {
   const vendidos = new Map();
@@ -1662,15 +1627,21 @@ function telaProdutos() {
     v.qtd += i.qtd; v.valor += Number(i.subtotal); vendidos.set(i.produto_id, v);
   }));
   const termo = filtroProdutos.busca.trim().toLowerCase();
-  const lista = S.produtos.filter((p) => (filtroProdutos.cat === "todos" || p.categoria === filtroProdutos.cat) &&
+  // por padrão mostra só o que está no site (ativo); os antigos ficam num botão à parte
+  const foraSite = S.produtos.filter((p) => !p.ativo).length;
+  const base = S.produtos.filter((p) => filtroProdutos.fora ? !p.ativo : p.ativo);
+  const lista = base.filter((p) => (filtroProdutos.cat === "todos" || p.categoria === filtroProdutos.cat) &&
     (!termo || (p.nome + " " + p.codigo).toLowerCase().includes(termo)));
   const semEstoque = S.produtos.filter((p) => p.ativo && (p.estoque || 0) <= 0).length;
   const pouco = S.produtos.filter((p) => p.ativo && p.estoque > 0 && p.estoque <= 3).length;
 
   const chips = h("div", { class: "filtros", role: "group", "aria-label": "Filtrar por categoria" },
-    [["todos", "Todos"], ...Object.entries(CATEGORIAS).filter(([k]) => k !== "kits" || S.produtos.some((p) => p.categoria === "kits"))].map(([k, rot]) =>
+    [["todos", filtroProdutos.fora ? "Todos fora do site" : "Todos no site"], ...Object.entries(CATEGORIAS).filter(([k]) => base.some((p) => p.categoria === k))].map(([k, rot]) =>
       h("button", { class: "chip", "aria-pressed": String(filtroProdutos.cat === k), onclick: () => { filtroProdutos.cat = k; render(); } },
-        rot, h("span", { class: "n", text: "(" + (k === "todos" ? S.produtos.length : S.produtos.filter((p) => p.categoria === k).length) + ")" }))));
+        rot, h("span", { class: "n", text: "(" + (k === "todos" ? base.length : base.filter((p) => p.categoria === k).length) + ")" }))),
+    foraSite ? h("button", { class: "chip", "aria-pressed": String(!!filtroProdutos.fora), title: "Produtos antigos que não aparecem mais no site",
+      onclick: () => { filtroProdutos.fora = !filtroProdutos.fora; filtroProdutos.cat = "todos"; render(); } },
+      filtroProdutos.fora ? "Voltar aos do site" : "Fora do site", h("span", { class: "n", text: "(" + foraSite + ")" })) : null);
   const busca = h("input", { type: "search", placeholder: "Buscar produto", value: filtroProdutos.busca, "aria-label": "Buscar produtos" });
   busca.addEventListener("input", debounce(() => { filtroProdutos.busca = busca.value; render(); const b = $("main input[type=search]"); if (b) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }, 250));
 
@@ -1704,7 +1675,7 @@ function telaProdutos() {
               h("button", { class: "btn btn-fan btn-mini", "aria-label": "Somar 1 ao estoque de " + p.nome, onclick: () => ajustar(1) }, "+"))
           : h("b", { text: est })),
         h("td", { class: "num", text: fmtInt.format(v.qtd) }), h("td", { class: "num", text: brl(v.valor) }),
-        h("td", null, h("span", { class: "etq " + (!p.ativo ? "cancelado" : est <= 0 ? "atrasado" : "concluido"), text: !p.ativo ? "Pausado" : est <= 0 ? "Esgotado" : "No site" })),
+        h("td", null, h("span", { class: "etq " + (!p.ativo ? "cancelado" : est <= 0 ? "atrasado" : "concluido"), text: !p.ativo ? "Fora do site" : est <= 0 ? "Esgotado" : "No site" })),
         ehAdmin() ? h("td", null, h("button", { class: "btn btn-fan btn-mini", onclick: () => editarProduto(p) }, ic("lapis"), "Editar")) : null);
     }))));
   return h("div", { class: "cartao" },
@@ -2099,127 +2070,6 @@ function telaFunil() {
           h("div", { class: "grade-2" }, h("label", { class: "campo" }, "Onde vai postar", fonte), h("label", { class: "campo" }, "Tipo", midia)),
           h("label", { class: "campo" }, "Campanha (opcional)", camp), h("label", { class: "campo" }, "Link para colar", saida), copiar))),
     h("div", { class: "cartao" }, h("header", null, h("h2", { text: "De onde vêm as vendas" })), FU.carregando && !FU.dados ? esqueleto(4, 30) : tabela)].filter(Boolean);
-}
-
-/* ---------------------------------------------------------
-   TELA: Instagram (postagens + respostas automáticas)
-   O token do Instagram fica no servidor (função "instagram").
-   As respostas automáticas ficam na tabela ig_automacoes (só admin).
-   --------------------------------------------------------- */
-let IG = { carregado: false, carregando: false, status: null, posts: [], autos: [], eventos: [], erro: null };
-async function carregarInstagram() {
-  IG.carregando = true; if (S.tela === "instagram") render();
-  try {
-    const [status, autos, eventos] = await Promise.all([API.instagram("status"), API.igAutomacoes(), API.igEventos()]);
-    let posts = [];
-    if (status && status.conectado) posts = (await API.instagram("posts")).posts || [];
-    IG = { carregado: true, carregando: false, status, posts, autos, eventos, erro: null };
-  } catch (e) { IG = Object.assign(IG, { carregado: true, carregando: false, erro: mensagemErro(e) }); }
-  if (S.tela === "instagram") render();
-}
-const linkSeguro = (u) => /^https:\/\/(www\.)?instagram\.com\//.test(String(u || "")) ? u : null;
-const imagemSegura = (u) => /^https:\/\/[a-z0-9.-]+\.(cdninstagram\.com|fbcdn\.net)\//.test(String(u || "")) || /^(\.\.\/img\/|data:image\/)/.test(String(u || "")) ? u : null;
-
-function telaInstagram() {
-  if (!ehAdmin()) return vazio("instagram", "Só para a administradora", "Peça para a administradora ver esta parte.");
-  if (!IG.carregado && !IG.carregando) setTimeout(carregarInstagram, 0);
-  const st = IG.status || {};
-  const conexao = h("div", { class: "cartao" },
-    h("header", null, h("h2", { text: "Conta do Instagram" }), IG.carregado ? h("button", { class: "btn btn-fan btn-mini", onclick: carregarInstagram }, ic("sync"), "Atualizar") : null),
-    !IG.carregado ? esqueleto(1, 40) : IG.erro ? h("div", { class: "erro-bloco" }, ic("alerta"), "Não consegui falar com o Instagram: " + IG.erro)
-    : st.conectado ? h("div", { class: "conexao" }, h("span", { class: "ponto on" }),
-        h("div", { class: "txt" }, h("b", { text: "@" + st.usuario }), h("div", { class: "ajuda", text: fmtInt.format(st.seguidores || 0) + " seguidores · " + fmtInt.format(st.posts || 0) + " postagens" })),
-        h("a", { class: "btn btn-sec btn-mini", href: "https://www.instagram.com/" + encodeURIComponent(st.usuario) + "/", target: "_blank", rel: "noopener noreferrer" }, ic("link"), "Abrir no Instagram"))
-    : h("div", null, h("div", { class: "conexao" }, h("span", { class: "ponto" }), h("div", { class: "txt" }, h("b", { text: "Instagram ainda não conectado" }),
-          h("div", { class: "ajuda", text: "Siga os passos do LEIA-ME (parte Instagram) e coloque os segredos no Supabase." }))),
-        h("ol", { class: "passos", style: "margin-top:12px" },
-          h("li", { text: "A conta do Instagram precisa ser profissional e ligada a uma página do Facebook." }),
-          h("li", null, "No Meta for Developers, crie o app, gere o token e anote o id da conta."),
-          h("li", null, "No Supabase, em Edge Functions > Secrets: ", h("code", { text: "IG_TOKEN" }), ", ", h("code", { text: "IG_USER_ID" }), ", ", h("code", { text: "META_APP_SECRET" }), " e ", h("code", { text: "META_VERIFY_TOKEN" }), "."),
-          h("li", null, "No app da Meta, em Webhooks, use a URL da função ", h("code", { text: (CFG.SUPABASE_URL || "") + "/functions/v1/instagram" }), " e marque comments e messages."))));
-
-  const grade = !IG.carregado ? esqueleto(2, 120) : !st.conectado ? vazio("instagram", "As postagens aparecem aqui", "Depois de conectar, você vê as últimas 24 postagens com curtidas e comentários.")
-    : !IG.posts.length ? vazio("instagram", "Nenhuma postagem ainda", "Quando a conta postar, aparece aqui.")
-    : h("div", { class: "ig-grade" }, IG.posts.map((p) => {
-        const img = imagemSegura(p.imagem);
-        return h(linkSeguro(p.link) ? "a" : "div", { class: "ig-post", href: linkSeguro(p.link), target: linkSeguro(p.link) ? "_blank" : null, rel: "noopener noreferrer" },
-          img ? h("img", { src: img, alt: (p.legenda || "Postagem").slice(0, 80), loading: "lazy" }) : h("div", { style: "aspect-ratio:1;background:var(--rosa-50)" }),
-          h("div", { class: "info" }, h("span", null, ic("coracao"), " " + fmtInt.format(p.curtidas || 0)), h("span", null, ic("conversa"), " " + fmtInt.format(p.comentarios || 0)), h("span", { text: fmtData(p.data) })),
-          p.legenda ? h("div", { class: "leg", text: p.legenda }) : null);
-      }));
-
-  const autos = h("div", { class: "cartao" },
-    h("header", null, h("h2", { text: "Respostas automáticas" }), h("button", { class: "btn btn-pri btn-mini", onclick: () => editarAutomacao(null) }, ic("mais"), "Nova resposta"),
-      h("p", { class: "sub", text: "Estilo ManyChat: quando alguém comentar ou mandar direct com uma palavra-chave, o Instagram responde sozinho." })),
-    !IG.carregado ? esqueleto(2, 80) : !IG.autos.length ? vazio("robo", "Nenhuma resposta automática", "Crie uma, por exemplo: palavra “preço” responde com os valores e o link do site.")
-    : h("div", { class: "lista-auto" }, IG.autos.map((a) => {
-        const chave = h("input", { type: "checkbox", checked: a.ativo, "aria-label": "Ligar ou desligar " + a.nome });
-        chave.addEventListener("change", async () => {
-          try { Object.assign(a, await API.salvarIgAutomacao(Object.assign({}, a, { ativo: chave.checked }))); avisar(a.ativo ? "Resposta ligada." : "Resposta desligada."); render(); }
-          catch (e) { chave.checked = !chave.checked; avisar(mensagemErro(e), "erro"); }
-        });
-        return h("div", { class: "auto" + (a.ativo ? "" : " off") },
-          h("div", { style: "display:flex;align-items:center;gap:8px" }, h("b", { style: "flex:1", text: a.nome }), h("label", { class: "chave" }, chave, h("span"))),
-          h("div", { class: "palavras" }, a.palavras.length ? a.palavras.map((p) => h("span", { text: p })) : h("span", { text: "qualquer mensagem" })),
-          h("div", { class: "fraco", text: { comentario: "Nos comentários", direct: "No direct", ambos: "Comentários e direct" }[a.onde] + " · usada " + (a.usos || 0) + " vez(es)" }),
-          a.resposta_comentario ? h("div", { class: "fraco", text: "Comentário: " + a.resposta_comentario }) : null,
-          a.resposta_direct ? h("div", { class: "fraco", text: "Direct: " + a.resposta_direct }) : null,
-          h("div", { class: "acoes-op" }, h("button", { class: "btn btn-fan btn-mini", onclick: () => editarAutomacao(a) }, ic("lapis"), "Editar")));
-      })));
-
-  const log = h("div", { class: "cartao" },
-    h("header", null, h("h2", { text: "Últimas mensagens recebidas" })),
-    !IG.carregado ? esqueleto(3, 30) : !IG.eventos.length ? h("p", { class: "ajuda", text: "Os comentários e directs que chegarem pelo webhook aparecem aqui." })
-    : h("div", { class: "lista" }, IG.eventos.slice(0, 15).map((e) => h("div", { class: "item" },
-        h("div", { class: "meio" }, h("b", { text: (e.tipo === "direct" ? "Direct" : "Comentário") + (e.de_usuario ? " de " + e.de_usuario : "") }), h("span", { text: e.texto })),
-        h("span", { class: "etq " + (e.erro ? "atrasado" : e.respondido ? "concluido" : "neutra"), title: e.erro || "", text: e.erro ? "Erro" : e.respondido ? "Respondido" : "Sem resposta" }),
-        h("span", { class: "fraco", text: fmtDataHora(e.criado_em) })))));
-
-  return [conexao, autos, h("div", { class: "cartao" }, h("header", null, h("h2", { text: "Postagens da conta" })), grade), log];
-}
-
-function editarAutomacao(a) {
-  const nome = h("input", { type: "text", maxlength: "80", value: a ? a.nome : "", placeholder: "Ex.: Preço das toucas" });
-  const palavras = h("input", { type: "text", maxlength: "300", value: a ? a.palavras.join(", ") : "", placeholder: "preço, valor, quanto" });
-  const onde = h("select", null, [["ambos", "Comentários e direct"], ["comentario", "Só comentários"], ["direct", "Só direct"]].map(([v, t]) => h("option", { value: v, selected: (a ? a.onde : "ambos") === v, text: t })));
-  const rc = h("textarea", { rows: "2", maxlength: "300", value: a ? a.resposta_comentario || "" : "", placeholder: "Resposta pública no comentário (ex.: Te mandei no direct!)" });
-  const rd = h("textarea", { rows: "4", maxlength: "900", value: a ? a.resposta_direct || "" : "", placeholder: "Mensagem no direct (ex.: valores e o link do site)" });
-  const ativo = h("input", { type: "checkbox", checked: a ? a.ativo : true });
-  const erroEl = h("div", { class: "erro-bloco oculto", role: "alert" });
-  const btn = h("button", { class: "btn btn-pri", type: "submit" }, ic("check"), "Salvar");
-  const form = h("form", { novalidate: true },
-    h("header", null, h("h2", { text: a ? "Editar resposta" : "Nova resposta automática" }), h("button", { class: "btn btn-fan", type: "button", "aria-label": "Fechar", onclick: () => fechar("dlg") }, ic("x"))),
-    h("div", { class: "corpo" },
-      h("label", { class: "campo" }, "Nome (só para você)", nome),
-      h("label", { class: "campo" }, "Palavras-chave", palavras, h("span", { class: "ajuda", text: "Separe por vírgula. Acento e maiúscula não fazem diferença: “preco” acha “Preço”. Vazio responde qualquer mensagem." })),
-      h("label", { class: "campo" }, "Onde responder", onde),
-      h("label", { class: "campo" }, "Resposta no comentário", rc),
-      h("label", { class: "campo" }, "Mensagem no direct", rd, h("span", { class: "ajuda", text: "Para comentário, o Instagram deixa mandar 1 mensagem privada por comentário, em até 7 dias." })),
-      h("label", { class: "check" }, ativo, "Ligada"), erroEl),
-    h("footer", null,
-      a ? h("button", { class: "btn btn-fan perigo", type: "button", onclick: async () => {
-        if (!confirm("Apagar esta resposta automática?")) return;
-        try { await API.excluirIgAutomacao(a.id); IG.autos = IG.autos.filter((x) => x.id !== a.id); fechar("dlg"); avisar("Resposta apagada."); render(); } catch (e) { avisar(mensagemErro(e), "erro"); }
-      } }, ic("lixo"), "Apagar") : null,
-      h("button", { class: "btn btn-sec", type: "button", onclick: () => fechar("dlg") }, "Cancelar"), btn));
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const falha = (t) => { erroEl.textContent = t; erroEl.classList.remove("oculto"); };
-    const d = { id: a ? a.id : undefined, nome: nome.value.trim(), palavras: listaDeTexto(palavras.value).map((p) => p.toLowerCase().slice(0, 40)).slice(0, 20),
-      onde: onde.value, resposta_comentario: rc.value.trim(), resposta_direct: rd.value.trim(), ativo: ativo.checked };
-    if (!d.nome) return falha("Dê um nome para a resposta.");
-    if (d.onde !== "direct" && !d.resposta_comentario && !d.resposta_direct) return falha("Escreva a resposta do comentário, a do direct, ou as duas.");
-    if (d.onde === "direct" && !d.resposta_direct) return falha("Escreva a mensagem do direct.");
-    btn.disabled = true;
-    try {
-      const salvo = await API.salvarIgAutomacao(d);
-      if (a) Object.assign(a, salvo); else IG.autos.push(salvo);
-      fechar("dlg"); avisar("Resposta automática salva."); render();
-    } catch (err) { falha(mensagemErro(err)); }
-    finally { btn.disabled = false; }
-  });
-  $("#dlgConteudo").replaceChildren(form);
-  abrir("dlg");
 }
 
 /* ---------------------------------------------------------

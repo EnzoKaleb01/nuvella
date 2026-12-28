@@ -1,7 +1,7 @@
 {
   "name": "Painel Nuvella",
   "short_name": "Nuvella",
-  "description": "Pedidos, acompanhamento das clientes, agenda de entregas e Instagram da Nuvella.",
+  "description": "Pedidos, acompanhamento das clientes e agenda de entregas da Nuvella.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
