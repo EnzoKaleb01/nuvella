@@ -2,8 +2,11 @@
    PAINEL NUVELLA — lógica
    - Dados no Supabase (só a anon key + login; o RLS decide o que
      cada pessoa vê). Totais e preços são calculados no banco.
-   - Google Agenda e Drive passam pela Edge Function "google"
-     (o token do Google fica no servidor, nunca aqui).
+   - Google Agenda, Planilhas e Drive passam pela Edge Function
+     "google"; o Instagram pela função "instagram". Os tokens ficam
+     só no servidor (segredos do Supabase), nunca aqui.
+   - Só a administradora muda a situação do pedido (o banco também
+     confere, no gatilho proteger_status).
    - Todo texto vindo do banco entra na tela com textContent
      (função h), nunca com innerHTML.
    - Abra com ?demo para ver com dados de exemplo, sem banco.
@@ -70,6 +73,13 @@ const ICONES = {
   caminhao: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
   foto: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
   estrela: '<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+  instagram: '<rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/>',
+  funil: '<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
+  sino: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  instalar: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 6v8M9 11l3 3 3-3M10 18h4"/>',
+  usuario: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+  robo: '<path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
+  coracao: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
   ordenar: '<path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"/>'
 };
 function ic(nome, extra) {
@@ -136,6 +146,8 @@ function mensagemErro(e) {
   if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
   if (/JWT|expired/i.test(m)) return "Sua sessão expirou. Entre de novo.";
   if (/row-level security|permission denied/i.test(m)) return "Você não tem permissão para isso.";
+  if (/administradora pode mudar/i.test(m)) return "Só a administradora pode mudar a situação do pedido.";
+  if (/rate limit|too many/i.test(m)) return "Muitas tentativas. Espere um pouco e tente de novo.";
   return m || "Algo deu errado. Tente de novo.";
 }
 
@@ -160,12 +172,32 @@ function etiqueta(status) {
 function seloAtraso(p) {
   return estaAtrasado(p) ? h("span", { class: "etq atrasado", title: "Prazo vencido" }, ic("alerta"), "Atrasado") : null;
 }
-const ENTREGA = { retirada: "Retirada no ateliê", entrega_local: "Entrega em Fortaleza", envio: "Envio pelos Correios" };
-const QUANDO_PAGA = { agora: "pagar agora", na_entrega: "pagar ao receber" };
-const textoPagamento = (p) => p.pagamento ? p.pagamento + (p.pagamento_quando ? " · " + QUANDO_PAGA[p.pagamento_quando] : "") : "—";
+// A Nuvella só entrega em Fortaleza e o pedido só vale com o pagamento confirmado.
+const ENTREGA = { entrega_local: "Entrega em Fortaleza" };
+const PAG_SITE = { pendente: "aguardando pagamento", aprovado: "pago", expirado: "expirou sem pagamento", estornado: "estornado", recusado: "recusado" };
+const textoPagamento = (p) => !p.pagamento ? "—" : p.pagamento_status
+  ? [p.pagamento, PAG_SITE[p.pagamento_status], p.pagamento_detalhe, p.pago_em ? "em " + fmtDataHora(p.pago_em) : ""].filter(Boolean).join(" · ")
+  : p.pagamento;
+// pedido que ainda espera o Pix/boleto cair (não produzir)
+const aguardandoPagamento = (p) => p.pagamento_status === "pendente" && p.status !== "cancelado";
+// pedido que vale: pago pelo site ou lançado no painel
+const confirmado = (p) => p.status !== "cancelado" && (!p.pagamento_status || p.pagamento_status === "aprovado");
+// etapas que a cliente vê no acompanhamento
+const ETAPAS = ["novo", "em_andamento", "pronto", "enviado", "concluido"];
+function trilha(p) {
+  const i = ETAPAS.indexOf(p.status);
+  return h("div", { class: "trilha", role: "img", "aria-label": "Etapa " + (i + 1) + " de " + ETAPAS.length },
+    ETAPAS.map((_, k) => h("i", { class: p.status === "cancelado" ? "cancel" : k <= i ? "on" : "" })));
+}
+// selo do pagamento online (pedidos do site): só produza o que está pago
+function seloPagamento(p) {
+  if (p.pagamento_status === "aprovado") return h("span", { class: "etq pago", title: p.pagamento_detalhe || "Pago pelo site" }, "Pago");
+  if (p.pagamento_status === "pendente" && p.status !== "cancelado") return h("span", { class: "etq pag-pend", title: "Não comece a produção ainda" }, "Aguardando pagamento");
+  if (p.pagamento_status === "estornado") return h("span", { class: "etq atrasado" }, "Estornado");
+  return null;
+}
 function textoEntrega(p) {
-  if (p.entrega_tipo) return ENTREGA[p.entrega_tipo] + (p.endereco_entrega ? " · " + p.endereco_entrega : "");
-  return p.local_entrega === "fora" ? (p.cidade || "Fora de Fortaleza") + " (frete à parte)" : "Fortaleza-CE";
+  return "Entrega em Fortaleza" + (p.endereco_entrega ? " · " + p.endereco_entrega : "");
 }
 
 /* ---------------------------------------------------------
@@ -192,6 +224,9 @@ function criarApiSupabase() {
   return {
     async sessao() { return ok(await sb.auth.getSession()).session; },
     async entrar(email, senha) { return ok(await sb.auth.signInWithPassword({ email, password: senha })); },
+    // link de troca de senha chega no e-mail e volta para este painel
+    async esqueciSenha(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + "#conta" })); },
+    async trocarSenha(senha) { ok(await sb.auth.updateUser({ password: senha })); },
     async sair() { await sb.auth.signOut(); },
     aoMudarSessao(cb) { sb.auth.onAuthStateChange((ev, sessao) => cb(ev, sessao)); },
     async perfil(id) { return ok(await sb.from("perfis").select("id, nome, papel").eq("id", id).single()); },
@@ -214,8 +249,8 @@ function criarApiSupabase() {
         cliente_id: clienteId, vendedor_id: usuarioId, origem: "painel",
         prazo_tipo: d.prazo_entrega ? "data" : "flexivel", prazo_entrega: d.prazo_entrega || null,
         entrega_em: d.entrega_em || null, prioridade: d.prioridade, pagamento: d.pagamento || null,
-        entrega_tipo: d.entrega_tipo || null, endereco_entrega: d.endereco_entrega || null, pagamento_quando: d.pagamento_quando || null,
-        local_entrega: d.entrega_tipo === "envio" ? "fora" : "fortaleza", cidade: d.cidade || null, observacoes: d.observacoes || null
+        entrega_tipo: "entrega_local", endereco_entrega: d.endereco_entrega || null,
+        local_entrega: "fortaleza", cidade: d.cidade || null, observacoes: d.observacoes || null
       }).select("id").single());
       const itens = d.itens.map((i) => ({
         pedido_id: p.id, produto_id: i.produto_id, produto_nome: i.produto_nome,
@@ -254,19 +289,30 @@ function criarApiSupabase() {
       return sb.storage.from("produtos").getPublicUrl(caminho).data.publicUrl;
     },
     async resumoMensal(meses) { return ok(await sb.rpc("resumo_mensal", { meses })); },
-    async boletos() {
-      return ok(await sb.from("boletos").select("*, pedidos(numero), clientes(nome)").order("vencimento", { ascending: false }));
+    // linha do tempo do pedido (gravada pelo banco a cada mudança)
+    async historico(pedidoId) {
+      return ok(await sb.from("pedidos_historico").select("status, pagamento_status, entrega_em, criado_em, perfis(nome)").eq("pedido_id", pedidoId).order("criado_em"));
     },
-    async atualizarBoleto(id, campos) { return ok(await sb.from("boletos").update(campos).eq("id", id).select("*, pedidos(numero), clientes(nome)").single()); },
-    async google(acao, dados) {
-      const { data, error } = await sb.functions.invoke("google", { body: Object.assign({ acao }, dados || {}) });
+    async funcao(nome, corpo) {
+      const { data, error } = await sb.functions.invoke(nome, { body: corpo });
       if (error) {
         let msg = error.message;
-        try { const corpo = await error.context.json(); if (corpo && corpo.erro) msg = corpo.erro; } catch (_) {}
+        try { const c = await error.context.json(); if (c && c.erro) msg = c.erro; } catch (_) {}
         throw new Error(msg);
       }
       return data;
     },
+    async google(acao, dados) { return this.funcao("google", Object.assign({ acao }, dados || {})); },
+    async instagram(acao) { return this.funcao("instagram", { acao }); },
+    async igAutomacoes() { return ok(await sb.from("ig_automacoes").select("*").order("criado_em")); },
+    async salvarIgAutomacao(a) {
+      const dados = { nome: a.nome, palavras: a.palavras, onde: a.onde, resposta_comentario: a.resposta_comentario || null, resposta_direct: a.resposta_direct || null, ativo: !!a.ativo };
+      if (a.id) return ok(await sb.from("ig_automacoes").update(dados).eq("id", a.id).select().single());
+      return ok(await sb.from("ig_automacoes").insert(dados).select().single());
+    },
+    async excluirIgAutomacao(id) { ok(await sb.from("ig_automacoes").delete().eq("id", id)); },
+    async igEventos() { return ok(await sb.from("ig_eventos").select("*").order("criado_em", { ascending: false }).limit(50)); },
+    async funil(de, ate) { return ok(await sb.rpc("funil_trafego", { p_de: de, p_ate: ate })); },
     async googleConectar() {
       const { data, error } = await sb.functions.invoke("google-oauth", { body: { acao: "iniciar" } });
       if (error) {
@@ -299,7 +345,7 @@ function criarApiDemo() {
   ];
   const produtos = base.map((p) => Object.assign({ id: uuid(), descricao: "", cores: [], modelos: [], duas_cores: false, destaque: false, ordem: 100, ativo: true }, JSON.parse(JSON.stringify(p))));
   const nomes = ["Ana (exemplo)", "Bia (exemplo)", "Carla (exemplo)", "Dani (exemplo)", "Eva (exemplo)", "Fran (exemplo)", "Gabi (exemplo)", "Helô (exemplo)", "Iara (exemplo)", "Júlia (exemplo)", "Lara (exemplo)", "Mila (exemplo)", "Nina (exemplo)", "Olga (exemplo)"];
-  const clientes = nomes.map((n, i) => ({ id: uuid(), nome: n, whatsapp: "55859900000" + String(i).padStart(2, "0"), cidade: i % 4 === 0 ? "Sobral - CE" : "Fortaleza - CE", criado_em: new Date(Date.now() - 200 * 864e5).toISOString() }));
+  const clientes = nomes.map((n, i) => ({ id: uuid(), nome: n, whatsapp: "55859900000" + String(i).padStart(2, "0"), cidade: "Fortaleza - CE", criado_em: new Date(Date.now() - 200 * 864e5).toISOString() }));
   const cores = ["Rosa bebê", "Lilás", "Vinho", "Nude", "Petróleo", "Preto", "Dourado", "Rosa antigo"];
   const pedidos = [];
   let numero = 1001;
@@ -328,12 +374,12 @@ function criarApiDemo() {
     if (rnd() < 0.06) status = "cancelado";
     pedidos.push({
       id: uuid(), numero: numero++, cliente_id: cli.id, vendedor_id: null, origem: rnd() < 0.8 ? "site" : "painel",
-      status, prazo_tipo: temData ? "data" : "flexivel", prazo_entrega: prazoISO, entrega_em: null,
+      status, prazo_tipo: temData ? "data" : "flexivel", prazo_entrega: prazoISO,
       prioridade: rnd() < 0.15, local_entrega: cli.cidade.startsWith("Fortaleza") ? "fortaleza" : "fora",
-      entrega_tipo: cli.cidade.startsWith("Fortaleza") ? "entrega_local" : "envio", pagamento_quando: escolhe(["agora", "na_entrega"]),
-      endereco_entrega: cli.cidade.startsWith("Fortaleza") ? null : "Rua Exemplo, 100, Centro, " + cli.cidade + ", CEP 62010-000",
+      entrega_tipo: "entrega_local",
+      endereco_entrega: "Rua Exemplo, " + (100 + k) + ", Aldeota, Fortaleza - CE",
       codigo_rastreio: null,
-      cidade: cli.cidade, pagamento: escolhe(["Pix", "Pix", "Cartão", "Boleto"]), observacoes: rnd() < 0.3 ? "Tamanho G, cabelo cacheado (exemplo)" : null,
+      cidade: cli.cidade, pagamento: escolhe(["Pix", "Pix", "Pix", "Boleto"]), entrega_em: diasAtras < 9 && rnd() < 0.5 ? new Date(agora.getTime() + (1 + Math.floor(rnd() * 5)) * 864e5 + 14 * 3600e3).toISOString() : null, observacoes: rnd() < 0.3 ? "Tamanho G, cabelo cacheado (exemplo)" : null,
       total: itens.reduce((s, i) => s + i.subtotal, 0), google_evento_id: null, criado_em: criado.toISOString(),
       clientes: cli, itens_pedido: itens
     });
@@ -341,12 +387,38 @@ function criarApiDemo() {
   // numera na ordem em que os pedidos chegaram
   pedidos.sort((a, b) => a.criado_em.localeCompare(b.criado_em)).forEach((p, i) => { p.numero = 1001 + i; });
   pedidos.reverse();
-  const boletos = pedidos.filter((p) => p.pagamento === "Cartão").slice(0, 5).map((p, i) => ({
-    id: uuid(), pedido_id: p.id, cliente_id: p.cliente_id, valor: p.total,
-    vencimento: hojeISO().slice(0, 8) + String(5 + i * 5).padStart(2, "0"), status: i < 2 ? "pago" : "pendente",
-    nome_arquivo: "boleto-exemplo-" + p.numero + ".pdf", drive_link: null, pedidos: { numero: p.numero }, clientes: { nome: p.clientes.nome }
-  }));
-  const eventos = [];
+  // pagamento online dos pedidos do site (exemplo)
+  pedidos.forEach((p) => {
+    if (p.origem !== "site") return;
+    p.pagamento_status = p.status === "cancelado" ? "expirado" : p.status === "novo" && rnd() < 0.4 ? "pendente" : "aprovado";
+    if (p.pagamento_status === "aprovado") { p.pagamento_detalhe = p.pagamento + " · Inter"; p.pago_em = p.criado_em; }
+  });
+  // linha do tempo de exemplo: cada pedido passou pelas etapas até a atual
+  const historicos = new Map();
+  pedidos.forEach((p) => {
+    const t0 = new Date(p.criado_em).getTime();
+    const linhas = [{ status: "novo", pagamento_status: p.origem === "site" ? "pendente" : null, criado_em: p.criado_em }];
+    if (p.pagamento_status === "aprovado") linhas.push({ status: "novo", pagamento_status: "aprovado", criado_em: new Date(t0 + 9 * 60e3).toISOString() });
+    const ate = p.status === "cancelado" ? 0 : ETAPAS.indexOf(p.status);
+    for (let k = 1; k <= ate; k++) linhas.push({ status: ETAPAS[k], pagamento_status: p.pagamento_status || null, criado_em: new Date(t0 + k * 1.6 * 864e5).toISOString(), perfis: { nome: "Demonstração" } });
+    if (p.status === "cancelado") linhas.push({ status: "cancelado", pagamento_status: p.pagamento_status || null, criado_em: new Date(t0 + 864e5).toISOString() });
+    historicos.set(p.id, linhas);
+  });
+  const igAuto = [
+    { id: uuid(), nome: "Preço da touca", palavras: ["preço", "valor", "quanto"], onde: "ambos", resposta_comentario: "Te mandei no direct!", resposta_direct: "Oi! A touca simples sai por R$ 5 e a com faixa por R$ 10. Veja todas no site e peça por lá (exemplo).", ativo: true, usos: 14, criado_em: new Date(Date.now() - 20 * 864e5).toISOString() },
+    { id: uuid(), nome: "Atacado", palavras: ["atacado", "revender"], onde: "direct", resposta_comentario: null, resposta_direct: "A partir de 10 peças do mesmo modelo você paga o preço de atacado, já calculado no site (exemplo).", ativo: false, usos: 3, criado_em: new Date(Date.now() - 9 * 864e5).toISOString() }
+  ];
+  const igEventos = [
+    { id: 1, tipo: "comentario", de_usuario: "cliente.exemplo", texto: "Qual o preço?", automacao_id: igAuto[0].id, respondido: true, erro: null, criado_em: new Date(Date.now() - 3 * 3600e3).toISOString() },
+    { id: 2, tipo: "direct", de_usuario: "1784…", texto: "Vocês fazem atacado?", automacao_id: null, respondido: false, erro: null, criado_em: new Date(Date.now() - 26 * 3600e3).toISOString() }
+  ];
+  // compromissos de exemplo na "Google Agenda" (fora dos pedidos)
+  const emDias = (n, h, m) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, m || 0, 0, 0); return d.toISOString(); };
+  const eventos = [
+    { id: "ex1", titulo: "Comprar cetim no centro (exemplo)", inicio: emDias(1, 9), fim: emDias(1, 11), dia_inteiro: false },
+    { id: "ex2", titulo: "Gravar Reels das toucas novas (exemplo)", inicio: emDias(3, 15), fim: emDias(3, 16), dia_inteiro: false },
+    { id: "ex3", titulo: "Pagar fornecedor (exemplo)", inicio: emDias(-4, 10), fim: emDias(-4, 10, 30), dia_inteiro: false }
+  ];
   const opinioes = [
     { id: uuid(), nome: "Cliente (exemplo)", cidade: "Fortaleza", nota: 5, comentario: "Exemplo de opinião enviada pelo site. As reais aparecem aqui.", produto: "Touca Simples", publicado: true, criado_em: new Date(Date.now() - 2 * 864e5).toISOString() },
     { id: uuid(), nome: "Outra cliente (exemplo)", cidade: null, nota: 4, comentario: "Outro exemplo, este escondido do site.", produto: null, publicado: false, criado_em: new Date(Date.now() - 5 * 864e5).toISOString() }
@@ -361,8 +433,17 @@ function criarApiDemo() {
     aoMudarSessao() {},
     async perfil() { return { id: "demo", nome: "Demonstração", papel: "admin" }; },
     async pedidos() { return espera(pedidos); },
+    async esqueciSenha() {},
+    async trocarSenha() {},
+    async historico(id) { return espera(historicos.get(id) || []); },
     async atualizarPedido(id, campos) {
-      const p = pedidos.find((x) => x.id === id); Object.assign(p, campos);
+      const p = pedidos.find((x) => x.id === id);
+      const antes = { status: p.status, entrega_em: p.entrega_em };
+      Object.assign(p, campos);
+      if (antes.status !== p.status || antes.entrega_em !== p.entrega_em) {
+        if (!historicos.has(id)) historicos.set(id, []);
+        historicos.get(id).push({ status: p.status, pagamento_status: p.pagamento_status || null, entrega_em: p.entrega_em || null, criado_em: new Date().toISOString(), perfis: { nome: "Demonstração" } });
+      }
       if (campos.status === "concluido") p.concluido_em = new Date().toISOString();
       if (campos.status === "enviado" && !p.enviado_em) p.enviado_em = new Date().toISOString();
       return espera(p);
@@ -377,9 +458,10 @@ function criarApiDemo() {
       });
       const novo = { id: uuid(), numero: Math.max(...pedidos.map((x) => x.numero)) + 1, cliente_id: cli.id, origem: "painel", status: "novo",
         prazo_tipo: d.prazo_entrega ? "data" : "flexivel", prazo_entrega: d.prazo_entrega || null, entrega_em: d.entrega_em || null,
-        prioridade: d.prioridade, pagamento: d.pagamento, pagamento_quando: d.pagamento_quando, entrega_tipo: d.entrega_tipo, endereco_entrega: d.endereco_entrega, cidade: d.cidade, observacoes: d.observacoes,
+        prioridade: d.prioridade, pagamento: d.pagamento, entrega_tipo: "entrega_local", endereco_entrega: d.endereco_entrega, cidade: d.cidade, observacoes: d.observacoes,
         total: itens.reduce((s, i) => s + i.subtotal, 0), criado_em: new Date().toISOString(), clientes: cli, itens_pedido: itens };
       pedidos.unshift(novo);
+      historicos.set(novo.id, [{ status: "novo", criado_em: novo.criado_em, perfis: { nome: "Demonstração" } }]);
       return espera(novo);
     },
     async clientes() { return espera(clientes); },
@@ -406,7 +488,7 @@ function criarApiDemo() {
       for (let i = meses - 1; i >= 0; i--) {
         const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
         const chave = mesChave(d);
-        const doMes = pedidos.filter((p) => mesChave(p.criado_em) === chave && p.status !== "cancelado");
+        const doMes = pedidos.filter((p) => mesChave(p.criado_em) === chave && confirmado(p));
         out.push({ mes: chave + "-01",
           faturamento: doMes.reduce((s, p) => s + p.total, 0),
           concluido: doMes.filter((p) => p.status === "concluido").reduce((s, p) => s + p.total, 0),
@@ -415,9 +497,38 @@ function criarApiDemo() {
       }
       return espera(out);
     },
-    async boletos() { return espera(boletos); },
-    async atualizarBoleto(id, campos) { const b = boletos.find((x) => x.id === id); Object.assign(b, campos); return espera(b); },
+    async instagram(acao) {
+      if (acao === "status") return { conectado: true, usuario: "nuvella.exemplo", nome: "Nuvella (exemplo)", seguidores: 1280, posts: 6 };
+      if (acao === "posts") {
+        const fotos = produtos.filter((p) => p.foto_url).slice(0, 9);
+        return { posts: fotos.map((p, i) => ({ id: "p" + i, legenda: p.nome + " · exemplo de legenda do post", tipo: "IMAGE", imagem: fotoSrc(p.foto_url), link: "#instagram", data: new Date(Date.now() - i * 2.5 * 864e5).toISOString(), curtidas: 40 + i * 7, comentarios: 3 + i })) };
+      }
+      return {};
+    },
+    async igAutomacoes() { return espera(igAuto); },
+    async salvarIgAutomacao(a) {
+      if (a.id) { const x = igAuto.find((y) => y.id === a.id); Object.assign(x, a); return espera(x); }
+      const n = Object.assign({ id: uuid(), usos: 0, criado_em: new Date().toISOString() }, a); igAuto.push(n); return espera(n);
+    },
+    async excluirIgAutomacao(id) { const i = igAuto.findIndex((x) => x.id === id); if (i >= 0) igAuto.splice(i, 1); },
+    async igEventos() { return espera(igEventos); },
+    async funil(de, ate) {
+      const dias = Math.max(1, Math.round((new Date(ate) - new Date(de)) / 864e5));
+      const linha = (origem, campanha, v, taxas, ticket) => {
+        const n = [Math.round(v * dias / 30)]; taxas.forEach((t) => n.push(Math.round(n[n.length - 1] * t)));
+        return { origem, campanha, visitas: n[0], produto: n[1], carrinho: n[2], checkout: n[3], pedidos: n[4], pagos: n[5], faturamento: n[5] * ticket };
+      };
+      return espera([
+        linha("instagram", "", 820, [0.62, 0.21, 0.55, 0.62, 0.8], 38),
+        linha("instagram", "natal", 410, [0.7, 0.26, 0.6, 0.66, 0.82], 45),
+        linha("direto", "", 300, [0.55, 0.18, 0.5, 0.6, 0.78], 41),
+        linha("whatsapp", "", 190, [0.74, 0.33, 0.66, 0.7, 0.86], 52),
+        linha("google", "", 120, [0.5, 0.15, 0.45, 0.55, 0.75], 36),
+        linha("facebook", "anuncio-dez", 260, [0.45, 0.12, 0.4, 0.5, 0.7], 33)
+      ]);
+    },
     async google(acao, dados) {
+      if (acao === "planilha") return { planilha: "https://docs.google.com/spreadsheets/", pedidos: pedidos.length, itens: pedidos.reduce((s, p) => s + p.itens_pedido.length, 0) };
       if (acao === "status") return { conectado: true, email: "agenda@exemplo.test" };
       if (acao === "sincronizar") return { agendados: 0 };
       if (acao === "agendar") {
@@ -425,17 +536,13 @@ function criarApiDemo() {
         p.google_evento_id = "demo";
         return { agendado: true };
       }
+      if (acao === "remover_compromisso") { const i = eventos.findIndex((e) => e.id === dados.evento_id); if (i >= 0) eventos.splice(i, 1); return { removido: true }; }
       if (acao === "listar_eventos") {
-        const lista = pedidos.filter((p) => ABERTOS.includes(p.status) && p.prazo_entrega && diasAte(p.prazo_entrega) >= 0)
+        const lista = pedidos.filter((p) => p.google_evento_id && p.prazo_entrega)
           .map((p) => ({ id: p.id, titulo: `Entrega #${p.numero} · ${p.clientes.nome}`, inicio: p.prazo_entrega, dia_inteiro: true, pedido_id: p.id }));
         return { eventos: lista.concat(eventos).sort((a, b) => String(a.inicio).localeCompare(String(b.inicio))) };
       }
       if (acao === "criar_compromisso") { eventos.push({ id: uuid(), titulo: dados.titulo, inicio: dados.inicio, fim: dados.fim, dia_inteiro: false }); return { id: "demo" }; }
-      if (acao === "enviar_boleto") {
-        const p = pedidos.find((x) => x.id === dados.pedido_id);
-        const b = { id: uuid(), pedido_id: p ? p.id : null, valor: dados.valor, vencimento: dados.vencimento, status: "pendente", nome_arquivo: dados.nome_arquivo || "boleto.pdf", drive_link: null, pedidos: p ? { numero: p.numero } : null, clientes: p ? { nome: p.clientes.nome } : null };
-        boletos.unshift(b); return { boleto: b };
-      }
       return {};
     },
     async googleConectar() { throw new Error("No modo demonstração a conexão com o Google é simulada."); },
@@ -448,11 +555,12 @@ function criarApiDemo() {
    --------------------------------------------------------- */
 const S = {
   usuario: null, perfil: null,
-  pedidos: [], clientes: [], produtos: [], boletos: [], resumo: [], opinioes: null,
+  pedidos: [], clientes: [], produtos: [], resumo: [], opinioes: null,
   carregando: true, erro: null,
   google: { conectado: false, verificado: false, erro: null },
   tela: "visao",
-  filtro: { status: "todos", busca: "", periodo: "todos", pagina: 1, campo: "numero", dir: -1 },
+  // padrão: só pedidos que valem (pagos ou do painel); os que esperam pagamento ficam no chip próprio
+  filtro: { status: "validos", busca: "", periodo: "todos", pagina: 1, campo: "numero", dir: -1 },
   planilhaMes: mesChave(new Date()),
   grafico: null
 };
@@ -473,7 +581,10 @@ async function iniciar() {
   $("#btnSair").append(ic("sair"));
   $("#btnMenu").append(ic("menu"));
   $("#btnNovoPedido").append(ic("mais"), h("span", { text: "Novo pedido" }));
+  $("#btnAvisos").append(ic("sino"), h("span", { text: "Avisos no celular" }));
+  $("#btnInstalar").append(ic("instalar"), h("span", { text: "Instalar o painel" }));
   if (DEMO) $("#faixaDemo").classList.remove("oculto");
+  prepararInstalacao();
 
   let sessao = null;
   try { sessao = await API.sessao(); } catch (_) { sessao = null; }
@@ -481,6 +592,8 @@ async function iniciar() {
   else mostrarLogin();
 
   API.aoMudarSessao((ev, s) => {
+    // veio pelo link "esqueci a senha" do e-mail: leva direto para trocar a senha
+    if (ev === "PASSWORD_RECOVERY") { S.recuperandoSenha = true; if (s) entrarNoApp(s.user).then(() => { location.hash = "#conta"; }); }
     if (ev === "SIGNED_OUT") mostrarLogin();
     if (ev === "TOKEN_REFRESHED" && !s) mostrarLogin();
   });
@@ -492,12 +605,37 @@ function mostrarLogin() {
   $("#loginEmail").focus();
 }
 
+// modo "esqueci a senha": o mesmo formulário só pede o e-mail
+let modoRecuperar = false;
+function trocarModoLogin(recuperar) {
+  modoRecuperar = recuperar;
+  $("#campoSenha").classList.toggle("oculto", recuperar);
+  $("#btnEsqueci").classList.toggle("oculto", recuperar);
+  $("#btnVoltarLogin").classList.toggle("oculto", !recuperar);
+  $("#loginTitulo").textContent = recuperar ? "Criar senha nova" : "Entrar no painel";
+  $("#loginSub").textContent = recuperar ? "Digite o seu e-mail. Mandamos um link para você criar uma senha nova." : "Use o e-mail e a senha cadastrados.";
+  $("#btnEntrar").textContent = recuperar ? "Mandar link" : "Entrar";
+  $("#loginErro").classList.add("oculto"); $("#loginOk").classList.add("oculto");
+}
+$("#btnEsqueci").addEventListener("click", () => trocarModoLogin(true));
+$("#btnVoltarLogin").addEventListener("click", () => trocarModoLogin(false));
+
 $("#formLogin").addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = $("#loginEmail").value.trim();
   const senha = $("#loginSenha").value;
   const caixa = $("#loginErro");
-  caixa.classList.add("oculto");
+  caixa.classList.add("oculto"); $("#loginOk").classList.add("oculto");
+  if (modoRecuperar) {
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { caixa.textContent = "Escreva um e-mail válido."; caixa.classList.remove("oculto"); return; }
+    const b = $("#btnEntrar"); b.disabled = true;
+    try { await API.esqueciSenha(email); } catch (_) { /* não conta se o e-mail existe ou não */ }
+    b.disabled = false;
+    // mesma resposta sempre, para ninguém descobrir quais e-mails têm conta
+    $("#loginOk").textContent = "Se esse e-mail tiver acesso ao painel, o link chega em alguns minutos. Confira também o spam.";
+    $("#loginOk").classList.remove("oculto");
+    return;
+  }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || senha.length < 6) {
     caixa.textContent = "Preencha um e-mail válido e a senha (mínimo 6 caracteres).";
     caixa.classList.remove("oculto"); return;
@@ -509,10 +647,11 @@ $("#formLogin").addEventListener("submit", async (e) => {
     await entrarNoApp(r.user);
   } catch (err) {
     caixa.textContent = mensagemErro(err); caixa.classList.remove("oculto");
-  } finally { btn.disabled = false; btn.textContent = "Entrar"; }
+  } finally { btn.disabled = false; btn.textContent = modoRecuperar ? "Mandar link" : "Entrar"; }
 });
 
 async function entrarNoApp(user) {
+  if (S.usuario && S.usuario.id === user.id && !$("#app").classList.contains("oculto")) return; // já está dentro
   S.usuario = user;
   try { S.perfil = await API.perfil(user.id); }
   catch (_) { S.perfil = null; }
@@ -526,13 +665,14 @@ async function entrarNoApp(user) {
   $("#telaLogin").classList.add("oculto");
   $("#app").classList.remove("oculto");
   $("#quemNome").textContent = S.perfil.nome || user.email;
-  $("#quemPapel").textContent = S.perfil.papel;
+  $("#quemPapel").textContent = S.perfil.papel === "admin" ? "administradora" : "vendedora";
   montarMenu();
   irPara(lerHash());
   vigiarInatividade();
   await carregarTudo();
   API.aoNovoPedido(aoMudarPedidoRemoto);
   verificarGoogle();
+  avisarAtrasosDoDia();
 }
 
 $("#btnSair").addEventListener("click", () => API.sair());
@@ -551,10 +691,10 @@ function vigiarInatividade() {
 async function carregarTudo() {
   S.carregando = true; S.erro = null; render();
   try {
-    const [pedidos, clientes, produtos, resumo, boletos] = await Promise.all([
-      API.pedidos(), API.clientes(), API.produtos(), API.resumoMensal(12), API.boletos().catch(() => [])
+    const [pedidos, clientes, produtos, resumo] = await Promise.all([
+      API.pedidos(), API.clientes(), API.produtos(), API.resumoMensal(12)
     ]);
-    Object.assign(S, { pedidos, clientes, produtos, resumo, boletos });
+    Object.assign(S, { pedidos, clientes, produtos, resumo });
     API.opinioes().then((o) => { S.opinioes = o; if (S.tela === "opinioes") render(); }).catch(() => { S.opinioes = []; });
   } catch (e) {
     S.erro = mensagemErro(e);
@@ -571,12 +711,94 @@ const recarregarPedidos = debounce(async () => {
   } catch (e) { avisar(mensagemErro(e), "erro"); }
 }, 700);
 
+/* Tempo real: o banco avisa toda mudança em "pedidos".
+   O aviso forte (e a notificação do navegador/celular) é quando o
+   dinheiro cai: é aí que o pedido do site passa a valer. */
 function aoMudarPedidoRemoto(payload) {
-  if (payload.eventType === "INSERT" && payload.new && payload.new.origem === "site") {
-    avisar("Novo pedido #" + payload.new.numero + " chegou do site!", "novo");
+  const novo = payload.new || {};
+  const antes = S.pedidos.find((p) => p.id === novo.id);
+  const pagouAgora = novo.pagamento_status === "aprovado" && (!antes || antes.pagamento_status !== "aprovado");
+  if (pagouAgora) {
+    const txt = "Pedido #" + novo.numero + " pago (" + brl(novo.total) + "). Já pode produzir!";
+    avisar(txt, "novo");
+    notificar("Pedido pago", txt, "pedido-" + novo.id);
+  } else if (payload.eventType === "INSERT" && novo.origem === "site") {
+    avisar("Pedido #" + novo.numero + " feito no site. Aguardando o pagamento cair.");
   }
   recarregarPedidos();
+  if (abertoNaGaveta === novo.id) setTimeout(() => abrirPedido(novo.id), 900);
 }
+
+/* ---------- notificações do navegador (painel aberto ou instalado) ---------- */
+async function notificar(titulo, corpo, tag) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    const op = { body: corpo, tag, icon: "../img/nuvella-icone-180.png", badge: "../img/nuvella-icone-64.png" };
+    if (reg) reg.showNotification(titulo, op); else new Notification(titulo, op);
+  } catch (_) {}
+}
+// uma vez por dia: avisa os pedidos atrasados e as entregas de hoje
+function avisarAtrasosDoDia() {
+  const chave = "nuvella-aviso-" + hojeISO();
+  setTimeout(() => {
+    if (!S.pedidos.length || localStorage.getItem(chave)) return;
+    const atrasados = S.pedidos.filter(estaAtrasado).length;
+    const hoje = S.pedidos.filter((p) => ABERTOS.includes(p.status) && entregaHoje(p)).length;
+    if (!atrasados && !hoje) return;
+    const partes = [atrasados ? atrasados + " pedido(s) atrasado(s)" : "", hoje ? hoje + " entrega(s) hoje" : ""].filter(Boolean).join(" e ");
+    avisar("Atenção: " + partes + ".", atrasados ? "erro" : null);
+    notificar("Nuvella · " + (atrasados ? "Pedidos atrasados" : "Entregas de hoje"), partes, "resumo-dia");
+    localStorage.setItem(chave, "1");
+  }, 2500);
+}
+const entregaHoje = (p) => (p.entrega_em && mesChave(p.entrega_em) + "-" + String(new Date(p.entrega_em).getDate()).padStart(2, "0") === hojeISO()) || p.prazo_entrega === hojeISO();
+
+function abrirAvisos() {
+  const suporta = "Notification" in window;
+  const estado = !suporta ? "Este navegador não mostra notificações." : Notification.permission === "granted" ? "Ligados neste aparelho." : Notification.permission === "denied" ? "Bloqueados. Libere nas configurações do navegador." : "Ainda desligados neste aparelho.";
+  const btn = h("button", { class: "btn btn-pri", type: "button", disabled: !suporta || Notification.permission !== "default", onclick: async () => {
+    const r = await Notification.requestPermission();
+    if (r === "granted") { avisar("Avisos ligados neste aparelho."); notificar("Nuvella", "Pronto! Você vai ver aqui quando um pedido for pago.", "teste"); }
+    fechar("dlg");
+  } }, ic("sino"), "Ligar avisos neste aparelho");
+  $("#dlgConteudo").replaceChildren(
+    h("header", null, h("h2", { text: "Avisos no celular" }), h("button", { class: "btn btn-fan", "aria-label": "Fechar", onclick: () => fechar("dlg") }, ic("x"))),
+    h("div", { class: "corpo" },
+      h("div", { class: "bloco-rosa" }, h("b", { text: "Com o painel aberto ou instalado" }),
+        h("p", { class: "ajuda", text: "O navegador avisa quando um pedido é pago e, uma vez por dia, mostra os atrasados. Situação: " + estado })),
+      h("div", { class: "bloco-rosa" }, h("b", { text: "Mesmo com o painel fechado (app ntfy)" }),
+        h("ol", { class: "passos" },
+          h("li", { text: "Instale o app ntfy no celular (Android ou iPhone)." }),
+          h("li", null, "Toque em + e assine o mesmo tópico que você colocou no segredo ", h("code", { text: "NTFY_TOPICO" }), " do Supabase."),
+          h("li", { text: "Pronto: cada pagamento confirmado e o resumo diário de atrasos chegam como notificação." })),
+        h("p", { class: "ajuda", text: "O aviso leva só o número e o valor do pedido, nenhum dado da cliente." }))),
+    h("footer", null, h("button", { class: "btn btn-sec", onclick: () => fechar("dlg") }, "Fechar"), btn));
+  abrir("dlg");
+}
+$("#btnAvisos").addEventListener("click", abrirAvisos);
+
+/* ---------- instalar o painel (PWA) ---------- */
+let pedidoInstalar = null;
+function prepararInstalacao() {
+  if ("serviceWorker" in navigator && location.protocol === "https:" || location.hostname === "localhost") {
+    navigator.serviceWorker && navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+  const instalado = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (instalado) return;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); pedidoInstalar = e; $("#btnInstalar").classList.remove("oculto"); });
+  // iPhone não tem o botão automático: mostra o passo a passo
+  if (/iphone|ipad/i.test(navigator.userAgent)) $("#btnInstalar").classList.remove("oculto");
+}
+$("#btnInstalar").addEventListener("click", async () => {
+  if (pedidoInstalar) {
+    pedidoInstalar.prompt();
+    const r = await pedidoInstalar.userChoice;
+    if (r.outcome === "accepted") { $("#btnInstalar").classList.add("oculto"); avisar("Painel instalado! Abra pelo ícone da Nuvella."); }
+    pedidoInstalar = null; return;
+  }
+  avisar("No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”.");
+});
 
 async function verificarGoogle() {
   try {
@@ -590,7 +812,7 @@ async function verificarGoogle() {
   } catch (e) {
     S.google = { conectado: false, verificado: true, erro: mensagemErro(e) };
   }
-  if (S.tela === "agenda") render();
+  if (S.tela === "agenda" || S.tela === "planilha") render();
 }
 
 /* ---------------------------------------------------------
@@ -599,22 +821,26 @@ async function verificarGoogle() {
 const TELAS = [
   { id: "visao", rot: "Visão geral", ic: "visao" },
   { id: "pedidos", rot: "Pedidos", ic: "pedidos" },
+  { id: "clientes", rot: "Clientes e acompanhamento", ic: "clientes" },
   { id: "planilha", rot: "Planilha", ic: "planilha" },
-  { id: "clientes", rot: "Clientes", ic: "clientes" },
+  { id: "agenda", rot: "Agenda de entregas", ic: "agenda" },
   { id: "produtos", rot: "Produtos", ic: "produtos" },
+  { id: "funil", rot: "Funil de tráfego", ic: "funil", admin: true },
+  { id: "instagram", rot: "Instagram", ic: "instagram", admin: true },
   { id: "opinioes", rot: "Opiniões", ic: "estrela" },
-  { id: "agenda", rot: "Agenda", ic: "agenda" },
-  { id: "boletos", rot: "Boletos", ic: "boletos" }
+  { id: "conta", rot: "Minha conta", ic: "usuario" }
 ];
+const telasVisiveis = () => TELAS.filter((t) => !t.admin || ehAdmin());
 function lerHash() {
   const id = location.hash.replace(/^#/, "").split("?")[0];
-  return TELAS.some((t) => t.id === id) ? id : "visao";
+  return telasVisiveis().some((t) => t.id === id) ? id : "visao";
 }
 function montarMenu() {
   const nav = $("#menu"); nav.replaceChildren();
-  TELAS.forEach((t) => {
+  telasVisiveis().forEach((t) => {
     nav.append(h("a", { href: "#" + t.id, "data-id": t.id }, ic(t.ic), h("span", { text: t.rot }),
-      t.id === "pedidos" ? h("span", { class: "cont oculto", id: "contAtrasados" }) : null));
+      t.id === "pedidos" ? h("span", { class: "cont oculto", id: "contAtrasados" }) : null,
+      t.id === "visao" ? h("span", { class: "cont oculto", id: "contProduzir", style: "background:#D98299;color:#3A1626" }) : null));
   });
 }
 function irPara(id) {
@@ -643,6 +869,9 @@ function render() {
   const atrasados = S.pedidos.filter(estaAtrasado).length;
   const cont = $("#contAtrasados");
   if (cont) { cont.textContent = atrasados; cont.classList.toggle("oculto", !atrasados); cont.title = atrasados + " atrasado(s)"; }
+  const produzir = S.pedidos.filter((p) => p.status === "novo" && confirmado(p)).length;
+  const cp = $("#contProduzir");
+  if (cp) { cp.textContent = produzir; cp.classList.toggle("oculto", !produzir); cp.title = produzir + " pedido(s) pago(s) para começar"; }
 
   const sec = document.querySelector(`main>section[data-tela="${S.tela}"]`);
   if (!sec) return;
@@ -652,7 +881,7 @@ function render() {
       h("div", { style: "margin-top:16px" }, h("button", { class: "btn btn-sec", onclick: carregarTudo }, ic("sync"), "Tentar de novo"))));
     return;
   }
-  const r = { visao: telaVisao, pedidos: telaPedidos, planilha: telaPlanilha, clientes: telaClientes, produtos: telaProdutos, opinioes: telaOpinioes, agenda: telaAgenda, boletos: telaBoletos }[S.tela];
+  const r = { visao: telaVisao, pedidos: telaPedidos, planilha: telaPlanilha, clientes: telaClientes, produtos: telaProdutos, opinioes: telaOpinioes, agenda: telaAgenda, funil: telaFunil, instagram: telaInstagram, conta: telaConta }[S.tela];
   sec.replaceChildren(...[].concat(r()));
 }
 
@@ -717,14 +946,14 @@ function telaVisao() {
 
   const cartaoFat = h("div", { class: "cartao" },
     h("header", null, h("h2", { text: "Faturamento mensal" }), btnTabela,
-      h("p", { class: "sub", text: "Soma dos pedidos de cada mês, sem os cancelados. Calculado no banco." })),
+      h("p", { class: "sub", text: "Soma dos pedidos pagos de cada mês (sem os cancelados e sem os que ainda esperam pagamento). Calculado no banco." })),
     h("div", { class: "legenda" },
       h("span", null, h("i", { style: "background:var(--serie-1)" }), "Concluído"),
       h("span", null, h("i", { style: "background:var(--serie-2)" }), "Em aberto (novo, em produção, pronto, enviado)")),
     S.carregando ? esqueleto(1, 260) : (r.some((m) => Number(m.faturamento) > 0) ? [caixaGrafico, tabelaFat] : vazio("visao", "Ainda sem faturamento", "Quando os pedidos chegarem, o gráfico aparece aqui.")));
 
   // Status dos pedidos
-  const contagem = Object.keys(STATUS).map((k) => ({ k, n: S.pedidos.filter((p) => p.status === k).length }));
+  const contagem = Object.keys(STATUS).map((k) => ({ k, n: S.pedidos.filter((p) => p.status === k && (k === "cancelado" || confirmado(p))).length }));
   const maior = Math.max(1, ...contagem.map((c) => c.n));
   const cartaoStatus = h("div", { class: "cartao" },
     h("header", null, h("h2", { text: "Status dos pedidos" }), h("a", { href: "#pedidos", class: "btn btn-fan btn-mini", text: "Abrir pedidos" })),
@@ -735,29 +964,45 @@ function telaVisao() {
     S.carregando ? esqueleto(3, 40) : listaEntregas(7));
 
   // Últimos pedidos
-  const ultimos = S.pedidos.slice(0, 6);
+  const ultimos = S.pedidos.filter(confirmado).slice(0, 6);
   const cartaoUltimos = h("div", { class: "cartao" },
-    h("header", null, h("h2", { text: "Últimos pedidos" }), h("a", { href: "#pedidos", class: "btn btn-fan btn-mini", text: "Ver todos" })),
+    h("header", null, h("h2", { text: "Últimos pedidos pagos" }), h("a", { href: "#pedidos", class: "btn btn-fan btn-mini", text: "Ver todos" })),
     S.carregando ? esqueleto(5, 34) : (ultimos.length ? tabelaPedidos(ultimos, true) : vazio("pedidos", "Nenhum pedido ainda", "Os pedidos feitos no site aparecem aqui na hora.")));
 
+  // faixa de ação: pedidos pagos esperando a produção começar + os que esperam o Pix/boleto
+  const produzir = S.pedidos.filter((p) => p.status === "novo" && confirmado(p));
+  const esperando = S.pedidos.filter(aguardandoPagamento);
+  const faixa = S.carregando || (!produzir.length && !esperando.length) ? null : h("div", { class: "cartao", style: "display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--rosa-forte-esc);color:#fff;border:0" },
+    h("div", { style: "flex:1;min-width:220px" },
+      h("b", { style: "font-family:Unbounded,sans-serif;font-weight:500;font-size:1.1rem;display:block", text: produzir.length ? produzir.length + " pedido(s) pago(s) para começar" : "Nenhum pedido pago esperando produção" }),
+      h("span", { style: "color:#EBCFD7;font-size:.88rem", text: esperando.length ? esperando.length + " pedido(s) do site ainda aguardando o pagamento cair (não produza ainda)." : "Todos os pedidos do site já foram pagos." })),
+    produzir.length ? h("a", { href: "#pedidos", class: "btn", style: "background:#fff;color:var(--rosa-forte-esc)", onclick: () => { S.filtro.status = "novo"; S.filtro.pagina = 1; } }, "Ver pedidos pagos") : null,
+    esperando.length ? h("a", { href: "#pedidos", class: "btn", style: "border:1px solid rgba(255,255,255,.5);color:#fff", onclick: () => { S.filtro.status = "aguardando"; S.filtro.pagina = 1; } }, "Aguardando pagamento") : null);
+
   setTimeout(() => desenharGrafico(canvas), 0);
-  return [kpis, h("div", { class: "duas" }, cartaoFat, cartaoStatus), cartaoUltimos];
+  return [faixa, kpis, h("div", { class: "duas" }, cartaoFat, cartaoStatus), cartaoUltimos];
 }
 
 function listaEntregas(dias) {
   const proximos = S.pedidos
-    .filter((p) => ["novo", "em_andamento", "pronto"].includes(p.status) && p.prazo_entrega && diasAte(p.prazo_entrega) <= dias)
-    .sort((a, b) => a.prazo_entrega.localeCompare(b.prazo_entrega)).slice(0, 6);
+    .filter((p) => ["novo", "em_andamento", "pronto", "enviado"].includes(p.status) && confirmado(p) && diaEntrega(p) && diasAte(diaEntrega(p)) <= dias)
+    .sort((a, b) => diaEntrega(a).localeCompare(diaEntrega(b))).slice(0, 6);
   if (!proximos.length) return h("p", { class: "ajuda", text: "Nenhuma entrega marcada para os próximos " + dias + " dias." });
   return h("div", { class: "lista" }, proximos.map((p) => {
-    const d = dataLocal(p.prazo_entrega);
-    const n = diasAte(p.prazo_entrega);
+    const d = dataLocal(diaEntrega(p));
+    const n = diasAte(diaEntrega(p));
     return h("div", { class: "item linha-click", onclick: () => abrirPedido(p.id), tabindex: "0", onkeydown: (e) => { if (e.key === "Enter") abrirPedido(p.id); } },
       h("div", { class: "data" }, h("b", { text: d.getDate() }), h("small", { text: MESES[d.getMonth()] })),
       h("div", { class: "meio" }, h("b", { text: "#" + p.numero + " · " + (p.clientes ? p.clientes.nome : "") }),
         h("span", { text: resumoItens(p) + " · " + (n < 0 ? Math.abs(n) + " dia(s) de atraso" : n === 0 ? "hoje" : "em " + n + " dia(s)") })),
       p.prioridade ? h("span", { class: "prio", title: "Prioridade" }, ic("raio")) : null);
   }));
+}
+
+// dia da entrega: o dia marcado (entrega_em) ou, se não tiver, o prazo
+function diaEntrega(p) {
+  if (p.entrega_em) { const d = new Date(p.entrega_em); return mesChave(d) + "-" + String(d.getDate()).padStart(2, "0"); }
+  return p.prazo_entrega || null;
 }
 
 function desenharGrafico(canvas) {
@@ -782,7 +1027,7 @@ function desenharGrafico(canvas) {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: "#2A1F26", padding: 12, cornerRadius: 8, titleFont: { family: "Archivo", weight: "600" }, bodyFont: { family: "Archivo" },
+          backgroundColor: "#3A1626", padding: 12, cornerRadius: 8, titleFont: { family: "Manrope", weight: "600" }, bodyFont: { family: "Manrope" },
           callbacks: {
             label: (c) => " " + c.dataset.label + ": " + brl(c.parsed.y),
             footer: (itens) => "Total: " + brl(itens.reduce((s, i) => s + i.parsed.y, 0))
@@ -790,9 +1035,9 @@ function desenharGrafico(canvas) {
         }
       },
       scales: {
-        x: { stacked: true, grid: { display: false }, border: { color: "#EFE3E7" }, ticks: { color: "#6E6169", font: { family: "Archivo", size: 12 } } },
+        x: { stacked: true, grid: { display: false }, border: { color: "#EDE4E7" }, ticks: { color: "#5F5359", font: { family: "Manrope", size: 12 } } },
         y: { stacked: true, beginAtZero: true, grid: { color: "#F5ECEF" }, border: { display: false },
-             ticks: { color: "#6E6169", font: { family: "Archivo", size: 12 }, maxTicksLimit: 5, callback: (v) => "R$ " + fmtInt.format(v) } }
+             ticks: { color: "#5F5359", font: { family: "Manrope", size: 12 }, maxTicksLimit: 5, callback: (v) => "R$ " + fmtInt.format(v) } }
       }
     }
   });
@@ -815,7 +1060,9 @@ function filtrarPedidos() {
   const hoje = new Date();
   let lista = S.pedidos.filter((p) => {
     if (f.status === "atrasado") { if (!estaAtrasado(p)) return false; }
-    else if (f.status !== "todos" && p.status !== f.status) return false;
+    else if (f.status === "aguardando") { if (!aguardandoPagamento(p)) return false; }
+    else if (f.status === "validos") { if (!confirmado(p)) return false; }
+    else if (f.status !== "todos" && (p.status !== f.status || (f.status !== "cancelado" && !confirmado(p)))) return false;
     if (f.periodo === "mes" && mesChave(p.criado_em) !== mesChave(hoje)) return false;
     if (f.periodo === "mes_passado" && mesChave(p.criado_em) !== mesChave(new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1))) return false;
     if (f.periodo === "30" && Date.now() - new Date(p.criado_em) > 30 * 864e5) return false;
@@ -842,8 +1089,9 @@ function telaPedidos() {
   const pagina = lista.slice((f.pagina - 1) * POR_PAGINA, f.pagina * POR_PAGINA);
 
   const chips = h("div", { class: "filtros", role: "group", "aria-label": "Filtrar por status" },
-    [["todos", "Todos"], ...Object.entries(STATUS).map(([k, v]) => [k, v.rot]), ["atrasado", "Atrasados"]].map(([k, rot]) => {
-      const n = k === "todos" ? S.pedidos.length : k === "atrasado" ? S.pedidos.filter(estaAtrasado).length : S.pedidos.filter((p) => p.status === k).length;
+    [["validos", "Pagos e em dia"], ...Object.entries(STATUS).map(([k, v]) => [k, v.rot]), ["atrasado", "Atrasados"], ["aguardando", "Aguardando pagamento"], ["todos", "Todos"]].map(([k, rot]) => {
+      const n = k === "todos" ? S.pedidos.length : k === "validos" ? S.pedidos.filter(confirmado).length : k === "atrasado" ? S.pedidos.filter(estaAtrasado).length
+        : k === "aguardando" ? S.pedidos.filter(aguardandoPagamento).length : S.pedidos.filter((p) => p.status === k && (k === "cancelado" || confirmado(p))).length;
       return h("button", { class: "chip", "aria-pressed": String(f.status === k), onclick: () => { f.status = k; f.pagina = 1; render(); } }, rot, h("span", { class: "n", text: "(" + n + ")" }));
     }));
 
@@ -859,10 +1107,10 @@ function telaPedidos() {
   let corpo;
   if (S.carregando) corpo = esqueleto(8, 36);
   else if (!S.pedidos.length) corpo = vazio("pedidos", "Nenhum pedido ainda", "Assim que uma cliente pedir pelo site, o pedido aparece aqui sozinho.", h("button", { class: "btn btn-pri", onclick: () => abrirNovoPedido() }, ic("mais"), "Lançar pedido manual"));
-  else if (!lista.length) corpo = vazio("busca", "Nada encontrado", "Tente outro filtro ou outra busca.", h("button", { class: "btn btn-sec", onclick: () => { Object.assign(f, { status: "todos", busca: "", periodo: "todos" }); render(); } }, "Limpar filtros"));
+  else if (!lista.length) corpo = vazio("busca", "Nada encontrado", "Tente outro filtro ou outra busca.", h("button", { class: "btn btn-sec", onclick: () => { Object.assign(f, { status: "validos", busca: "", periodo: "todos" }); render(); } }, "Limpar filtros"));
   else corpo = [tabelaPedidos(pagina, false),
     h("div", { class: "paginacao" },
-      h("span", { text: `${lista.length} pedido(s) · ${brl(lista.filter((p) => p.status !== "cancelado").reduce((s, p) => s + Number(p.total), 0))} sem cancelados` }),
+      h("span", { text: `${lista.length} pedido(s) · ${brl(lista.filter(confirmado).reduce((s, p) => s + Number(p.total), 0))} pagos (sem cancelados)` }),
       h("span", null,
         h("button", { class: "btn btn-sec btn-mini", disabled: f.pagina <= 1, onclick: () => { f.pagina--; render(); } }, "Anterior"),
         h("span", { text: `  ${f.pagina} de ${paginas}  ` }),
@@ -891,24 +1139,28 @@ function tabelaPedidos(lista, compacta) {
     const tr = h("tr", { class: "linha-click" });
     tr.addEventListener("click", (e) => { if (!e.target.closest("select,button,a")) abrir(); });
     if (compacta) {
-      tr.append(celNum, celCliente, h("td", { text: resumoItens(p) }), h("td", { class: "num forte", text: brl(p.total) }), h("td", null, h("div", { class: "etqs" }, etiqueta(p.status), seloAtraso(p))));
+      tr.append(celNum, celCliente, h("td", { text: resumoItens(p) }), h("td", { class: "num forte", text: brl(p.total) }), h("td", null, h("div", { class: "etqs" }, etiqueta(p.status), seloPagamento(p), seloAtraso(p))));
     } else {
       const n = p.prazo_entrega ? diasAte(p.prazo_entrega) : null;
       tr.append(celNum, celCliente, h("td", { text: resumoItens(p) }), h("td", { class: "num forte", text: brl(p.total) }),
         h("td", null, h("div", { text: p.prazo_entrega ? fmtData(p.prazo_entrega) : "Sem pressa" }),
           n !== null && ["novo", "em_andamento"].includes(p.status) ? h("div", { class: "fraco" + (n < 0 ? " alerta-txt" : ""), text: n < 0 ? Math.abs(n) + " dia(s) atrasado" : n === 0 ? "entrega hoje" : "faltam " + n + " dia(s)" }) : null),
-        h("td", null, seletorStatus(p)),
+        h("td", null, h("div", { class: "etqs" }, seletorStatus(p), seloPagamento(p))),
         h("td", null, h("span", { class: "etq neutra", text: p.origem === "site" ? "Site" : "Painel" })));
     }
     return tr;
   }))));
 }
 
+// Só a administradora troca a situação. Para as outras pessoas aparece só a etiqueta
+// (e o banco recusa a troca de qualquer jeito, pelo gatilho proteger_status).
 function seletorStatus(p) {
-  const sel = h("select", { class: "status-sel " + p.status, "aria-label": "Status do pedido #" + p.numero },
+  if (!ehAdmin()) return etiqueta(p.status);
+  const sel = h("select", { class: "status-sel " + p.status, "aria-label": "Situação do pedido #" + p.numero },
     Object.entries(STATUS).map(([k, v]) => h("option", { value: k, selected: p.status === k, text: v.rot })));
   sel.addEventListener("change", async () => {
     const novo = sel.value;
+    if (aguardandoPagamento(p) && novo !== "cancelado" && !confirm("O pagamento do pedido #" + p.numero + " ainda não caiu. Mudar a situação mesmo assim?")) { sel.value = p.status; return; }
     sel.disabled = true;
     try { await mudarPedido(p.id, { status: novo }); avisar("Pedido #" + p.numero + " agora está " + STATUS[novo].rot.toLowerCase() + "."); }
     catch (e) { sel.value = p.status; avisar(mensagemErro(e), "erro"); }
@@ -932,20 +1184,43 @@ async function mudarPedido(id, campos) {
 }
 
 /* ---------- detalhe do pedido (gaveta) ---------- */
+let abertoNaGaveta = null;
+function linhaDoTempo(p) {
+  const caixa = h("div", null, esqueleto(3, 18));
+  const rot = (l, ant) => {
+    if (!ant) return l.pagamento_status === "pendente" ? "Pedido feito no site (aguardando pagamento)" : "Pedido recebido";
+    if (l.pagamento_status !== ant.pagamento_status) return l.pagamento_status === "aprovado" ? "Pagamento confirmado no Inter" : "Pagamento: " + (PAG_SITE[l.pagamento_status] || l.pagamento_status);
+    if (l.status !== ant.status) return STATUS[l.status] ? STATUS[l.status].rot : l.status;
+    if (l.entrega_em !== ant.entrega_em) return l.entrega_em ? "Entrega marcada para " + fmtDataHora(l.entrega_em) : "Dia da entrega desmarcado";
+    return "Atualizado";
+  };
+  API.historico(p.id).then((lista) => {
+    if (!lista.length) { caixa.replaceChildren(h("p", { class: "ajuda", text: "Sem histórico ainda." })); return; }
+    caixa.replaceChildren(h("ol", { class: "tempo" }, lista.map((l, i) => h("li", { class: i === lista.length - 1 ? "atual" : null },
+      h("b", { text: rot(l, lista[i - 1]) }),
+      h("small", { text: fmtDataHora(l.criado_em) + (l.perfis && l.perfis.nome ? " · por " + l.perfis.nome : "") })))));
+  }).catch((e) => caixa.replaceChildren(h("p", { class: "ajuda", text: "Histórico indisponível: " + mensagemErro(e) })));
+  return caixa;
+}
+
 function abrirPedido(id) {
   const p = S.pedidos.find((x) => x.id === id);
   if (!p) return;
+  abertoNaGaveta = id;
   const cli = p.clientes || {};
   const g = $("#gavetaConteudo");
-  const textoZap = p.status === "enviado" && p.codigo_rastreio
-    ? `Olá, ${cli.nome || ""}! Seu pedido #${p.numero} da Nuvella foi enviado. Código de rastreio: ${p.codigo_rastreio}`
-    : `Olá, ${cli.nome || ""}! Aqui é da Nuvella. Recebemos seu pedido #${p.numero} (${brl(p.total)}).`;
+  const site = CFG.SITE_URL ? " Acompanhe em " + CFG.SITE_URL + "#acompanhar" : "";
+  const quando = p.entrega_em ? " A entrega está marcada para " + fmtDataHora(p.entrega_em) + "." : "";
+  const textoZap = {
+    em_andamento: `Olá, ${cli.nome || ""}! Seu pedido #${p.numero} da Nuvella já está em produção.${quando}${site}`,
+    pronto: `Olá, ${cli.nome || ""}! Seu pedido #${p.numero} da Nuvella está pronto.${quando}${site}`,
+    enviado: `Olá, ${cli.nome || ""}! Seu pedido #${p.numero} da Nuvella saiu para entrega.${site}`
+  }[p.status] || `Olá, ${cli.nome || ""}! Aqui é da Nuvella. Recebemos seu pedido #${p.numero} (${brl(p.total)}).${site}`;
 
   const prazo = h("input", { type: "date", value: p.prazo_entrega || "" });
   const entrega = h("input", { type: "datetime-local", value: p.entrega_em ? toLocalInput(p.entrega_em) : "" });
   const prio = h("input", { type: "checkbox", checked: p.prioridade });
   const obs = h("textarea", { rows: "3", maxlength: "1000", value: p.observacoes || "" });
-  const rastreio = h("input", { type: "text", maxlength: "40", value: p.codigo_rastreio || "", placeholder: "Ex.: AB123456789BR" });
 
   const salvar = h("button", { class: "btn btn-pri", onclick: async () => {
     salvar.disabled = true;
@@ -953,37 +1228,38 @@ function abrirPedido(id) {
       await mudarPedido(p.id, {
         prazo_entrega: prazo.value || null, prazo_tipo: prazo.value ? "data" : "flexivel",
         entrega_em: entrega.value ? new Date(entrega.value).toISOString() : null,
-        prioridade: prio.checked, observacoes: obs.value.trim() || null,
-        codigo_rastreio: rastreio.value.trim().toUpperCase() || null
+        prioridade: prio.checked, observacoes: obs.value.trim() || null
       });
-      avisar("Pedido #" + p.numero + " atualizado.");
+      avisar("Pedido #" + p.numero + " atualizado." + (S.google.conectado && (entrega.value || prazo.value) ? " A Google Agenda foi atualizada." : ""));
       fechar("gaveta");
     } catch (e) { avisar(mensagemErro(e), "erro"); }
     finally { salvar.disabled = false; }
   } }, ic("check"), "Salvar");
 
   const agendar = h("button", { class: "btn btn-sec", onclick: async () => {
-    if (!S.google.conectado) { avisar("Conecte a conta Google na aba Agenda primeiro.", "erro"); return; }
+    if (!S.google.conectado) { avisar("Conecte a conta Google na aba Agenda de entregas primeiro.", "erro"); return; }
     agendar.disabled = true;
     try {
       const r = await API.google("agendar", { pedido_id: p.id });
-      avisar(r.agendado ? "Entrega na Google Agenda!" : "Defina um prazo ou horário de entrega antes de agendar.", r.agendado ? null : "erro");
+      avisar(r.agendado ? "Entrega na Google Agenda!" : "Marque o dia da entrega (ou o prazo) e salve antes de agendar.", r.agendado ? null : "erro");
       recarregarPedidos();
     } catch (e) { avisar(mensagemErro(e), "erro"); }
     finally { agendar.disabled = false; }
   } }, ic("agenda"), p.google_evento_id ? "Atualizar na agenda" : "Pôr na Google Agenda");
 
   g.replaceChildren(
-    h("header", null, h("h2", { text: "Pedido #" + p.numero }), etiqueta(p.status), seloAtraso(p),
+    h("header", null, h("h2", { text: "Pedido #" + p.numero }), etiqueta(p.status), seloPagamento(p), seloAtraso(p),
       h("button", { class: "btn btn-fan", "aria-label": "Fechar", onclick: () => fechar("gaveta") }, ic("x"))),
     h("div", { class: "corpo" },
+      aguardandoPagamento(p) ? h("div", { class: "erro-bloco", style: "background:#FFF1DC;color:#8A5200" }, ic("relogio"),
+        "O Pix/boleto deste pedido ainda não caiu. Ele entra sozinho como pago quando o Inter confirmar. Não produza antes disso.") : null,
       h("dl", { class: "det" },
         h("dt", { text: "Cliente" }), h("dd", { text: cli.nome || "—" }),
         h("dt", { text: "WhatsApp" }), h("dd", null, cli.whatsapp ? h("a", { href: linkZap(cli.whatsapp, textoZap), target: "_blank", rel: "noopener noreferrer" }, fmtZap(cli.whatsapp)) : "—"),
         h("dt", { text: "Feito em" }), h("dd", { text: fmtDataHora(p.criado_em) + " · " + (p.origem === "site" ? "pelo site" : "no painel") }),
         cli.email ? [h("dt", { text: "E-mail" }), h("dd", { text: cli.email })] : null,
         h("dt", { text: "Entrega" }), h("dd", { text: textoEntrega(p) }),
-        p.enviado_em ? [h("dt", { text: "Enviado em" }), h("dd", { text: fmtDataHora(p.enviado_em) })] : null,
+        p.enviado_em ? [h("dt", { text: "Saiu para entrega" }), h("dd", { text: fmtDataHora(p.enviado_em) })] : null,
         h("dt", { text: "Pagamento" }), h("dd", { text: textoPagamento(p) }),
         h("dt", { text: "Agenda" }), h("dd", { text: p.google_evento_id ? "Na Google Agenda" : "Ainda não agendado" })),
       h("div", { class: "bloco-rosa" }, h("table", { class: "mini-tabela" },
@@ -992,16 +1268,15 @@ function abrirPedido(id) {
           h("td", null, h("div", { class: "forte", text: i.produto_nome }), h("div", { class: "fraco", text: [[i.cor, i.cor2].filter(Boolean).join(" / "), i.modelo, i.atacado ? "atacado" : ""].filter(Boolean).join(" · ") })),
           h("td", { class: "num", text: i.qtd }), h("td", { class: "num", text: brl(i.preco_unit) }), h("td", { class: "num forte", text: brl(i.subtotal) })))),
         h("tfoot", null, h("tr", null, h("td", { colspan: "3", class: "forte", text: "Total" }), h("td", { class: "num forte", text: brl(p.total) }))))),
-      h("label", { class: "campo" }, "Status", seletorStatus(p)),
+      h("div", { class: "campo" }, ehAdmin() ? "Situação do pedido" : "Situação do pedido (só a administradora muda)", seletorStatus(p)),
       h("div", { class: "grade-2" },
-        h("label", { class: "campo" }, "Prazo (até o dia)", prazo),
-        h("label", { class: "campo" }, "Horário combinado", entrega)),
-      p.entrega_tipo === "envio" || p.codigo_rastreio ? h("label", { class: "campo" }, "Código de rastreio (Correios)", rastreio) : null,
+        h("label", { class: "campo" }, "Dia e hora da entrega", entrega, h("span", { class: "ajuda", text: "Vai para a Google Agenda e aparece no acompanhamento da cliente." })),
+        h("label", { class: "campo" }, "Prazo máximo", prazo, h("span", { class: "ajuda", text: "Depois desse dia o pedido aparece como atrasado." }))),
       h("label", { class: "check" }, prio, "Pedido prioritário"),
-      h("label", { class: "campo" }, "Observações", obs)),
+      h("label", { class: "campo" }, "Observações", obs),
+      h("h3", { text: "Acompanhamento", style: "font-size:1rem;margin-top:8px" }), trilha(p), linhaDoTempo(p)),
     h("footer", null,
-      cli.whatsapp ? h("a", { class: "btn btn-sec", href: linkZap(cli.whatsapp, textoZap), target: "_blank", rel: "noopener noreferrer" }, ic("conversa"), "WhatsApp") : null,
-      ehAdmin() ? h("button", { class: "btn btn-sec", onclick: () => { fechar("gaveta"); abrirBoleto(p.id); } }, ic("boletos"), "Boleto") : null,
+      cli.whatsapp ? h("a", { class: "btn btn-sec", href: linkZap(cli.whatsapp, textoZap), target: "_blank", rel: "noopener noreferrer" }, ic("conversa"), "Avisar no WhatsApp") : null,
       agendar, salvar));
   abrir("gaveta");
 }
@@ -1062,10 +1337,8 @@ function abrirNovoPedido() {
   linhaItem();
 
   const prazo = h("input", { type: "date", min: hojeISO() });
-  const pag = h("select", null, ["", "Pix", "Cartão", "Boleto", "Dinheiro"].map((v) => h("option", { value: v, text: v || "—" })));
-  const local = h("select", null, Object.entries(ENTREGA).filter(([v]) => v !== "retirada").map(([v, t]) => h("option", { value: v, text: t })));
-  const quando = h("select", null, h("option", { value: "agora", text: "Pagar agora" }), h("option", { value: "na_entrega", text: "Pagar ao receber" }));
-  const endereco = h("input", { type: "text", maxlength: "400", placeholder: "Rua, número, bairro, cidade - UF, CEP" });
+  const pag = h("select", null, ["Pix", "Boleto", "Dinheiro"].map((v) => h("option", { value: v, text: v + " (já recebido)" })));
+  const endereco = h("input", { type: "text", maxlength: "400", placeholder: "Rua, número, bairro (Fortaleza)" });
   const prio = h("input", { type: "checkbox" });
   const obs = h("textarea", { rows: "2", maxlength: "1000" });
   const erroEl = h("div", { class: "erro-bloco oculto", role: "alert" });
@@ -1077,9 +1350,9 @@ function abrirNovoPedido() {
       h("label", { class: "campo" }, "Cliente", selCliente), novaCli,
       h("div", null, h("div", { class: "campo", style: "margin-bottom:8px", text: "Itens" }), itensBox,
         h("button", { class: "btn btn-fan btn-mini", type: "button", onclick: linhaItem, style: "margin-top:8px" }, ic("mais"), "Adicionar item")),
-      h("div", { class: "grade-3" }, h("label", { class: "campo" }, "Prazo de entrega", prazo), h("label", { class: "campo" }, "Pagamento", pag), h("label", { class: "campo" }, "Entrega", local)),
-      h("label", { class: "campo" }, "Quando paga", quando),
-      h("label", { class: "campo" }, "Endereço da entrega", endereco),
+      h("p", { class: "ajuda", text: "Use para vendas fechadas fora do site (WhatsApp, Instagram). Lance só depois de receber o pagamento." }),
+      h("div", { class: "grade-2" }, h("label", { class: "campo" }, "Prazo de entrega", prazo), h("label", { class: "campo" }, "Pagamento", pag)),
+      h("label", { class: "campo" }, "Endereço da entrega (só Fortaleza)", endereco),
       h("label", { class: "check" }, prio, "Prioridade"),
       h("label", { class: "campo" }, "Observações", obs),
       h("div", { class: "total-previa" }, h("span", { text: "Total previsto (o banco confere)" }), totalEl), erroEl),
@@ -1090,7 +1363,7 @@ function abrirNovoPedido() {
     erroEl.classList.add("oculto");
     const falha = (t) => { erroEl.textContent = t; erroEl.classList.remove("oculto"); };
     const dados = { cliente_id: selCliente.value || null, prazo_entrega: prazo.value || null, pagamento: pag.value || null,
-      entrega_tipo: local.value, endereco_entrega: endereco.value.trim() || null, pagamento_quando: quando.value, cidade: null, prioridade: prio.checked, observacoes: obs.value.trim() || null, itens: [] };
+      endereco_entrega: endereco.value.trim() || null, cidade: null, prioridade: prio.checked, observacoes: obs.value.trim() || null, itens: [] };
     if (!dados.cliente_id) {
       const n = nome.value.trim(), z = normalizaZap(zap.value);
       if (n.length < 2) return falha("Escreva o nome da cliente.");
@@ -1130,7 +1403,7 @@ function abrirNovoPedido() {
 function linhasPlanilha() {
   const linhas = [];
   S.pedidos
-    .filter((p) => S.planilhaMes === "todos" || mesChave(p.criado_em) === S.planilhaMes)
+    .filter((p) => (S.planilhaMes === "todos" || mesChave(p.criado_em) === S.planilhaMes) && (!p.pagamento_status || p.pagamento_status === "aprovado"))
     .slice().sort((a, b) => a.numero - b.numero)
     .forEach((p) => (p.itens_pedido || []).forEach((i) => linhas.push({
       numero: p.numero, data: p.criado_em, cliente: p.clientes ? p.clientes.nome : "", produto: i.produto_nome,
@@ -1162,7 +1435,8 @@ function telaPlanilha() {
     h("div", { class: "filtros nao-imprime" }, sel,
       h("button", { class: "btn btn-sec btn-mini", onclick: () => exportarCSVPlanilha(linhas) }, ic("download"), "CSV"),
       h("button", { class: "btn btn-sec btn-mini", onclick: imprimirPlanilha }, ic("imprimir"), "Imprimir"),
-      h("button", { class: "btn btn-pri btn-mini", onclick: () => baixarPDF(linhas, totQtd, totVal) }, ic("download"), "Baixar PDF")));
+      h("button", { class: "btn btn-sec btn-mini", onclick: () => baixarPDF(linhas, totQtd, totVal) }, ic("download"), "Baixar PDF"),
+      ehAdmin() ? h("button", { class: "btn btn-pri btn-mini", onclick: enviarParaPlanilhas, title: "Cria ou atualiza a planilha “Nuvella — Pedidos” no Google Planilhas" }, ic("planilha"), "Google Planilhas") : null));
 
   let corpo;
   if (S.carregando) corpo = esqueleto(10, 30);
@@ -1176,6 +1450,17 @@ function telaPlanilha() {
     h("tfoot", null, h("tr", null, h("td", { colspan: "5", text: "Total (sem cancelados)" }), h("td", { class: "num", text: fmtInt.format(totQtd) }), h("td", null), h("td", { class: "num", text: brl(totVal) })))));
 
   return h("div", { class: "cartao" }, cabeca, corpo);
+}
+
+async function enviarParaPlanilhas(e) {
+  if (!S.google.conectado) { avisar("Conecte a conta Google na aba Agenda de entregas primeiro.", "erro"); return; }
+  const b = e.currentTarget; b.disabled = true;
+  try {
+    const r = await API.google("planilha");
+    avisar(r.pedidos + " pedido(s) e " + r.itens + " item(ns) na planilha “Nuvella — Pedidos”.");
+    if (r.planilha && /^https:\/\/docs\.google\.com\//.test(r.planilha)) window.open(r.planilha, "_blank", "noopener");
+  } catch (err) { avisar(mensagemErro(err), "erro"); }
+  finally { b.disabled = false; }
 }
 
 function imprimirPlanilha() {
@@ -1234,7 +1519,7 @@ function exportarCSVPlanilha(linhas) {
     linhas.map((l) => [l.numero, new Date(l.data).toLocaleDateString("pt-BR"), l.cliente, l.produto, l.cor, l.qtd, numBR(l.unit), numBR(l.valor), STATUS[l.status].rot]));
 }
 function exportarCSVPedidos(lista) {
-  baixarCSV("pedidos-toque-de-mae.csv", ["Nº", "Data", "Cliente", "WhatsApp", "Itens", "Total", "Prazo", "Status", "Origem", "Pagamento"],
+  baixarCSV("pedidos-nuvella.csv", ["Nº", "Data", "Cliente", "WhatsApp", "Itens", "Total", "Prazo", "Status", "Origem", "Pagamento"],
     lista.map((p) => [p.numero, fmtDataHora(p.criado_em), p.clientes ? p.clientes.nome : "", p.clientes ? p.clientes.whatsapp : "", resumoItens(p), numBR(p.total), p.prazo_entrega ? fmtData(p.prazo_entrega) : "", STATUS[p.status].rot, p.origem, p.pagamento || ""]));
 }
 
@@ -1245,9 +1530,11 @@ let buscaClientes = "";
 function telaClientes() {
   const stats = new Map();
   S.pedidos.forEach((p) => {
-    const s = stats.get(p.cliente_id) || { n: 0, total: 0, ultimo: null };
-    if (p.status !== "cancelado") { s.n++; s.total += Number(p.total); }
+    const s = stats.get(p.cliente_id) || { n: 0, total: 0, ultimo: null, aberto: null };
+    if (confirmado(p)) { s.n++; s.total += Number(p.total); }
     if (!s.ultimo || p.criado_em > s.ultimo) s.ultimo = p.criado_em;
+    // pedido em andamento mais recente: é o que a cliente está acompanhando
+    if ((ABERTOS.includes(p.status) || aguardandoPagamento(p)) && (!s.aberto || p.criado_em > s.aberto.criado_em)) s.aberto = p;
     stats.set(p.cliente_id, s);
   });
   const termo = buscaClientes.trim().toLowerCase();
@@ -1261,14 +1548,17 @@ function telaClientes() {
   if (S.carregando) corpo = esqueleto(8, 34);
   else if (!lista.length) corpo = vazio("clientes", termo ? "Ninguém encontrado" : "Nenhuma cliente ainda", termo ? "Tente outro nome ou número." : "Clientes entram aqui sozinhas quando pedem pelo site.");
   else corpo = h("div", { class: "tabela-wrap" }, h("table", null,
-    h("thead", null, h("tr", null, h("th", { text: "Cliente" }), h("th", { text: "WhatsApp" }), h("th", { text: "Cidade" }), h("th", { class: "num", text: "Pedidos" }), h("th", { class: "num", text: "Total gasto" }), h("th", { text: "Último pedido" }))),
+    h("thead", null, h("tr", null, h("th", { text: "Cliente" }), h("th", { text: "WhatsApp" }), h("th", { text: "Cidade" }), h("th", { class: "num", text: "Pedidos" }), h("th", { class: "num", text: "Total gasto" }), h("th", { text: "Acompanhamento" }))),
     h("tbody", null, lista.map((c) => {
       const s = stats.get(c.id) || { n: 0, total: 0, ultimo: null };
       const tr = h("tr", { class: "linha-click" },
         h("td", { class: "forte", text: c.nome }),
         h("td", null, c.whatsapp ? h("a", { href: linkZap(c.whatsapp, "Olá, " + c.nome + "! Aqui é da Nuvella."), target: "_blank", rel: "noopener noreferrer" }, fmtZap(c.whatsapp)) : "—"),
         h("td", { text: c.cidade || "—" }), h("td", { class: "num", text: s.n }), h("td", { class: "num forte", text: brl(s.total) }),
-        h("td", { text: s.ultimo ? fmtData(s.ultimo) : "—" }));
+        h("td", { style: "min-width:190px" }, s.aberto
+          ? [h("div", { class: "etqs" }, h("span", { class: "forte", text: "#" + s.aberto.numero }), aguardandoPagamento(s.aberto) ? seloPagamento(s.aberto) : etiqueta(s.aberto.status), seloAtraso(s.aberto)), trilha(s.aberto),
+             s.aberto.entrega_em ? h("div", { class: "fraco", text: "Entrega: " + fmtDataHora(s.aberto.entrega_em) }) : null]
+          : h("span", { class: "fraco", text: s.ultimo ? "Nada em aberto · último em " + fmtData(s.ultimo) : "—" })));
       tr.addEventListener("click", (e) => { if (!e.target.closest("a")) abrirCliente(c.id); });
       return tr;
     }))));
@@ -1290,9 +1580,14 @@ function abrirCliente(id) {
         h("dt", { text: "E-mail" }), h("dd", { text: c.email || "—" }),
         h("dt", { text: "Endereço" }), h("dd", { text: enderecoCliente(c) || c.cidade || "—" }),
         h("dt", { text: "Observações" }), h("dd", { text: c.observacoes || "—" }),
-        h("dt", { text: "Total gasto" }), h("dd", { class: "forte", text: brl(pedidos.filter((p) => p.status !== "cancelado").reduce((s, p) => s + Number(p.total), 0)) })),
-      h("h3", { text: "Histórico de pedidos", style: "font-size:1.05rem" }),
-      pedidos.length ? tabelaPedidos(pedidos, true) : h("p", { class: "ajuda", text: "Nenhum pedido ainda." })),
+        h("dt", { text: "Total gasto" }), h("dd", { class: "forte", text: brl(pedidos.filter(confirmado).reduce((s, p) => s + Number(p.total), 0)) })),
+      h("h3", { text: "Acompanhamento dos pedidos", style: "font-size:1.05rem" }),
+      pedidos.length ? h("div", { class: "lista" }, pedidos.map((p) => h("div", { class: "item linha-click", tabindex: "0", onclick: () => abrirPedido(p.id), onkeydown: (e) => { if (e.key === "Enter") abrirPedido(p.id); } },
+        h("div", { class: "meio" },
+          h("div", { class: "etqs" }, h("b", { text: "#" + p.numero + " · " + brl(p.total), style: "display:inline" }), etiqueta(p.status), seloPagamento(p), seloAtraso(p)),
+          trilha(p),
+          h("span", { text: fmtData(p.criado_em) + " · " + resumoItens(p) + (p.entrega_em ? " · entrega " + fmtDataHora(p.entrega_em) : p.prazo_entrega ? " · prazo " + fmtData(p.prazo_entrega) : "") })),
+        h("span", { class: "btn btn-fan btn-mini" }, "Abrir")))) : h("p", { class: "ajuda", text: "Nenhum pedido ainda." })),
     h("footer", null,
       c.whatsapp ? h("a", { class: "btn btn-sec", href: linkZap(c.whatsapp, "Olá, " + c.nome + "! Aqui é da Nuvella."), target: "_blank", rel: "noopener noreferrer" }, ic("conversa"), "WhatsApp") : null,
       h("button", { class: "btn btn-pri", onclick: () => { fechar("gaveta"); editarCliente(c); } }, ic("lapis"), "Editar")));
@@ -1352,8 +1647,9 @@ function editarCliente(c) {
    TELA: Produtos (controle de valores)
    --------------------------------------------------------- */
 const CATEGORIAS = {
-  simples: "Toucas de cetim simples", premium: "Toucas premium", faixa: "Toucas com faixa",
-  duplas: "Toucas duplas", acessorios: "Acessórios", kits: "Kits e combos"
+  simples: "Toucas de cetim simples", premium: "Premium: kits touca + xuxinha", faixa: "Toucas com faixa",
+  duplas: "Toucas duplas com faixa", reguladora: "Toucas duplas com reguladora", acessorios: "Acessórios", kits: "Kits e combos (antigo)",
+  monte: "Monte a sua (escolha de cor, fora da lista)"
 };
 // fotos "img/..." ficam na pasta da loja, um nível acima do painel
 const fotoSrc = (url) => !url ? "" : /^img\//.test(url) ? "../" + url : url;
@@ -1372,7 +1668,7 @@ function telaProdutos() {
   const pouco = S.produtos.filter((p) => p.ativo && p.estoque > 0 && p.estoque <= 3).length;
 
   const chips = h("div", { class: "filtros", role: "group", "aria-label": "Filtrar por categoria" },
-    [["todos", "Todos"], ...Object.entries(CATEGORIAS)].map(([k, rot]) =>
+    [["todos", "Todos"], ...Object.entries(CATEGORIAS).filter(([k]) => k !== "kits" || S.produtos.some((p) => p.categoria === "kits"))].map(([k, rot]) =>
       h("button", { class: "chip", "aria-pressed": String(filtroProdutos.cat === k), onclick: () => { filtroProdutos.cat = k; render(); } },
         rot, h("span", { class: "n", text: "(" + (k === "todos" ? S.produtos.length : S.produtos.filter((p) => p.categoria === k).length) + ")" }))));
   const busca = h("input", { type: "search", placeholder: "Buscar produto", value: filtroProdutos.busca, "aria-label": "Buscar produtos" });
@@ -1426,7 +1722,7 @@ const listaDeTexto = (t) => [...new Set(String(t || "").split(",").map((s) => s.
 function editarProduto(p) {
   const nome = h("input", { type: "text", maxlength: "80", value: p ? p.nome : "" });
   const codigo = h("input", { type: "text", maxlength: "40", value: p ? p.codigo : "", placeholder: "ex: touca-floral", disabled: !!p });
-  const categoria = h("select", null, Object.entries(CATEGORIAS).map(([k, t]) => h("option", { value: k, text: t, selected: p ? p.categoria === k : k === "simples" })));
+  const categoria = h("select", null, Object.entries(CATEGORIAS).filter(([k]) => k !== "kits" || (p && p.categoria === "kits")).map(([k, t]) => h("option", { value: k, text: t, selected: p ? p.categoria === k : k === "simples" })));
   const descricao = h("textarea", { rows: "4", maxlength: "1500", value: p ? p.descricao || "" : "" });
   const preco = h("input", { type: "number", min: "0", step: "0.01", value: p ? p.preco : "" });
   const atac = h("input", { type: "number", min: "0", step: "0.01", value: p && p.preco_atacado !== null && p.preco_atacado !== undefined ? p.preco_atacado : "" });
@@ -1540,28 +1836,73 @@ function telaOpinioes() {
 /* ---------------------------------------------------------
    TELA: Agenda (Google Agenda via Edge Function)
    --------------------------------------------------------- */
-let cacheEventos = { carregado: false, lista: [], erro: null, carregando: false };
-async function carregarEventos() {
-  cacheEventos.carregando = true; if (S.tela === "agenda") render();
+/* ---------------------------------------------------------
+   TELA: Agenda de entregas — calendário do mês
+   Mostra as entregas dos pedidos (dia marcado ou prazo) e os
+   compromissos da Google Agenda. O que é criado aqui vai para a
+   Google Agenda (pela função "google"), e cada pedido com dia de
+   entrega entra lá sozinho e muda junto com o pedido.
+   --------------------------------------------------------- */
+const DIAS_SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+let AG = { mes: mesChave(new Date()), dia: hojeISO(), visao: "mes" };
+let cacheEventos = { chave: null, lista: [], erro: null, carregando: false };
+const isoDia = (d) => mesChave(d) + "-" + String(d.getDate()).padStart(2, "0");
+// intervalo visível do calendário (semanas completas do mês)
+function gradeDoMes(chave) {
+  const [a, m] = chave.split("-").map(Number);
+  const primeiro = new Date(a, m - 1, 1);
+  const inicio = new Date(a, m - 1, 1 - primeiro.getDay());
+  const ultimo = new Date(a, m, 0);
+  const fim = new Date(a, m - 1, ultimo.getDate() + (6 - ultimo.getDay()));
+  const dias = [];
+  for (let d = new Date(inicio); d <= fim; d.setDate(d.getDate() + 1)) dias.push(new Date(d));
+  return { dias, inicio, fim: new Date(fim.getFullYear(), fim.getMonth(), fim.getDate() + 1) };
+}
+async function carregarEventos(forcar) {
+  const { inicio, fim } = gradeDoMes(AG.mes);
+  const chave = AG.mes;
+  if (!forcar && cacheEventos.chave === chave && !cacheEventos.erro) return;
+  cacheEventos = { chave, lista: cacheEventos.chave === chave ? cacheEventos.lista : [], erro: null, carregando: true };
+  if (S.tela === "agenda") render();
   try {
-    const r = await API.google("listar_eventos", { de: new Date().toISOString(), ate: new Date(Date.now() + 45 * 864e5).toISOString() });
-    cacheEventos = { carregado: true, lista: r.eventos || [], erro: null, carregando: false };
-  } catch (e) { cacheEventos = { carregado: true, lista: [], erro: mensagemErro(e), carregando: false }; }
+    const r = await API.google("listar_eventos", { de: inicio.toISOString(), ate: fim.toISOString() });
+    if (cacheEventos.chave !== chave) return; // trocou de mês no meio
+    cacheEventos = { chave, lista: r.eventos || [], erro: null, carregando: false };
+  } catch (e) { cacheEventos = { chave, lista: [], erro: mensagemErro(e), carregando: false }; }
   if (S.tela === "agenda") render();
 }
+// tudo o que cai em cada dia: entregas dos pedidos + compromissos do Google
+function itensDaAgenda() {
+  const porDia = new Map();
+  const por = (dia, item) => { if (!porDia.has(dia)) porDia.set(dia, []); porDia.get(dia).push(item); };
+  const pedidosNaAgenda = new Set();
+  S.pedidos.filter((p) => confirmado(p) && p.status !== "cancelado" && diaEntrega(p)).forEach((p) => {
+    pedidosNaAgenda.add(p.id);
+    por(diaEntrega(p), { tipo: "entrega", pedido: p, hora: p.entrega_em ? new Date(p.entrega_em) : null,
+      titulo: "#" + p.numero + " · " + (p.clientes ? p.clientes.nome : ""), concluido: p.status === "concluido", atrasado: estaAtrasado(p), marcado: !!p.entrega_em });
+  });
+  (cacheEventos.lista || []).forEach((e) => {
+    if (e.pedido_id && pedidosNaAgenda.has(e.pedido_id)) return; // já aparece como entrega
+    const ini = e.dia_inteiro ? dataLocal(String(e.inicio).slice(0, 10)) : new Date(e.inicio);
+    por(isoDia(ini), { tipo: "google", evento: e, hora: e.dia_inteiro ? null : ini, titulo: e.titulo });
+  });
+  porDia.forEach((l) => l.sort((a, b) => (a.hora ? +a.hora : -1) - (b.hora ? +b.hora : -1)));
+  return porDia;
+}
+const horaTxt = (d) => d ? d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
 
 function telaAgenda() {
   const g = S.google;
   const conexao = h("div", { class: "cartao" },
-    h("header", null, h("h2", { text: "Google Agenda e Drive" })),
+    h("header", null, h("h2", { text: "Google Agenda e Planilhas" })),
     !g.verificado ? esqueleto(1, 40) :
     h("div", { class: "conexao" },
       h("span", { class: "ponto" + (g.conectado ? " on" : "") }),
       h("div", { class: "txt" },
         h("b", { text: g.conectado ? "Conectado" + (g.email ? " a " + g.email : "") : "Não conectado" }),
         h("div", { class: "ajuda", text: g.conectado
-          ? "Pedidos com prazo entram na agenda sozinhos. Boletos vão para a pasta “Toque de Mãe — Boletos” no Drive."
-          : g.erro && !/Conecte/.test(g.erro) ? "A integração ainda não está publicada no Supabase (" + g.erro + "). Veja o LEIA-ME." : "Conecte a conta Google da loja para agendar entregas e guardar boletos." })),
+          ? "Cada pedido com dia de entrega (ou prazo) entra na agenda sozinho e muda junto quando você muda o pedido. A planilha “Nuvella — Pedidos” é atualizada pela aba Planilha."
+          : g.erro && !/Conecte/.test(g.erro) ? "A integração ainda não está publicada no Supabase (" + g.erro + "). Veja o LEIA-ME." : "Conecte a conta Google da loja para agendar as entregas e mandar os pedidos para o Google Planilhas." })),
       g.conectado
         ? [h("button", { class: "btn btn-sec btn-mini", onclick: async (e) => {
               e.currentTarget.disabled = true;
@@ -1577,131 +1918,344 @@ function telaAgenda() {
               try { location.href = await API.googleConectar(); } catch (err) { avisar(mensagemErro(err), "erro"); e.currentTarget.disabled = false; }
             } }, ic("agenda"), "Conectar Google") : h("span", { class: "ajuda", text: "Peça para a administradora conectar." })));
 
-  if (g.conectado && !cacheEventos.carregado && !cacheEventos.carregando) setTimeout(carregarEventos, 0);
 
-  // Lista de eventos agrupada por dia
-  let lista;
-  if (!g.conectado) lista = vazio("agenda", "Agenda desconectada", "Depois de conectar, as entregas e compromissos aparecem aqui.");
-  else if (cacheEventos.carregando || !cacheEventos.carregado) lista = esqueleto(5, 40);
-  else if (cacheEventos.erro) lista = h("div", { class: "erro-bloco" }, ic("alerta"), cacheEventos.erro);
-  else if (!cacheEventos.lista.length) lista = vazio("agenda", "Nada nos próximos 45 dias", "Crie um compromisso ou defina prazos nos pedidos.");
-  else {
-    const grupos = new Map();
-    cacheEventos.lista.forEach((e) => {
-      const dia = String(e.inicio).slice(0, 10);
-      if (!grupos.has(dia)) grupos.set(dia, []);
-      grupos.get(dia).push(e);
-    });
-    lista = h("div", null, [...grupos.entries()].map(([dia, evs]) => {
-      const d = dataLocal(dia);
-      return [h("div", { class: "dia-agenda", text: d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }) }),
-        h("div", { class: "lista" }, evs.map((e) => h("div", { class: "item" },
-          h("div", { class: "data" }, h("b", { text: d.getDate() }), h("small", { text: MESES[d.getMonth()] })),
-          h("div", { class: "meio" }, h("b", { text: e.titulo }), h("span", { text: e.dia_inteiro ? "Dia inteiro" : new Date(e.inicio).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + (e.fim ? " – " + new Date(e.fim).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "") })),
-          e.pedido_id && S.pedidos.some((p) => p.id === e.pedido_id) ? h("button", { class: "btn btn-fan btn-mini", onclick: () => abrirPedido(e.pedido_id) }, "Ver pedido") : null,
-          e.link && /^https:\/\/(www\.)?google\.com\//.test(e.link) ? h("a", { class: "btn btn-fan btn-mini", href: e.link, target: "_blank", rel: "noopener noreferrer", "aria-label": "Abrir no Google Agenda" }, ic("link")) : null)))];
+  if (g.conectado && cacheEventos.chave !== AG.mes && !cacheEventos.carregando) setTimeout(() => carregarEventos(), 0);
+  const porDia = itensDaAgenda();
+  const [ano, mes] = AG.mes.split("-").map(Number);
+  const mudarMes = (delta) => { const d = new Date(ano, mes - 1 + delta, 1); AG.mes = mesChave(d); AG.dia = delta === 0 ? hojeISO() : isoDia(d); if (delta === 0) AG.mes = mesChave(new Date()); render(); };
+
+  // ---------- grade do mês ----------
+  const { dias } = gradeDoMes(AG.mes);
+  const chip = (it) => h("button", { type: "button", class: "ev " + (it.tipo === "google" ? "ev-google" : it.atrasado ? "ev-atraso" : it.concluido ? "ev-ok" : it.marcado ? "ev-entrega" : "ev-prazo"),
+    title: (it.hora ? horaTxt(it.hora) + " · " : "") + it.titulo + (it.tipo === "entrega" && !it.marcado ? " (prazo, sem hora marcada)" : ""),
+    onclick: (e) => { e.stopPropagation(); if (it.tipo === "entrega") abrirPedido(it.pedido.id); else { AG.dia = isoDia(it.hora || dataLocal(String(it.evento.inicio).slice(0, 10))); render(); } } },
+    it.hora ? h("b", { text: horaTxt(it.hora) }) : null, h("span", { text: it.titulo }));
+  const grade = h("div", { class: "cal", role: "grid", "aria-label": "Calendário de " + rotuloMes(AG.mes) },
+    DIAS_SEMANA.map((d) => h("div", { class: "cal-sem", role: "columnheader", text: d })),
+    dias.map((d) => {
+      const iso = isoDia(d), itens = porDia.get(iso) || [];
+      const fora = d.getMonth() !== mes - 1;
+      const cel = h("div", { class: "cal-dia" + (fora ? " fora" : "") + (iso === hojeISO() ? " hoje" : "") + (iso === AG.dia ? " sel" : ""), role: "gridcell", tabindex: "0", "aria-label": d.toLocaleDateString("pt-BR", { day: "numeric", month: "long" }) + ", " + itens.length + " item(ns)",
+        onclick: () => { AG.dia = iso; render(); }, onkeydown: (e) => { if (e.key === "Enter") { AG.dia = iso; render(); } } },
+        h("span", { class: "n", text: d.getDate() }),
+        itens.slice(0, 3).map(chip),
+        itens.length > 3 ? h("span", { class: "mais", text: "+" + (itens.length - 3) + " mais" }) : null);
+      return cel;
     }));
-  }
 
-  // Novo compromisso
-  const titulo = h("input", { type: "text", maxlength: "120", placeholder: "Ex: Comprar cetim no centro" });
-  const ini = h("input", { type: "datetime-local" });
-  const fim = h("input", { type: "datetime-local" });
+  const legenda = h("div", { class: "legenda" },
+    h("span", null, h("i", { style: "background:var(--rosa-forte)" }), "Entrega marcada"),
+    h("span", null, h("i", { style: "background:#F3DDE3;outline:1px solid #E2B3BE" }), "Prazo (sem hora)"),
+    h("span", null, h("i", { style: "background:var(--atraso)" }), "Atrasado"),
+    h("span", null, h("i", { style: "background:var(--ok)" }), "Concluído"),
+    h("span", null, h("i", { style: "background:#E6EEF9;outline:1px solid #9DB8E3" }), "Google Agenda"));
+
+  const cartaoCal = h("div", { class: "cartao" },
+    h("header", null,
+      h("h2", { text: rotuloMes(AG.mes) }),
+      h("div", { class: "acoes-op" },
+        h("button", { class: "btn btn-sec btn-mini", "aria-label": "Mês anterior", onclick: () => mudarMes(-1) }, "‹"),
+        h("button", { class: "btn btn-sec btn-mini", onclick: () => mudarMes(0) }, "Hoje"),
+        h("button", { class: "btn btn-sec btn-mini", "aria-label": "Próximo mês", onclick: () => mudarMes(1) }, "›"),
+        g.conectado ? h("button", { class: "btn btn-fan btn-mini", onclick: () => carregarEventos(true) }, ic("sync"), cacheEventos.carregando ? "Atualizando…" : "Atualizar") : null)),
+    legenda,
+    cacheEventos.erro ? h("div", { class: "erro-bloco", style: "margin-bottom:12px" }, ic("alerta"), "Google Agenda: " + cacheEventos.erro) : null,
+    !g.conectado && g.verificado ? h("p", { class: "ajuda", style: "margin-bottom:12px", text: "Mostrando só as entregas dos pedidos. Conecte o Google para ver e criar compromissos aqui e lá." }) : null,
+    grade);
+
+  // ---------- painel do dia escolhido ----------
+  const dSel = dataLocal(AG.dia);
+  const doDia = porDia.get(AG.dia) || [];
+  const listaDia = !doDia.length ? h("p", { class: "ajuda", text: "Nada neste dia." }) : h("div", { class: "lista" }, doDia.map((it) => h("div", { class: "item" },
+    h("div", { class: "data", style: "width:60px" }, h("b", { text: it.hora ? horaTxt(it.hora) : "dia", style: "font-size:.85rem" }), h("small", { text: it.tipo === "google" ? "google" : "entrega" })),
+    h("div", { class: "meio" }, h("b", { text: it.titulo }),
+      h("span", { text: it.tipo === "entrega" ? resumoItens(it.pedido) + " · " + (STATUS[it.pedido.status] || {}).rot + (it.marcado ? "" : " · só prazo, marque a hora") + (it.pedido.google_evento_id ? " · na Google Agenda" : "") : it.evento.dia_inteiro ? "Dia inteiro" : horaTxt(it.hora) + (it.evento.fim ? " – " + horaTxt(new Date(it.evento.fim)) : "") })),
+    it.tipo === "entrega" ? h("button", { class: "btn btn-fan btn-mini", onclick: () => abrirPedido(it.pedido.id) }, "Abrir") : null,
+    it.tipo === "google" && it.evento.link && /^https:\/\/(www\.)?google\.com\//.test(it.evento.link) ? h("a", { class: "btn btn-fan btn-mini", href: it.evento.link, target: "_blank", rel: "noopener noreferrer", "aria-label": "Abrir no Google Agenda" }, ic("link")) : null,
+    it.tipo === "google" && ehAdmin() ? h("button", { class: "btn btn-fan btn-mini perigo", "aria-label": "Apagar compromisso", onclick: async () => {
+      if (!confirm("Apagar “" + it.titulo + "” da Google Agenda?")) return;
+      try { await API.google("remover_compromisso", { evento_id: it.evento.id }); avisar("Compromisso apagado da Google Agenda."); carregarEventos(true); } catch (e) { avisar(mensagemErro(e), "erro"); }
+    } }, ic("lixo")) : null)));
+
+  // novo compromisso já no dia escolhido (vai direto para a Google Agenda)
+  const titulo = h("input", { type: "text", maxlength: "120", placeholder: "Ex.: Comprar cetim no centro" });
+  const hIni = h("input", { type: "time", value: "09:00" });
+  const hFim = h("input", { type: "time", value: "10:00" });
   const desc = h("textarea", { rows: "2", maxlength: "1000" });
-  const btn = h("button", { class: "btn btn-pri", type: "submit", disabled: !g.conectado }, ic("mais"), "Criar na agenda");
+  const btn = h("button", { class: "btn btn-pri", type: "submit", disabled: !g.conectado }, ic("mais"), "Criar na Google Agenda");
   const form = h("form", { novalidate: true, style: "display:flex;flex-direction:column;gap:12px" },
-    h("label", { class: "campo" }, "Título", titulo), h("div", { class: "grade-2" }, h("label", { class: "campo" }, "Início", ini), h("label", { class: "campo" }, "Fim", fim)),
-    h("label", { class: "campo" }, "Detalhes", desc), btn);
+    h("label", { class: "campo" }, "Compromisso", titulo),
+    h("div", { class: "grade-2" }, h("label", { class: "campo" }, "Início", hIni), h("label", { class: "campo" }, "Fim", hFim)),
+    h("label", { class: "campo" }, "Detalhes", desc), btn,
+    !g.conectado ? h("span", { class: "ajuda", text: "Conecte o Google para criar compromissos." }) : null);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!titulo.value.trim() || !ini.value) { avisar("Preencha o título e o início.", "erro"); return; }
-    const i = new Date(ini.value), f = fim.value ? new Date(fim.value) : new Date(i.getTime() + 3600e3);
-    if (f <= i) { avisar("O fim precisa ser depois do início.", "erro"); return; }
+    if (!titulo.value.trim() || !hIni.value) { avisar("Escreva o compromisso e a hora de início.", "erro"); return; }
+    const i = new Date(AG.dia + "T" + hIni.value), f = new Date(AG.dia + "T" + (hFim.value || hIni.value));
+    if (f <= i) f.setTime(i.getTime() + 3600e3);
     btn.disabled = true;
     try {
       await API.google("criar_compromisso", { titulo: titulo.value.trim(), inicio: i.toISOString(), fim: f.toISOString(), descricao: desc.value.trim() });
-      avisar("Compromisso criado na Google Agenda."); form.reset(); carregarEventos();
-    } catch (err) { avisar(mensagemErro(err), "erro"); }
-    finally { btn.disabled = false; }
+      avisar("Compromisso criado na Google Agenda."); carregarEventos(true);
+    } catch (err) { avisar(mensagemErro(err), "erro"); btn.disabled = false; }
   });
 
-  return [conexao, h("div", { class: "duas" },
-    h("div", { class: "cartao" }, h("header", null, h("h2", { text: "Próximos 45 dias" }), g.conectado ? h("button", { class: "btn btn-fan btn-mini", onclick: carregarEventos }, ic("sync"), "Atualizar") : null), lista),
-    h("div", { class: "cartao" }, h("header", null, h("h2", { text: "Novo compromisso" })), form))];
+  const cartaoDia = h("div", { class: "cartao" },
+    h("header", null, h("h2", { text: dSel.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase()) })),
+    listaDia,
+    h("h3", { text: "Novo compromisso neste dia", style: "font-size:1rem;margin:20px 0 10px" }), form);
+
+  // pedidos pagos sem dia de entrega marcado: é daqui que a admin agenda
+  const semDia = S.pedidos.filter((p) => ["novo", "em_andamento", "pronto"].includes(p.status) && confirmado(p) && !p.entrega_em)
+    .sort((a, b) => (a.prazo_entrega || "9999").localeCompare(b.prazo_entrega || "9999"));
+  const cartaoSemDia = h("div", { class: "cartao" },
+    h("header", null, h("h2", { text: "Pagos sem dia de entrega" }), h("p", { class: "sub", text: "Toque no pedido, marque o dia e a hora e salve: vai para a Google Agenda e para o acompanhamento da cliente." })),
+    S.carregando ? esqueleto(3, 40) : !semDia.length ? h("p", { class: "ajuda", text: "Todos os pedidos pagos já têm dia de entrega." })
+      : h("div", { class: "lista" }, semDia.slice(0, 12).map((p) => h("div", { class: "item linha-click", tabindex: "0", onclick: () => abrirPedido(p.id), onkeydown: (e) => { if (e.key === "Enter") abrirPedido(p.id); } },
+          h("div", { class: "meio" }, h("b", { text: "#" + p.numero + " · " + (p.clientes ? p.clientes.nome : "") }),
+            h("span", { text: resumoItens(p) + (p.prazo_entrega ? " · prazo " + fmtData(p.prazo_entrega) : " · sem prazo") })),
+          seloAtraso(p), h("span", { class: "btn btn-sec btn-mini" }, ic("agenda"), "Marcar dia")))));
+
+  return [conexao, h("div", { class: "agenda-grade" }, cartaoCal, h("div", { style: "display:flex;flex-direction:column;gap:16px" }, cartaoDia, cartaoSemDia))];
 }
 
 /* ---------------------------------------------------------
-   TELA: Boletos (arquivo no Google Drive)
+   TELA: Funil de tráfego
+   Visitas do site → viu produto → carrinho → checkout → pedido → pago,
+   no total e por origem (utm_source ou o site que mandou a visita).
+   Os números vêm do banco (funil_trafego, só admin).
    --------------------------------------------------------- */
-function telaBoletos() {
-  const lista = S.boletos || [];
-  let corpo;
-  if (S.carregando) corpo = esqueleto(5, 34);
-  else if (!lista.length) corpo = vazio("boletos", "Nenhum boleto", "Envie o PDF do boleto de uma cliente e ele fica guardado no Google Drive.", ehAdmin() ? h("button", { class: "btn btn-pri", onclick: () => abrirBoleto(null) }, ic("upload"), "Enviar boleto") : null);
-  else corpo = h("div", { class: "tabela-wrap" }, h("table", null,
-    h("thead", null, h("tr", null, h("th", { text: "Pedido" }), h("th", { text: "Cliente" }), h("th", { class: "num", text: "Valor" }), h("th", { text: "Vencimento" }), h("th", { text: "Situação" }), h("th", { text: "Arquivo" }))),
-    h("tbody", null, lista.map((b) => {
-      const vencido = b.status === "pendente" && diasAte(b.vencimento) < 0;
-      const sel = h("select", { class: "status-sel " + (b.status === "pago" ? "concluido" : b.status === "cancelado" ? "cancelado" : vencido || b.status === "vencido" ? "atrasado" : "em_andamento"), disabled: !ehAdmin(), "aria-label": "Situação do boleto" },
-        [["pendente", "Pendente"], ["pago", "Pago"], ["vencido", "Vencido"], ["cancelado", "Cancelado"]].map(([v, t]) => h("option", { value: v, selected: b.status === v, text: t })));
-      sel.addEventListener("change", async () => {
-        try { const n = await API.atualizarBoleto(b.id, { status: sel.value }); Object.assign(b, n); render(); avisar("Boleto atualizado."); }
-        catch (e) { avisar(mensagemErro(e), "erro"); sel.value = b.status; }
-      });
-      return h("tr", null,
-        h("td", { class: "forte", text: b.pedidos ? "#" + b.pedidos.numero : "—" }), h("td", { text: b.clientes ? b.clientes.nome : "—" }),
-        h("td", { class: "num forte", text: brl(b.valor) }),
-        h("td", null, h("div", { text: fmtData(b.vencimento) }), vencido ? h("div", { class: "fraco", style: "color:var(--atraso)", text: "vencido" }) : null),
-        h("td", null, sel),
-        h("td", null, b.drive_link && /^https:\/\/drive\.google\.com\//.test(b.drive_link)
-          ? h("a", { href: b.drive_link, target: "_blank", rel: "noopener noreferrer", class: "btn btn-fan btn-mini" }, ic("link"), "Abrir no Drive")
-          : h("span", { class: "fraco", text: b.nome_arquivo || "—" })));
-    }))));
-  return h("div", { class: "cartao" },
-    h("header", null, h("h2", { text: "Boletos" }), ehAdmin() ? h("button", { class: "btn btn-pri btn-mini", onclick: () => abrirBoleto(null) }, ic("upload"), "Enviar boleto") : null,
-      h("p", { class: "sub", text: "O PDF vai para o Google Drive da loja e o vencimento entra na agenda como lembrete." })),
-    corpo);
+let FU = { periodo: "30", dados: null, carregando: false, erro: null, chave: null };
+function periodoFunil() {
+  const agora = new Date();
+  if (FU.periodo === "mes") return [new Date(agora.getFullYear(), agora.getMonth(), 1), new Date(agora.getTime() + 60e3)];
+  return [new Date(agora.getTime() - Number(FU.periodo) * 864e5), new Date(agora.getTime() + 60e3)];
+}
+async function carregarFunil() {
+  const [de, ate] = periodoFunil();
+  FU.carregando = true; FU.chave = FU.periodo; if (S.tela === "funil") render();
+  try { FU.dados = await API.funil(de.toISOString(), ate.toISOString()); FU.erro = null; }
+  catch (e) { FU.erro = mensagemErro(e); FU.dados = []; }
+  FU.carregando = false; if (S.tela === "funil") render();
+}
+const pct = (a, b) => b ? (a / b * 100).toFixed(1).replace(".", ",") + "%" : "—";
+
+function telaFunil() {
+  if (!ehAdmin()) return vazio("funil", "Só para a administradora", "Peça para a administradora ver esta parte.");
+  if (FU.chave !== FU.periodo && !FU.carregando) setTimeout(carregarFunil, 0);
+  const linhas = FU.dados || [];
+  const soma = (k) => linhas.reduce((t, l) => t + Number(l[k] || 0), 0);
+  const ETAPAS_F = [["visitas", "Visitas no site"], ["produto", "Viram um produto"], ["carrinho", "Puseram no carrinho"], ["checkout", "Foram para os dados"], ["pedidos", "Fizeram o pedido"], ["pagos", "Pagaram"]];
+  const tot = ETAPAS_F.map(([k, r]) => ({ k, r, n: soma(k) }));
+  const fat = soma("faturamento");
+
+  const periodo = h("select", { "aria-label": "Período", onchange: (e) => { FU.periodo = e.target.value; render(); } },
+    [["7", "Últimos 7 dias"], ["30", "Últimos 30 dias"], ["90", "Últimos 90 dias"], ["mes", "Este mês"]].map(([v, t]) => h("option", { value: v, selected: FU.periodo === v, text: t })));
+
+  const kpis = h("div", { class: "kpis" },
+    [["Visitas", fmtInt.format(tot[0].n), "pessoas diferentes que abriram o site"],
+     ["Pedidos pagos", fmtInt.format(tot[5].n), pct(tot[5].n, tot[0].n) + " das visitas viraram venda"],
+     ["Faturamento do tráfego", brl(fat), "vendas pagas que vieram do site"],
+     ["Abandono no carrinho", pct(tot[2].n - tot[4].n, tot[2].n), fmtInt.format(Math.max(0, tot[2].n - tot[4].n)) + " puseram no carrinho e não pediram"]]
+      .map(([r, v, c]) => h("div", { class: "cartao kpi" }, h("div", { class: "rot" }, h("span", { class: "pino" }), r),
+        FU.carregando && !FU.dados ? h("div", { class: "esqueleto", style: "height:38px;margin:8px 0" }) : h("div", { class: "val", text: v }), h("span", { class: "comp", text: c }))));
+
+  const maior = Math.max(1, tot[0].n);
+  const funil = h("div", { class: "funil" }, tot.map((e, i) => h("div", { class: "funil-l" },
+    h("div", { class: "funil-rot" }, h("b", { text: e.r }), h("span", { text: i ? pct(e.n, tot[i - 1].n) + " da etapa anterior" : "início" })),
+    h("div", { class: "funil-trilho" }, h("i", { style: "width:" + Math.max(1.5, e.n / maior * 100) + "%;opacity:" + (1 - i * 0.12) })),
+    h("b", { class: "funil-n", text: fmtInt.format(e.n) }))));
+
+  const tabela = !linhas.length ? h("p", { class: "ajuda", text: "Ainda sem visitas registradas neste período." }) : h("div", { class: "tabela-wrap" }, h("table", null,
+    h("thead", null, h("tr", null, ["Origem", "Campanha", "Visitas", "Carrinho", "Pedidos", "Pagos", "Conversão", "Faturamento"].map((t, i) => h("th", { class: i > 1 ? "num" : null, text: t })))),
+    h("tbody", null, linhas.slice().sort((a, b) => b.faturamento - a.faturamento || b.visitas - a.visitas).map((l) => h("tr", null,
+      h("td", { class: "forte", text: l.origem }), h("td", { text: l.campanha || "—" }),
+      h("td", { class: "num", text: fmtInt.format(l.visitas) }), h("td", { class: "num", text: fmtInt.format(l.carrinho) }),
+      h("td", { class: "num", text: fmtInt.format(l.pedidos) }), h("td", { class: "num forte", text: fmtInt.format(l.pagos) }),
+      h("td", { class: "num", text: pct(l.pagos, l.visitas) }), h("td", { class: "num forte", text: brl(l.faturamento) }))))));
+
+  // gerador de link com UTM: cada post/anúncio com o seu link mostra de onde veio a venda
+  const base = (CFG.SITE_URL || location.origin + "/").replace(/[?#].*$/, "");
+  const fonte = h("select", null, ["instagram", "facebook", "whatsapp", "tiktok", "google"].map((v) => h("option", { value: v, text: v })));
+  const midia = h("select", null, [["bio", "Link da bio"], ["stories", "Stories"], ["reels", "Reels/post"], ["anuncio", "Anúncio pago"], ["direct", "Direct/mensagem"]].map(([v, t]) => h("option", { value: v, text: t })));
+  const camp = h("input", { type: "text", maxlength: "40", placeholder: "ex.: natal, kit-premium" });
+  const saida = h("input", { type: "text", readonly: true, "aria-label": "Link gerado" });
+  const gerar = () => {
+    const c = camp.value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9_.-]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+    saida.value = base + "?utm_source=" + fonte.value + "&utm_medium=" + midia.value + (c ? "&utm_campaign=" + c : "");
+  };
+  [fonte, midia, camp].forEach((x) => x.addEventListener("input", gerar)); gerar();
+  const copiar = h("button", { class: "btn btn-pri btn-mini", type: "button", onclick: async () => { try { await navigator.clipboard.writeText(saida.value); avisar("Link copiado."); } catch (_) { saida.select(); } } }, ic("link"), "Copiar link");
+
+  return [
+    h("div", { class: "filtros" }, periodo, FU.carregando ? h("span", { class: "ajuda", text: "Atualizando…" }) : null,
+      h("button", { class: "btn btn-fan btn-mini empurra", onclick: carregarFunil }, ic("sync"), "Atualizar")),
+    FU.erro ? h("div", { class: "erro-bloco" }, ic("alerta"), FU.erro) : null,
+    kpis,
+    h("div", { class: "duas" },
+      h("div", { class: "cartao" }, h("header", null, h("h2", { text: "Funil de compra" }), h("p", { class: "sub", text: "Cada visita conta uma vez por etapa. Pagos = pedidos que o Inter confirmou." })), funil),
+      h("div", { class: "cartao" }, h("header", null, h("h2", { text: "Link rastreado" }), h("p", { class: "sub", text: "Use um link diferente em cada lugar que você divulga. O funil mostra qual trouxe mais vendas." })),
+        h("div", { style: "display:flex;flex-direction:column;gap:12px" },
+          h("div", { class: "grade-2" }, h("label", { class: "campo" }, "Onde vai postar", fonte), h("label", { class: "campo" }, "Tipo", midia)),
+          h("label", { class: "campo" }, "Campanha (opcional)", camp), h("label", { class: "campo" }, "Link para colar", saida), copiar))),
+    h("div", { class: "cartao" }, h("header", null, h("h2", { text: "De onde vêm as vendas" })), FU.carregando && !FU.dados ? esqueleto(4, 30) : tabela)].filter(Boolean);
 }
 
-function abrirBoleto(pedidoId) {
-  if (!S.google.conectado) { avisar("Conecte a conta Google na aba Agenda para guardar boletos no Drive.", "erro"); location.hash = "#agenda"; return; }
-  const abertos = S.pedidos.filter((p) => p.status !== "cancelado").slice(0, 300);
-  const sel = h("select", null, h("option", { value: "", text: "Sem pedido" }), abertos.map((p) => h("option", { value: p.id, selected: p.id === pedidoId, text: "#" + p.numero + " · " + (p.clientes ? p.clientes.nome : "") + " · " + brl(p.total) })));
-  const valor = h("input", { type: "number", min: "0", step: "0.01" });
-  const venc = h("input", { type: "date", min: hojeISO() });
-  const arq = h("input", { type: "file", accept: "application/pdf" });
-  const lembrete = h("input", { type: "checkbox", checked: true });
+/* ---------------------------------------------------------
+   TELA: Instagram (postagens + respostas automáticas)
+   O token do Instagram fica no servidor (função "instagram").
+   As respostas automáticas ficam na tabela ig_automacoes (só admin).
+   --------------------------------------------------------- */
+let IG = { carregado: false, carregando: false, status: null, posts: [], autos: [], eventos: [], erro: null };
+async function carregarInstagram() {
+  IG.carregando = true; if (S.tela === "instagram") render();
+  try {
+    const [status, autos, eventos] = await Promise.all([API.instagram("status"), API.igAutomacoes(), API.igEventos()]);
+    let posts = [];
+    if (status && status.conectado) posts = (await API.instagram("posts")).posts || [];
+    IG = { carregado: true, carregando: false, status, posts, autos, eventos, erro: null };
+  } catch (e) { IG = Object.assign(IG, { carregado: true, carregando: false, erro: mensagemErro(e) }); }
+  if (S.tela === "instagram") render();
+}
+const linkSeguro = (u) => /^https:\/\/(www\.)?instagram\.com\//.test(String(u || "")) ? u : null;
+const imagemSegura = (u) => /^https:\/\/[a-z0-9.-]+\.(cdninstagram\.com|fbcdn\.net)\//.test(String(u || "")) || /^(\.\.\/img\/|data:image\/)/.test(String(u || "")) ? u : null;
+
+function telaInstagram() {
+  if (!ehAdmin()) return vazio("instagram", "Só para a administradora", "Peça para a administradora ver esta parte.");
+  if (!IG.carregado && !IG.carregando) setTimeout(carregarInstagram, 0);
+  const st = IG.status || {};
+  const conexao = h("div", { class: "cartao" },
+    h("header", null, h("h2", { text: "Conta do Instagram" }), IG.carregado ? h("button", { class: "btn btn-fan btn-mini", onclick: carregarInstagram }, ic("sync"), "Atualizar") : null),
+    !IG.carregado ? esqueleto(1, 40) : IG.erro ? h("div", { class: "erro-bloco" }, ic("alerta"), "Não consegui falar com o Instagram: " + IG.erro)
+    : st.conectado ? h("div", { class: "conexao" }, h("span", { class: "ponto on" }),
+        h("div", { class: "txt" }, h("b", { text: "@" + st.usuario }), h("div", { class: "ajuda", text: fmtInt.format(st.seguidores || 0) + " seguidores · " + fmtInt.format(st.posts || 0) + " postagens" })),
+        h("a", { class: "btn btn-sec btn-mini", href: "https://www.instagram.com/" + encodeURIComponent(st.usuario) + "/", target: "_blank", rel: "noopener noreferrer" }, ic("link"), "Abrir no Instagram"))
+    : h("div", null, h("div", { class: "conexao" }, h("span", { class: "ponto" }), h("div", { class: "txt" }, h("b", { text: "Instagram ainda não conectado" }),
+          h("div", { class: "ajuda", text: "Siga os passos do LEIA-ME (parte Instagram) e coloque os segredos no Supabase." }))),
+        h("ol", { class: "passos", style: "margin-top:12px" },
+          h("li", { text: "A conta do Instagram precisa ser profissional e ligada a uma página do Facebook." }),
+          h("li", null, "No Meta for Developers, crie o app, gere o token e anote o id da conta."),
+          h("li", null, "No Supabase, em Edge Functions > Secrets: ", h("code", { text: "IG_TOKEN" }), ", ", h("code", { text: "IG_USER_ID" }), ", ", h("code", { text: "META_APP_SECRET" }), " e ", h("code", { text: "META_VERIFY_TOKEN" }), "."),
+          h("li", null, "No app da Meta, em Webhooks, use a URL da função ", h("code", { text: (CFG.SUPABASE_URL || "") + "/functions/v1/instagram" }), " e marque comments e messages."))));
+
+  const grade = !IG.carregado ? esqueleto(2, 120) : !st.conectado ? vazio("instagram", "As postagens aparecem aqui", "Depois de conectar, você vê as últimas 24 postagens com curtidas e comentários.")
+    : !IG.posts.length ? vazio("instagram", "Nenhuma postagem ainda", "Quando a conta postar, aparece aqui.")
+    : h("div", { class: "ig-grade" }, IG.posts.map((p) => {
+        const img = imagemSegura(p.imagem);
+        return h(linkSeguro(p.link) ? "a" : "div", { class: "ig-post", href: linkSeguro(p.link), target: linkSeguro(p.link) ? "_blank" : null, rel: "noopener noreferrer" },
+          img ? h("img", { src: img, alt: (p.legenda || "Postagem").slice(0, 80), loading: "lazy" }) : h("div", { style: "aspect-ratio:1;background:var(--rosa-50)" }),
+          h("div", { class: "info" }, h("span", null, ic("coracao"), " " + fmtInt.format(p.curtidas || 0)), h("span", null, ic("conversa"), " " + fmtInt.format(p.comentarios || 0)), h("span", { text: fmtData(p.data) })),
+          p.legenda ? h("div", { class: "leg", text: p.legenda }) : null);
+      }));
+
+  const autos = h("div", { class: "cartao" },
+    h("header", null, h("h2", { text: "Respostas automáticas" }), h("button", { class: "btn btn-pri btn-mini", onclick: () => editarAutomacao(null) }, ic("mais"), "Nova resposta"),
+      h("p", { class: "sub", text: "Estilo ManyChat: quando alguém comentar ou mandar direct com uma palavra-chave, o Instagram responde sozinho." })),
+    !IG.carregado ? esqueleto(2, 80) : !IG.autos.length ? vazio("robo", "Nenhuma resposta automática", "Crie uma, por exemplo: palavra “preço” responde com os valores e o link do site.")
+    : h("div", { class: "lista-auto" }, IG.autos.map((a) => {
+        const chave = h("input", { type: "checkbox", checked: a.ativo, "aria-label": "Ligar ou desligar " + a.nome });
+        chave.addEventListener("change", async () => {
+          try { Object.assign(a, await API.salvarIgAutomacao(Object.assign({}, a, { ativo: chave.checked }))); avisar(a.ativo ? "Resposta ligada." : "Resposta desligada."); render(); }
+          catch (e) { chave.checked = !chave.checked; avisar(mensagemErro(e), "erro"); }
+        });
+        return h("div", { class: "auto" + (a.ativo ? "" : " off") },
+          h("div", { style: "display:flex;align-items:center;gap:8px" }, h("b", { style: "flex:1", text: a.nome }), h("label", { class: "chave" }, chave, h("span"))),
+          h("div", { class: "palavras" }, a.palavras.length ? a.palavras.map((p) => h("span", { text: p })) : h("span", { text: "qualquer mensagem" })),
+          h("div", { class: "fraco", text: { comentario: "Nos comentários", direct: "No direct", ambos: "Comentários e direct" }[a.onde] + " · usada " + (a.usos || 0) + " vez(es)" }),
+          a.resposta_comentario ? h("div", { class: "fraco", text: "Comentário: " + a.resposta_comentario }) : null,
+          a.resposta_direct ? h("div", { class: "fraco", text: "Direct: " + a.resposta_direct }) : null,
+          h("div", { class: "acoes-op" }, h("button", { class: "btn btn-fan btn-mini", onclick: () => editarAutomacao(a) }, ic("lapis"), "Editar")));
+      })));
+
+  const log = h("div", { class: "cartao" },
+    h("header", null, h("h2", { text: "Últimas mensagens recebidas" })),
+    !IG.carregado ? esqueleto(3, 30) : !IG.eventos.length ? h("p", { class: "ajuda", text: "Os comentários e directs que chegarem pelo webhook aparecem aqui." })
+    : h("div", { class: "lista" }, IG.eventos.slice(0, 15).map((e) => h("div", { class: "item" },
+        h("div", { class: "meio" }, h("b", { text: (e.tipo === "direct" ? "Direct" : "Comentário") + (e.de_usuario ? " de " + e.de_usuario : "") }), h("span", { text: e.texto })),
+        h("span", { class: "etq " + (e.erro ? "atrasado" : e.respondido ? "concluido" : "neutra"), title: e.erro || "", text: e.erro ? "Erro" : e.respondido ? "Respondido" : "Sem resposta" }),
+        h("span", { class: "fraco", text: fmtDataHora(e.criado_em) })))));
+
+  return [conexao, autos, h("div", { class: "cartao" }, h("header", null, h("h2", { text: "Postagens da conta" })), grade), log];
+}
+
+function editarAutomacao(a) {
+  const nome = h("input", { type: "text", maxlength: "80", value: a ? a.nome : "", placeholder: "Ex.: Preço das toucas" });
+  const palavras = h("input", { type: "text", maxlength: "300", value: a ? a.palavras.join(", ") : "", placeholder: "preço, valor, quanto" });
+  const onde = h("select", null, [["ambos", "Comentários e direct"], ["comentario", "Só comentários"], ["direct", "Só direct"]].map(([v, t]) => h("option", { value: v, selected: (a ? a.onde : "ambos") === v, text: t })));
+  const rc = h("textarea", { rows: "2", maxlength: "300", value: a ? a.resposta_comentario || "" : "", placeholder: "Resposta pública no comentário (ex.: Te mandei no direct!)" });
+  const rd = h("textarea", { rows: "4", maxlength: "900", value: a ? a.resposta_direct || "" : "", placeholder: "Mensagem no direct (ex.: valores e o link do site)" });
+  const ativo = h("input", { type: "checkbox", checked: a ? a.ativo : true });
   const erroEl = h("div", { class: "erro-bloco oculto", role: "alert" });
-  const preencheValor = () => { const p = S.pedidos.find((x) => x.id === sel.value); if (p && !valor.value) valor.value = Number(p.total).toFixed(2); };
-  sel.addEventListener("change", () => { valor.value = ""; preencheValor(); });
-  preencheValor();
-  const btn = h("button", { class: "btn btn-pri", type: "submit" }, ic("upload"), "Enviar para o Drive");
+  const btn = h("button", { class: "btn btn-pri", type: "submit" }, ic("check"), "Salvar");
   const form = h("form", { novalidate: true },
-    h("header", null, h("h2", { text: "Enviar boleto" }), h("button", { class: "btn btn-fan", type: "button", "aria-label": "Fechar", onclick: () => fechar("dlg") }, ic("x"))),
-    h("div", { class: "corpo" }, h("label", { class: "campo" }, "Pedido", sel),
-      h("div", { class: "grade-2" }, h("label", { class: "campo" }, "Valor (R$)", valor), h("label", { class: "campo" }, "Vencimento", venc)),
-      h("label", { class: "campo" }, "Arquivo PDF (até 5 MB)", arq),
-      h("label", { class: "check" }, lembrete, "Lembrete do vencimento na Google Agenda"), erroEl),
-    h("footer", null, h("button", { class: "btn btn-sec", type: "button", onclick: () => fechar("dlg") }, "Cancelar"), btn));
+    h("header", null, h("h2", { text: a ? "Editar resposta" : "Nova resposta automática" }), h("button", { class: "btn btn-fan", type: "button", "aria-label": "Fechar", onclick: () => fechar("dlg") }, ic("x"))),
+    h("div", { class: "corpo" },
+      h("label", { class: "campo" }, "Nome (só para você)", nome),
+      h("label", { class: "campo" }, "Palavras-chave", palavras, h("span", { class: "ajuda", text: "Separe por vírgula. Acento e maiúscula não fazem diferença: “preco” acha “Preço”. Vazio responde qualquer mensagem." })),
+      h("label", { class: "campo" }, "Onde responder", onde),
+      h("label", { class: "campo" }, "Resposta no comentário", rc),
+      h("label", { class: "campo" }, "Mensagem no direct", rd, h("span", { class: "ajuda", text: "Para comentário, o Instagram deixa mandar 1 mensagem privada por comentário, em até 7 dias." })),
+      h("label", { class: "check" }, ativo, "Ligada"), erroEl),
+    h("footer", null,
+      a ? h("button", { class: "btn btn-fan perigo", type: "button", onclick: async () => {
+        if (!confirm("Apagar esta resposta automática?")) return;
+        try { await API.excluirIgAutomacao(a.id); IG.autos = IG.autos.filter((x) => x.id !== a.id); fechar("dlg"); avisar("Resposta apagada."); render(); } catch (e) { avisar(mensagemErro(e), "erro"); }
+      } }, ic("lixo"), "Apagar") : null,
+      h("button", { class: "btn btn-sec", type: "button", onclick: () => fechar("dlg") }, "Cancelar"), btn));
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const falha = (t) => { erroEl.textContent = t; erroEl.classList.remove("oculto"); };
-    const f = arq.files[0];
-    if (!(Number(valor.value) >= 0) || valor.value === "") return falha("Informe o valor.");
-    if (!venc.value) return falha("Informe o vencimento.");
-    if (!f) return falha("Escolha o PDF do boleto.");
-    if (f.type !== "application/pdf" || f.size > 5 * 1024 * 1024) return falha("O arquivo precisa ser PDF de até 5 MB.");
-    btn.disabled = true; btn.lastChild.textContent = "Enviando…";
+    const d = { id: a ? a.id : undefined, nome: nome.value.trim(), palavras: listaDeTexto(palavras.value).map((p) => p.toLowerCase().slice(0, 40)).slice(0, 20),
+      onde: onde.value, resposta_comentario: rc.value.trim(), resposta_direct: rd.value.trim(), ativo: ativo.checked };
+    if (!d.nome) return falha("Dê um nome para a resposta.");
+    if (d.onde !== "direct" && !d.resposta_comentario && !d.resposta_direct) return falha("Escreva a resposta do comentário, a do direct, ou as duas.");
+    if (d.onde === "direct" && !d.resposta_direct) return falha("Escreva a mensagem do direct.");
+    btn.disabled = true;
     try {
-      const base64 = await new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = erro; r.readAsDataURL(f); });
-      await API.google("enviar_boleto", { pedido_id: sel.value || null, valor: Number(valor.value), vencimento: venc.value, nome_arquivo: f.name, arquivo_base64: base64, lembrete: lembrete.checked });
-      S.boletos = await API.boletos();
-      fechar("dlg"); avisar("Boleto guardado no Drive."); if (S.tela === "boletos") render(); else location.hash = "#boletos";
+      const salvo = await API.salvarIgAutomacao(d);
+      if (a) Object.assign(a, salvo); else IG.autos.push(salvo);
+      fechar("dlg"); avisar("Resposta automática salva."); render();
     } catch (err) { falha(mensagemErro(err)); }
-    finally { btn.disabled = false; btn.lastChild.textContent = "Enviar para o Drive"; }
+    finally { btn.disabled = false; }
   });
   $("#dlgConteudo").replaceChildren(form);
   abrir("dlg");
+}
+
+/* ---------------------------------------------------------
+   TELA: Minha conta (login por e-mail e senha, troca de senha)
+   --------------------------------------------------------- */
+function telaConta() {
+  const s1 = h("input", { type: "password", minlength: "8", maxlength: "72", autocomplete: "new-password" });
+  const s2 = h("input", { type: "password", minlength: "8", maxlength: "72", autocomplete: "new-password" });
+  const erroEl = h("div", { class: "erro-bloco oculto", role: "alert" });
+  const btn = h("button", { class: "btn btn-pri", type: "submit" }, ic("check"), "Salvar senha nova");
+  const form = h("form", { novalidate: true, style: "display:flex;flex-direction:column;gap:12px;max-width:420px" },
+    S.recuperandoSenha ? h("div", { class: "ok-bloco", text: "Você entrou pelo link do e-mail. Crie a senha nova abaixo." }) : null,
+    h("label", { class: "campo" }, "Senha nova", s1, h("span", { class: "ajuda", text: "Pelo menos 8 caracteres, com letras e números." })),
+    h("label", { class: "campo" }, "Repita a senha nova", s2), erroEl, btn);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const falha = (t) => { erroEl.textContent = t; erroEl.classList.remove("oculto"); };
+    erroEl.classList.add("oculto");
+    if (s1.value.length < 8 || !/[a-z]/i.test(s1.value) || !/\d/.test(s1.value)) return falha("Use pelo menos 8 caracteres, com letras e números.");
+    if (s1.value !== s2.value) return falha("As duas senhas estão diferentes.");
+    btn.disabled = true;
+    try { await API.trocarSenha(s1.value); form.reset(); S.recuperandoSenha = false; avisar("Senha trocada. Use a nova no próximo login."); render(); }
+    catch (err) { falha(mensagemErro(err)); }
+    finally { btn.disabled = false; }
+  });
+  return [h("div", { class: "cartao" },
+      h("header", null, h("h2", { text: "Minha conta" })),
+      h("dl", { class: "det" }, h("dt", { text: "Nome" }), h("dd", { text: (S.perfil && S.perfil.nome) || "—" }),
+        h("dt", { text: "E-mail" }), h("dd", { text: (S.usuario && S.usuario.email) || "—" }),
+        h("dt", { text: "Papel" }), h("dd", { text: ehAdmin() ? "Administradora (muda a situação dos pedidos)" : "Vendedora (vê e anota os pedidos)" }))),
+    h("div", { class: "cartao" }, h("header", null, h("h2", { text: "Trocar senha" })), form),
+    h("div", { class: "cartao" }, h("header", null, h("h2", { text: "Usar como aplicativo" })),
+      h("p", { class: "ajuda", text: "Instale o painel no celular ou no computador: ele abre como app, com o ícone da Nuvella, e mostra os avisos de pedido pago." }),
+      h("div", { class: "acoes-op", style: "margin-top:12px" },
+        h("button", { class: "btn btn-sec btn-mini", onclick: () => $("#btnInstalar").click() }, ic("instalar"), "Instalar o painel"),
+        h("button", { class: "btn btn-sec btn-mini", onclick: abrirAvisos }, ic("sino"), "Avisos no celular")))];
 }
 
 /* ---------------------------------------------------------

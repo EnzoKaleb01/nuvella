@@ -48,6 +48,8 @@
     x: ["M18 6 6 18", "m6 6 12 12"],
     seta: ["M5 12h14", "m12 5 7 7-7 7"],
     zap: ["M7.9 20A9 9 0 1 0 4 16.1L2 22z"],
+    cadeado: ["M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z", "M7 11V7a5 5 0 0 1 10 0v4"],
+    pix: ["M3 3h7v7H3z", "M14 3h7v7h-7z", "M3 14h7v7H3z", "M14 14h3v3h-3z", "M20 14v7h-3", "M14 20h1"],
     sacola: ["M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z", "M3 6h18", "M16 10a4 4 0 0 1-8 0"],
     check: ["M20 6 9 17l-5-5"],
     voltar: ["m15 18-6-6 6-6"],
@@ -88,12 +90,12 @@
   const corHex = (n) => COR_HEX[String(n || "").toLowerCase()] || "#E9D6C7";
 
   const CATEGORIAS = [
-    { id: "simples", nome: "Toucas de cetim simples", curto: "Simples", foto: "img/touca-simples.webp", texto: "Uma cor, 26 opções" },
-    { id: "premium", nome: "Toucas premium", curto: "Premium", foto: "img/premium-5.webp", texto: "Combinações prontas" },
-    { id: "faixa", nome: "Toucas com faixa", curto: "Com faixa", foto: "img/pessoa-marrom.webp", capa: true, texto: "Você escolhe as duas cores" },
-    { id: "duplas", nome: "Toucas duplas", curto: "Duplas", foto: "img/cena-duo.webp", capa: true, texto: "Dupla face" },
-    { id: "acessorios", nome: "Acessórios", curto: "Acessórios", foto: "img/xuxinha.webp", texto: "Xuxinhas de cetim" },
-    { id: "kits", nome: "Kits e combos", curto: "Kits", foto: "img/galeria-1.webp", texto: "Para presentear" }
+    { id: "simples", nome: "Toucas de cetim simples", curto: "Simples", foto: "img/criativos/c-simples-chocolate-e-champanhe.webp", texto: "Varejo R$ 5 · atacado R$ 2" },
+    { id: "premium", nome: "Premium: touca + xuxinha", curto: "Premium", foto: "img/criativos/c-kit-simples-champanhe.webp", texto: "Kit = touca + 2 xuxinhas · simples R$ 15 · reguladora R$ 25" },
+    { id: "faixa", nome: "Toucas com faixa", curto: "Com faixa", foto: "img/criativos/c-faixa-chocolate-e-nude.webp", texto: "Varejo R$ 10 · atacado R$ 5" },
+    { id: "duplas", nome: "Toucas duplas com faixa", curto: "Dupla com faixa", foto: "img/criativos/c-dupla-faixa-pink-e-perola.webp", texto: "Dupla face · varejo R$ 20 · atacado R$ 10" },
+    { id: "reguladora", nome: "Toucas duplas com reguladora", curto: "Com reguladora", foto: "img/criativos/c-reguladora-roxo-e-lilas.webp", texto: "Ajuste regulável · varejo R$ 15 · atacado R$ 7" },
+    { id: "acessorios", nome: "Acessórios", curto: "Acessórios", foto: "img/criativos/c-modelador-lilas.webp", texto: "Xuxinhas e modelador de cachos" },
   ];
   const nomeCat = (id) => (CATEGORIAS.find((c) => c.id === id) || {}).nome || "";
 
@@ -102,6 +104,36 @@
   let maisVendidos = [];
   const filtro = { cat: "todos", busca: "", ordem: "destaque" };
   let carrinho = lerJSON(CHAVE_CARRINHO, []);
+  /* ---------- funil de tráfego ----------
+     Conta cada etapa da compra UMA vez por visita: visita → viu produto →
+     carrinho → checkout → pedido. Guarda só um código aleatório da visita e
+     de onde ela veio (utm_source/medium/campaign ou o site que mandou o link).
+     Nenhum dado pessoal sai daqui. O banco limita as gravações (registrar_visita). */
+  const FUNIL = (() => {
+    let sessao = null, origem = {};
+    try {
+      sessao = sessionStorage.getItem("nv-sessao");
+      if (!sessao) { sessao = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join(""); sessionStorage.setItem("nv-sessao", sessao); }
+      origem = JSON.parse(sessionStorage.getItem("nv-origem") || "null");
+      if (!origem) {
+        const q = new URLSearchParams(location.search);
+        let ref = ""; try { ref = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, "") : ""; } catch { ref = ""; }
+        if (ref === location.hostname) ref = "";
+        const daRef = /instagram/.test(ref) ? "instagram" : /facebook|fb\.com/.test(ref) ? "facebook" : /google\./.test(ref) ? "google" : /tiktok/.test(ref) ? "tiktok" : /whatsapp|wa\.me/.test(ref) ? "whatsapp" : ref;
+        const limpa = (v) => String(v || "").toLowerCase().replace(/[^a-z0-9_.-]/g, "").slice(0, 40);
+        origem = { origem: limpa(q.get("utm_source")) || limpa(daRef) || "direto", midia: limpa(q.get("utm_medium")), campanha: limpa(q.get("utm_campaign")) };
+        sessionStorage.setItem("nv-origem", JSON.stringify(origem));
+      }
+    } catch { sessao = null; }
+    const feitas = new Set();
+    return function (etapa, pedido) {
+      if (DEMO || !sb || !sessao || feitas.has(etapa)) return;
+      feitas.add(etapa);
+      sb.rpc("registrar_visita", { p_sessao: sessao, p_etapa: etapa, p_origem: origem.origem || "direto", p_midia: origem.midia || null, p_campanha: origem.campanha || null, p_pedido: pedido || null }).then(() => {}, () => {});
+    };
+  })();
+  FUNIL("visita");
+
   function lerJSON(chave, padrao) {
     try { const v = JSON.parse(localStorage.getItem(chave)); return v ?? padrao; } catch { return padrao; }
   }
@@ -111,13 +143,15 @@
   }
 
   /* ---------- carregamento ---------- */
-  const COLUNAS = "id,codigo,nome,preco,preco_atacado,atacado_min,ativo,descricao,categoria,estoque,foto_url,cores,modelos,duas_cores,destaque,ordem";
+  const COLUNAS = "id,codigo,nome,preco,preco_atacado,atacado_min,ativo,descricao,categoria,linha,estoque,foto_url,cores,modelos,duas_cores,destaque,ordem";
 
   function normalizar(p) {
     const foto = String(p.foto_url || "");
     return {
       codigo: String(p.codigo), nome: String(p.nome || ""), descricao: String(p.descricao || ""),
       categoria: p.categoria || "simples", preco: Number(p.preco) || 0,
+      // linha = tipo da peça; o atacado soma todas as cores da mesma linha
+      linha: String(p.linha || p.codigo),
       preco_atacado: p.preco_atacado === null || p.preco_atacado === undefined ? null : Number(p.preco_atacado),
       atacado_min: Number(p.atacado_min) || 10, estoque: Math.max(0, Number(p.estoque) || 0),
       // só aceita foto https ou da pasta img/ do próprio site
@@ -158,12 +192,31 @@
     }
   }
 
+  /* ---------- atacado: a partir de atacado_min peças da mesma linha (todas as cores somadas) ---------- */
+  const temAtacado = (p) => p.preco_atacado !== null && p.preco_atacado < p.preco;
+  const qtdLinha = (linha) => carrinho.reduce((s, i) => {
+    const x = produtos.find((q) => q.codigo === i.codigo);
+    return s + (x && x.linha === linha ? i.qtd : 0);
+  }, 0);
+  const unitario = (p, qtd) => temAtacado(p) && qtd >= p.atacado_min ? p.preco_atacado : p.preco;
+
+  // campo de quantidade que aceita digitar (ex.: 50 peças no atacado)
+  function campoQtd(valor, max, aoMudar) {
+    const inp = h("input", { type: "number", inputmode: "numeric", min: 1, max: Math.max(1, max), step: 1, value: String(valor), "aria-label": "Quantidade" });
+    inp.addEventListener("change", () => {
+      let n = Math.floor(Number(inp.value));
+      if (!Number.isFinite(n) || n < 1) n = 1;
+      if (n > max) { avisar("Só temos " + max + " disponíveis."); n = Math.max(1, max); }
+      aoMudar(n);
+    });
+    return inp;
+  }
+
   function card(p, look) {
     const esgotado = p.estoque <= 0;
     const tag = esgotado ? h("span", { class: "tag alerta" }, "Esgotado")
       : p.estoque <= 3 ? h("span", { class: "tag alerta" }, "Últimas " + p.estoque)
       : p.destaque ? h("span", { class: "tag" }, "Destaque") : null;
-    const amostras = p.cores.slice(0, 5).map((c) => h("i", { style: { background: corHex(c) }, title: c }));
     const abrirP = () => abrirProduto(p.codigo, look);
     return h("article", { class: "card" + (esgotado ? " esgotado" : "") },
       h("button", { class: "foto", type: "button", onclick: abrirP, "aria-label": "Ver " + p.nome },
@@ -173,9 +226,8 @@
         h("h3", null, h("button", { type: "button", onclick: abrirP }, p.nome)),
         look ? h("span", { class: "legenda" }, look.legenda) : null,
         h("div", { class: "linha-preco" },
-          h("span", { class: "preco" }, brl(p.preco)),
-          p.cores.length ? h("span", { class: "pontos", "aria-label": p.cores.length + " cores" }, amostras,
-            p.cores.length > 5 ? h("small", null, "+" + (p.cores.length - 5)) : null) : null),
+          h("span", { class: "preco" }, brl(p.preco), h("small", null, "varejo")),
+          temAtacado(p) ? h("span", { class: "preco-atacado" }, brl(p.preco_atacado), h("small", null, "atacado " + p.atacado_min + "+")) : null),
         h("div", { class: "acoes" },
           h("button", { class: "btn btn-pri", type: "button", onclick: abrirP, disabled: esgotado || null },
             esgotado ? "Esgotado" : "Adicionar ao carrinho")))
@@ -196,38 +248,23 @@
       look("dupla", "faixa-5", "Petróleo ou preto", "Petróleo", "Petróleo"),
       look("dupla", "faixa-6", "Preto e turquesa", "Preto", "Turquesa")
     ],
-    dia: [
-      look("simples", "simples-1", "Pink ou pérola", "Pink"),
-      look("simples", "simples-2", "Chocolate ou caramelo", "Chocolate"),
-      look("simples", "simples-3", "Turquesa ou pêssego", "Turquesa"),
-      look("simples", "simples-4", "Preto ou prata", "Preto"),
-      look("simples", "simples-5", "Marinho ou azul céu", "Marinho"),
-      look("simples", "simples-6", "Esmeralda ou champanhe", "Esmeralda"),
-      look("simples", "simples-7", "Lilás ou rosa", "Lilás"),
-      look("simples", "simples-8", "Vinho ou nude", "Vinho")
-    ],
-    premium: [
-      look("kit-touca-xuxinha", "combo-1", "Rosa", "Rosa bebê"),
-      look("kit-touca-xuxinha", "combo-2", "Vinho e nude", "Vinho"),
-      look("kit-touca-xuxinha", "combo-3", "Lilás e roxo", "Lilás"),
-      look("kit-touca-xuxinha", "combo-4", "Preto e prata", "Preto"),
-      look("kit-touca-xuxinha", "combo-5", "Petróleo e prata", "Petróleo"),
-      look("kit-touca-xuxinha", "combo-6", "Esmeralda e champanhe", "Esmeralda")
-    ],
-    xux: [
-      look("xuxinha", "xuxinha-1", "Caramelo, preto ou chocolate", "Caramelo"),
-      look("xuxinha", "xuxinha-2", "Rosa, vinho ou nude", "Rosa bebê"),
-      look("xuxinha", "xuxinha-3", "Lilás, pink ou pêssego", "Lilás"),
-      look("xuxinha", "xuxinha-4", "Esmeralda, champanhe ou pérola", "Esmeralda"),
-      look("xuxinha", "xuxinha-5", "Azul céu, marinho ou prata", "Azul céu")
-    ]
+    // Dia a dia: toucas simples (criativos da pasta do Kaleb)
+    dia: ["simples-chocolate-champanhe", "simples-pink-perola", "simples-esmeralda-preto", "simples-chocolate-caramelo", "simples-marinho-azul-ceu", "simples-turquesa-pessego",
+      "simples-vinho-rosa", "simples-preto-prata", "simples-esmeralda-champanhe", "simples-lilas-rosa", "simples-vinho-nude", "simples-marinho-azul-ceu-2"],
+    // Premium: alterna kit simples + xuxinha e kit dupla com reguladora + xuxinha
+    premium: ["kit-simples-champanhe", "kit-reg-pink-perola", "kit-simples-preto", "kit-reg-roxo-lilas", "kit-simples-esmeralda", "kit-reg-preto-champanhe",
+      "kit-simples-vinho", "kit-reg-chocolate-nude", "kit-simples-lilas", "kit-reg-marinho-azul-ceu", "kit-simples-rosa", "kit-reg-esmeralda-pessego",
+      "kit-simples-chocolate", "kit-reg-vinho-nude", "kit-simples-azul-ceu", "kit-reg-petroleo-prata"],
+    xux: ["xux-caramelo-preto-chocolate", "xux-rosa-vinho-nude", "xux-lilas-pink-pessego", "xux-esmeralda-champanhe-perola", "xux-azul-ceu-marinho-prata"]
   };
   let abaAtual = "mais";
   function cardsDaAba() {
-    const cards = LOOKS[abaAtual].map((l) => [produtos.find((p) => p.codigo === l.codigo), l]).filter(([p]) => p).map(([p, l]) => card(p, l));
+    // uma aba pode ser lista de artes (look) ou lista de códigos de produto (foto da própria peça)
+    const cards = LOOKS[abaAtual].map((l) => typeof l === "string" ? [produtos.find((p) => p.codigo === l), null] : [produtos.find((p) => p.codigo === l.codigo), l])
+      .filter(([p]) => p).map(([p, l]) => card(p, l || undefined));
     // se o produto saiu do catálogo, mostra o que houver da categoria
     if (cards.length) return cards;
-    const cat = { mais: "faixa", dia: "simples", premium: "kits", xux: "acessorios" }[abaAtual];
+    const cat = { mais: "faixa", dia: "simples", premium: "premium", xux: "acessorios" }[abaAtual];
     return produtos.filter((p) => p.categoria === cat).map((p) => card(p));
   }
   function renderMais() {
@@ -263,7 +300,7 @@
   function corDoTopo() { document.body.classList.toggle("abre-topo", window.scrollY < 80); }
   window.addEventListener("scroll", corDoTopo, { passive: true });
 
-  const CAPAS = { simples: "simples-1", faixa: "faixa-1", premium: "faixa-3", acessorios: "xuxinha-2", kits: "combo-1", duplas: "simples-8" };
+  const CAPAS = { acessorios: V + "xuxinha-2.webp" };
   function renderCats() {
     const g = $("#gradeCats"); g.replaceChildren();
     const rod = $("#linksCats"); rod.replaceChildren();
@@ -272,14 +309,14 @@
       const qtd = produtos.filter((p) => p.categoria === c.id).length;
       if (!qtd) continue;   // categoria sem produto não aparece (ex.: toucas duplas)
       g.append(h("button", { class: "colecao", type: "button", onclick: () => escolherCat(c.id, true) },
-        h("span", { class: "capa" }, h("img", { src: V + (CAPAS[c.id] || "simples-1") + ".webp", alt: "", loading: "lazy", width: 1000, height: 1250 })),
+        h("span", { class: "capa" }, h("img", { src: CAPAS[c.id] || c.foto, alt: "", loading: "lazy", width: 1000, height: 1250 })),
         h("span", { class: "info" }, h("span", null, h("b", null, c.nome), h("small", null, c.texto + " · " + qtd + (qtd === 1 ? " produto" : " produtos"))), seta())));
       rod.append(h("li", null, h("a", { href: "#loja", onclick: () => { filtro.cat = c.id; } }, c.nome)));
     }
     // último card leva para o "Monte a sua"
     g.append(h("a", { class: "colecao monte-card", href: "#monte" },
       h("span", { class: "capa" }, desenhoPeca("faixa", corHex("Roxo"), corHex("Pink")), h("em", null, "Do seu jeito")),
-      h("span", { class: "info" }, h("span", null, h("b", null, "Monte a sua"), h("small", null, "Escolha as cores da touca, da faixa ou da xuxinha")), seta())));
+      h("span", { class: "info" }, h("span", null, h("b", null, "Monte a sua"), h("small", null, "Touca simples, com faixa, dupla, reguladora, modelador ou xuxinha")), seta())));
   }
 
   /* ---------- "Monte a sua": desenho em SVG que muda de cor na hora ---------- */
@@ -341,79 +378,124 @@
       s.append(g);
       return s;
     }
-    // touca vista de frente: cúpula franzida + barra (elástico franzido ou faixa larga)
-    const yb = (x) => 270 + 26 * (1 - Math.pow((x - 200) / 160, 2));          // curva da barra
-    const pt = (x, y) => x.toFixed(1) + " " + y.toFixed(1);
-    // cúpula bufante, mais larga que a barra, como a touca de cetim cheia
-    const cup = "M" + pt(58, yb(58)) + "C" + pt(4, 236) + " " + pt(2, 118) + " " + pt(92, 70) + "C" + pt(146, 38) + " " + pt(254, 38) + " " + pt(308, 70)
-      + "C" + pt(398, 118) + " " + pt(396, 236) + " " + pt(342, yb(342))
-      + Array.from({ length: 72 }, (_, i) => { const x = 342 - i * 4; return "L" + pt(x, yb(x) + 4); }).join("") + "Z";
-    defs.append(sv("clipPath", { id: id + "cup" }, sv("path", { d: cup })),
-      sv("linearGradient", { id: id + "lado", x1: "0", y1: "0", x2: "1", y2: "0" },
-        sv("stop", { offset: "0", "stop-color": "#000", "stop-opacity": ".28" }),
-        sv("stop", { offset: ".3", "stop-color": "#000", "stop-opacity": "0" }),
-        sv("stop", { offset: ".7", "stop-color": "#000", "stop-opacity": "0" }),
-        sv("stop", { offset: "1", "stop-color": "#000", "stop-opacity": ".34" })),
-      sv("linearGradient", { id: id + "faixaLuz", x1: "0", y1: "0", x2: "0", y2: "1" },
-        sv("stop", { offset: "0", "stop-color": "#000", "stop-opacity": ".22" }),
-        sv("stop", { offset: ".35", "stop-color": "#fff", "stop-opacity": ".38" }),
-        sv("stop", { offset: ".55", "stop-color": "#fff", "stop-opacity": "0" }),
-        sv("stop", { offset: "1", "stop-color": "#000", "stop-opacity": ".3" })));
-    s.append(sv("ellipse", { cx: 204, cy: 318, rx: 170, ry: 26, fill: "#3a1a24", opacity: ".28", filter: "url(#" + id + "sombra)" }));
-    // pregas do cetim: curvas do alto da cúpula até a barra
-    const pregas = sv("g", { filter: "url(#" + id + "luz)" });
-    for (let i = 0; i <= 12; i++) {
-      const xb = 66 + i * 22.3, xt = 200 + (xb - 200) * 0.25, k = (xb - 200);
-      const d = "M" + pt(xt, 62) + "C" + pt(200 + k * 1.25, 110) + " " + pt(200 + k * 1.3, 210) + " " + pt(xb, yb(xb));
-      pregas.append(sv("path", { d, fill: "none", stroke: i % 2 ? "#fff" : "#000", "stroke-opacity": i % 2 ? ".42" : ".3", "stroke-width": i % 2 ? 9 : 15, "stroke-linecap": "round" }));
+    if (tipo === "modelador") {
+      // modelador de cachos: tubo de cetim em forma de U, visto de cima
+      const U = "M118 340 C96 150 150 70 200 70 C250 70 304 150 282 340";
+      const enrug = sv("g", { filter: "url(#" + id + "macio)" });
+      for (let i = 0; i < 16; i++) enrug.append(sv("path", { d: U, fill: "none", stroke: i % 2 ? "#fff" : "#000", "stroke-opacity": i % 2 ? ".16" : ".18",
+        "stroke-width": 44, "stroke-dasharray": "3 " + (19 + (i * 7) % 9), "stroke-dashoffset": String(i * 23) }));
+      s.append(sv("path", { d: U, fill: "none", stroke: "#3a1a24", "stroke-opacity": ".3", "stroke-width": 52, "stroke-linecap": "round", transform: "translate(8 14)", filter: "url(#" + id + "sombra)" }),
+        sv("path", { d: U, fill: "none", stroke: c1, "stroke-width": 50, "stroke-linecap": "round" }),
+        enrug,
+        sv("path", { d: U, fill: "none", stroke: "#fff", "stroke-opacity": ".4", "stroke-width": 10, "stroke-linecap": "round", transform: "translate(-9 -6)", filter: "url(#" + id + "macio)" }));
+      return s;
     }
-    s.append(sv("g", { "clip-path": "url(#" + id + "cup)" },
-      sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: c1 }),
-      pregas,
-      sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: "url(#" + id + "lado)" }),
-      sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: brilho }),
-      sv("ellipse", { cx: 150, cy: 120, rx: 70, ry: 30, fill: "#fff", opacity: ".35", filter: "url(#" + id + "luz)", transform: "rotate(-28 150 120)" })));
+    // touca vista de cima, como nas fotos: babado franzido por fora,
+    // faixa larga (ou elástico) no meio e a copa lisa no centro
+    const P = (a, r) => (200 + r * Math.cos(a)).toFixed(1) + " " + (200 + r * Math.sin(a)).toFixed(1);
+    const anel = (rIn, rOut) => franzido(rOut, 0, 1) + " " + franzido(rIn, 0, 1);
+    defs.append(
+      sv("radialGradient", { id: id + "babado", cx: 200, cy: 200, r: 182, gradientUnits: "userSpaceOnUse" },
+        sv("stop", { offset: ".5", "stop-color": "#000", "stop-opacity": ".3" }),
+        sv("stop", { offset: ".62", "stop-color": "#000", "stop-opacity": "0" }),
+        sv("stop", { offset: ".86", "stop-color": "#fff", "stop-opacity": ".1" }),
+        sv("stop", { offset: "1", "stop-color": "#000", "stop-opacity": ".38" })),
+      sv("radialGradient", { id: id + "toro", cx: 200, cy: 200, r: 138, gradientUnits: "userSpaceOnUse" },
+        sv("stop", { offset: ".6", "stop-color": "#000", "stop-opacity": ".42" }),
+        sv("stop", { offset: ".69", "stop-color": "#000", "stop-opacity": ".05" }),
+        sv("stop", { offset: ".8", "stop-color": "#fff", "stop-opacity": ".34" }),
+        sv("stop", { offset: ".9", "stop-color": "#fff", "stop-opacity": "0" }),
+        sv("stop", { offset: "1", "stop-color": "#000", "stop-opacity": ".36" })),
+      sv("radialGradient", { id: id + "copaLuz", cx: "40%", cy: "36%", r: "70%" },
+        sv("stop", { offset: "0", "stop-color": "#fff", "stop-opacity": ".42" }),
+        sv("stop", { offset: ".5", "stop-color": "#fff", "stop-opacity": "0" }),
+        sv("stop", { offset: "1", "stop-color": "#000", "stop-opacity": ".34" })));
+    s.append(sv("path", { d: franzido(176, 7, 15), fill: "#3a1a24", opacity: ".3", transform: "translate(8 14)", filter: "url(#" + id + "sombra)" }));
+
+    // babado: pregas que saem do centro e se abrem até a borda franzida
+    defs.append(sv("clipPath", { id: id + "fora" }, sv("path", { d: franzido(176, 7, 15) })));
+    const pregas = sv("g", { filter: "url(#" + id + "macio)" });
+    const N = 30;
+    for (let i = 0; i < N; i++) {
+      const t = (i / N) * Math.PI * 2 + 0.07 * Math.sin(i * 2.3), w = 0.05 + 0.035 * ((i * 7) % 5) / 4, curva = 0.12 * Math.sin(i * 1.7);
+      pregas.append(sv("path", {
+        d: "M" + P(t, 96) + "Q" + P(t + curva, 150) + " " + P(t - w, 186) + "L" + P(t + w, 186) + "Q" + P(t + curva + w * 0.4, 150) + " " + P(t + 0.01, 96) + "Z",
+        fill: i % 2 ? "#fff" : "#000", opacity: i % 2 ? 0.2 : 0.26 }));
+    }
+    const reflexo = sv("g", { filter: "url(#" + id + "luz)" },
+      sv("path", { d: "M" + P(3.55, 150) + "A150 150 0 0 1 " + P(4.35, 150), fill: "none", stroke: "#fff", "stroke-width": 16, "stroke-opacity": ".5", "stroke-linecap": "round" }),
+      sv("path", { d: "M" + P(0.35, 158) + "A158 158 0 0 1 " + P(0.85, 158), fill: "none", stroke: "#fff", "stroke-width": 10, "stroke-opacity": ".28", "stroke-linecap": "round" }));
+    s.append(sv("g", { "clip-path": "url(#" + id + "fora)" },
+      sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: c1 }), pregas,
+      sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: "url(#" + id + "babado)" }), reflexo));
+
     if (tipo === "faixa") {
-      // faixa larga e lisa na testa
-      let f = "M" + pt(50, yb(50) - 46);
-      for (let x = 50; x <= 350; x += 4) f += "L" + pt(x, yb(x) - 48);
-      f += "Q" + pt(362, yb(350) - 18) + " " + pt(348, yb(350) + 14);
-      for (let x = 348; x >= 52; x -= 4) f += "L" + pt(x, yb(x) + 16);
-      f += "Q" + pt(38, yb(50) - 18) + " " + pt(50, yb(50) - 46) + "Z";
-      defs.append(sv("clipPath", { id: id + "fx" }, sv("path", { d: f })));
+      // faixa larga e lisa, bufante como um tubo de cetim
+      defs.append(sv("clipPath", { id: id + "fx" }, sv("path", { d: franzido(136, 1.6, 22, 0.4), "clip-rule": "evenodd" })));
       const vincos = sv("g", { filter: "url(#" + id + "macio)" });
-      for (let x = 74; x <= 330; x += 42) vincos.append(sv("path", { d: "M" + pt(x, yb(x) - 48) + "Q" + pt(x + 10, yb(x) - 18) + " " + pt(x - 4, yb(x) + 12), fill: "none", stroke: "#000", "stroke-opacity": ".12", "stroke-width": 5 }));
-      s.append(sv("path", { d: f, fill: "#000", opacity: ".25", transform: "translate(0 6)", filter: "url(#" + id + "macio)" }),
+      for (let i = 0; i < 26; i++) {
+        const t = (i / 26) * Math.PI * 2 + 0.1;
+        vincos.append(sv("path", { d: "M" + P(t, 84) + "Q" + P(t + 0.05, 110) + " " + P(t - 0.02, 137), fill: "none", stroke: i % 2 ? "#fff" : "#000", "stroke-opacity": i % 2 ? ".22" : ".2", "stroke-width": 4 }));
+      }
+      s.append(sv("circle", { cx: 203, cy: 206, r: 136, fill: "#000", opacity: ".3", filter: "url(#" + id + "macio)" }),
         sv("g", { "clip-path": "url(#" + id + "fx)" },
-          sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: c2 }),
-          vincos,
-          sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: "url(#" + id + "faixaLuz)" }),
-          sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: "url(#" + id + "lado)" })));
+          sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: c2 }), vincos,
+          sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: "url(#" + id + "toro)" }),
+          sv("path", { d: "M" + P(3.6, 113) + "A113 113 0 0 1 " + P(4.5, 113), fill: "none", stroke: "#fff", "stroke-width": 9, "stroke-opacity": ".55", "stroke-linecap": "round", filter: "url(#" + id + "macio)" })));
     } else {
-      // elástico franzido na borda
-      let r = "M" + pt(48, yb(48) - 14);
-      for (let x = 48; x <= 352; x += 4) r += "L" + pt(x, yb(x) - 14);
-      for (let x = 352; x >= 48; x -= 1.5) r += "L" + pt(x, yb(x) + 20 + 3 * Math.sin(x / 2.6));
-      r += "Z";
-      defs.append(sv("clipPath", { id: id + "el" }, sv("path", { d: r })));
+      // elástico franzido em volta da abertura
+      s.append(sv("circle", { cx: 202, cy: 205, r: 104, fill: "#000", opacity: ".28", filter: "url(#" + id + "macio)" }));
+      defs.append(sv("clipPath", { id: id + "el" }, sv("path", { d: franzido(104, 3, 46) })));
       const fr = sv("g", { filter: "url(#" + id + "macio)" });
-      for (let x = 50; x <= 350; x += 2.6 * Math.PI * 2) fr.append(sv("path", { d: "M" + pt(x, yb(x) - 14) + "L" + pt(x + 1, yb(x) + 26), stroke: "#000", "stroke-opacity": ".26", "stroke-width": 5 }),
-        sv("path", { d: "M" + pt(x + 8, yb(x) - 14) + "L" + pt(x + 8, yb(x) + 24), stroke: "#fff", "stroke-opacity": ".34", "stroke-width": 4 }));
-      s.append(sv("path", { d: r, fill: "#000", opacity: ".22", transform: "translate(0 5)", filter: "url(#" + id + "macio)" }),
-        sv("g", { "clip-path": "url(#" + id + "el)" },
-          sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: c1 }), fr,
-          sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: "url(#" + id + "faixaLuz)" }),
-          sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: "url(#" + id + "lado)" })));
+      for (let i = 0; i < 46; i++) {
+        const t = (i / 46) * Math.PI * 2;
+        fr.append(sv("path", { d: "M" + P(t, 86) + "L" + P(t + 0.02, 108), stroke: i % 2 ? "#fff" : "#000", "stroke-opacity": i % 2 ? ".3" : ".32", "stroke-width": 4.5 }));
+      }
+      s.append(sv("g", { "clip-path": "url(#" + id + "el)" },
+        sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: c1 }), fr,
+        sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: "url(#" + id + "toro)", transform: "translate(200 200) scale(.8) translate(-200 -200)" })));
     }
+    // copa (centro): lisa, com brilho de cetim e pregas leves
+    const rc = tipo === "faixa" ? 84 : 88;
+    defs.append(sv("clipPath", { id: id + "copa" }, sv("circle", { cx: 200, cy: 200, r: rc })));
+    const dobrasCopa = sv("g", { filter: "url(#" + id + "luz)" });
+    for (let i = 0; i < 7; i++) {
+      const t = (i / 7) * Math.PI * 2 + 0.4;
+      dobrasCopa.append(sv("path", { d: "M" + P(t, 20) + "Q" + P(t + 0.35, 55) + " " + P(t + 0.2, rc), fill: "none", stroke: i % 2 ? "#fff" : "#000", "stroke-opacity": i % 2 ? ".3" : ".22", "stroke-width": 10 }));
+    }
+    s.append(sv("g", { "clip-path": "url(#" + id + "copa)" },
+      sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: tipo === "reguladora" ? c2 : c1 }), dobrasCopa,
+      sv("circle", { cx: 200, cy: 200, r: rc, fill: "url(#" + id + "copaLuz)" }),
+      sv("ellipse", { cx: 176, cy: 170, rx: 34, ry: 18, fill: "#fff", opacity: ".38", filter: "url(#" + id + "luz)", transform: "rotate(-30 176 170)" }),
+      sv("circle", { cx: 200, cy: 200, r: rc, fill: "none", stroke: "#000", "stroke-opacity": ".28", "stroke-width": 6, filter: "url(#" + id + "macio)" })));
+    if (tipo === "reguladora") {
+      // cordão regulador saindo do elástico, com a trava de pérola
+      const a0 = 0.78;
+      const cord = (da, r2) => "M" + P(a0 + da, 102) + "Q" + P(a0 + da * 3, 132) + " " + P(a0, r2);
+      s.append(sv("g", { fill: "none", "stroke-linecap": "round" },
+        sv("path", { d: cord(-0.05, 168), stroke: "#000", "stroke-opacity": ".3", "stroke-width": 7, transform: "translate(2 4)" }),
+        sv("path", { d: cord(0.05, 168), stroke: "#000", "stroke-opacity": ".3", "stroke-width": 7, transform: "translate(2 4)" }),
+        sv("path", { d: cord(-0.05, 168), stroke: "#2a1418", "stroke-opacity": ".45", "stroke-width": 8 }),
+        sv("path", { d: cord(0.05, 168), stroke: "#2a1418", "stroke-opacity": ".45", "stroke-width": 8 }),
+        sv("path", { d: cord(-0.05, 168), stroke: c2, "stroke-width": 5 }),
+        sv("path", { d: cord(0.05, 168), stroke: c2, "stroke-width": 5 })),
+        sv("circle", { cx: 200 + 150 * Math.cos(a0), cy: 200 + 150 * Math.sin(a0), r: 17, fill: "#f3ece4", stroke: "#000", "stroke-opacity": ".25", "stroke-width": 2 }),
+        sv("circle", { cx: 195 + 150 * Math.cos(a0), cy: 195 + 150 * Math.sin(a0), r: 5, fill: "#fff", opacity: ".9" }));
+    }
+    void anel;
     return s;
   }
 
+  // desenho: qual SVG usar; uma = a faixa tem a mesma cor da touca
   const TIPOS_MONTE = [
-    { id: "simples", codigo: "simples", nome: "Touca simples", partes: [["cor", "Cor da touca"]] },
-    { id: "faixa", codigo: "dupla", nome: "Touca com faixa", partes: [["cor", "Cor da touca"], ["cor2", "Cor da faixa"]] },
-    { id: "xuxinha", codigo: "xuxinha", nome: "Xuxinha", partes: [["cor", "Cor da xuxinha"]] }
+    { id: "simples", codigo: "simples", desenho: "simples", nome: "Touca simples", partes: [["cor", "Cor da touca"]] },
+    { id: "faixa", codigo: "faixa", desenho: "faixa", uma: true, nome: "Com faixa (uma cor)", partes: [["cor", "Cor da touca"]] },
+    { id: "dupla", codigo: "dupla", desenho: "faixa", nome: "Dupla com faixa", partes: [["cor", "Cor da touca"], ["cor2", "Cor da faixa"]] },
+    { id: "reguladora", codigo: "reguladora", desenho: "reguladora", nome: "Dupla com reguladora", partes: [["cor", "Cor de fora"], ["cor2", "Cor de dentro"]] },
+    { id: "modelador", codigo: "modelador", desenho: "modelador", nome: "Modelador de cachos", partes: [["cor", "Cor do modelador"]] },
+    { id: "xuxinha", codigo: "xuxinha", desenho: "xuxinha", nome: "Xuxinha", partes: [["cor", "Cor da xuxinha"]] }
   ];
-  const monte = { tipo: "faixa", cor: "Roxo", cor2: "Pink", modelo: null, qtd: 1 };
+  const monte = { tipo: "dupla", cor: "Roxo", cor2: "Pink", modelo: null, qtd: 1 };
   function renderMonte() {
     const caixa = $("#monteOpcoes"), palco = $("#monteDesenho");
     if (!caixa || !palco) return;
@@ -428,12 +510,14 @@
     const livre = () => Math.max(0, p.estoque - noCarrinho(p.codigo));
     if (monte.qtd > livre()) monte.qtd = Math.max(1, livre());
 
-    const resumo = () => tipo.nome + (tipo.id === "faixa" ? ", touca " + monte.cor + " com faixa " + monte.cor2 : ", cor " + monte.cor);
-    palco.replaceChildren(desenhoPeca(tipo.id, corHex(monte.cor), corHex(monte.cor2)));
+    const duas = tipo.partes.length > 1;
+    const resumo = () => tipo.nome + (tipo.id === "dupla" ? ", touca " + monte.cor + " com faixa " + monte.cor2
+      : tipo.id === "reguladora" ? ", " + monte.cor + " por fora e " + monte.cor2 + " por dentro" : ", cor " + monte.cor);
+    palco.replaceChildren(desenhoPeca(tipo.desenho, corHex(monte.cor), corHex(duas ? monte.cor2 : monte.cor)));
     palco.setAttribute("aria-label", "Desenho da " + resumo());
     $("#monteLegenda").textContent = resumo();
 
-    const unit = p.preco_atacado !== null && monte.qtd >= p.atacado_min ? Math.min(p.preco_atacado, p.preco) : p.preco;
+    const unit = unitario(p, monte.qtd + qtdLinha(p.linha));
     caixa.replaceChildren(...[
       h("div", { class: "monte-tipos", role: "radiogroup", "aria-label": "Peça" }, tipos.map((t) => h("button", {
         class: "chip", type: "button", role: "radio", "aria-checked": String(t.id === monte.tipo), "aria-pressed": String(t.id === monte.tipo),
@@ -452,18 +536,15 @@
       h("div", { class: "monte-fim" },
         h("div", { class: "qtd" },
           h("button", { type: "button", "aria-label": "Diminuir", onclick: () => { monte.qtd = Math.max(1, monte.qtd - 1); renderMonte(); } }, "−"),
-          h("output", { "aria-live": "polite" }, String(monte.qtd)),
+          campoQtd(monte.qtd, livre(), (n) => { monte.qtd = n; renderMonte(); }),
           h("button", { type: "button", "aria-label": "Aumentar", onclick: () => { if (monte.qtd < livre()) { monte.qtd++; renderMonte(); } else avisar("Só temos " + livre() + " disponíveis."); } }, "+")),
         h("p", { class: "preco" }, brl(unit * monte.qtd))),
       h("div", { class: "acoes" },
         h("button", { class: "btn btn-pri btn-cheio", type: "button", disabled: livre() <= 0 ? true : null, onclick: () => {
           if (livre() <= 0) return;
-          adicionar(p, { cor: monte.cor, cor2: p.duas_cores ? monte.cor2 : null, modelo: monte.modelo, qtd: monte.qtd });
+          adicionar(p, { cor: monte.cor, cor2: p.duas_cores && duas ? monte.cor2 : null, modelo: monte.modelo, qtd: monte.qtd });
           avisar(monte.qtd + "× " + p.nome + " no carrinho"); renderMonte();
-        } }, icone("sacola"), livre() <= 0 ? "Indisponível" : "Adicionar ao carrinho"),
-        h("a", { class: "btn btn-zap btn-cheio", target: "_blank", rel: "noopener",
-          href: zapLink("Olá! Montei no site: " + resumo() + (monte.modelo ? ", modelo " + monte.modelo : "") + ", " + monte.qtd + " un. Valor: " + brl(unit * monte.qtd) + ".") },
-          icone("zap"), "Pedir pelo WhatsApp"))
+        } }, icone("sacola"), livre() <= 0 ? "Indisponível" : "Adicionar ao carrinho"))
     ].filter(Boolean));
   }
 
@@ -506,8 +587,9 @@
 
   function renderLoja() {
     const g = $("#gradeLoja"); g.replaceChildren();
-    const termo = semAcento(filtro.busca.trim());
-    let lista = produtos.filter((p) => (filtro.cat === "todos" || p.categoria === filtro.cat) &&
+    const termo = "";
+    // "monte" = produtos com escolha de cor, usados só no Monte a sua e nas artes da vitrine
+    let lista = produtos.filter((p) => p.categoria !== "monte" && (filtro.cat === "todos" || p.categoria === filtro.cat) &&
       (!termo || semAcento(p.nome + " " + p.descricao + " " + p.cores.join(" ")).includes(termo)));
     const ord = {
       destaque: (a, b) => (b.destaque - a.destaque) || (a.ordem - b.ordem),
@@ -520,15 +602,15 @@
     $("#contaLoja").textContent = lista.length + (lista.length === 1 ? " produto" : " produtos");
     if (!lista.length) {
       g.append(h("div", { class: "vazio" }, h("b", null, "Nenhum produto encontrado"), "Tente outra cor ou veja a loja toda.",
-        h("div", { style: { marginTop: "16px" } }, h("button", { class: "btn btn-sec", type: "button", onclick: () => { filtro.busca = ""; $("#busca").value = ""; escolherCat("todos", false); } }, "Limpar filtros"))));
+        h("div", { style: { marginTop: "16px" } }, h("button", { class: "btn btn-sec", type: "button", onclick: () => { escolherCat("todos", false); } }, "Limpar filtros"))));
       return;
     }
     lista.forEach((p) => g.append(card(p)));
   }
 
   function renderTudo() {
-    const min = Math.min(...produtos.filter((p) => p.categoria !== "acessorios").map((p) => p.preco));
-    if (isFinite(min)) $("#precoMinimo").textContent = brl(min);
+    const tf = produtos.find((p) => p.codigo === ($("#fichaTouca") || {}).dataset?.produto);
+    if (tf) $("#precoMinimo").textContent = brl(tf.preco);
     renderMais(); renderCats(); renderMonte(); renderChips(); renderLoja();
     document.dispatchEvent(new Event("produtos-prontos"));
   }
@@ -565,7 +647,7 @@
       onclick: () => { nota = n; botoes.forEach((b, i) => { b.classList.toggle("on", i < n); b.setAttribute("aria-checked", String(i === n - 1)); }); } }, estrela()));
     caixa.append(...botoes);
     const sel = $("#opProduto");
-    const preencher = () => { sel.replaceChildren(h("option", { value: "" }, "Escolha"), ...produtos.map((p) => h("option", { value: p.nome }, p.nome))); };
+    const preencher = () => { sel.replaceChildren(h("option", { value: "" }, "Escolha"), ...produtos.filter((p) => p.categoria !== "monte").map((p) => h("option", { value: p.nome }, p.nome))); };
     preencher(); document.addEventListener("produtos-prontos", preencher);
     $("#formOpiniao").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -603,10 +685,14 @@
       return;
     }
     const idx = Math.max(0, ETAPAS.findIndex((e) => e.st === p.status));
-    const QUANDO = { agora: "pagamento antecipado", na_entrega: "paga quando receber" };
+    const PAG = { pendente: "aguardando pagamento", aprovado: "pago", estornado: "pagamento estornado" };
     box.append(h("div", { style: { marginTop: "24px" } },
       h("div", { class: "resumo-acomp" }, h("h3", null, "Pedido nº " + p.numero),
-        h("span", { style: { color: "var(--tinta-2)", fontSize: ".9rem" } }, [brl(p.total), p.pagamento, QUANDO[p.pagamento_quando]].filter(Boolean).join(" · "))),
+        h("span", { style: { color: "var(--tinta-2)", fontSize: ".9rem" } }, [brl(p.total), p.pagamento, PAG[p.pagamento_status]].filter(Boolean).join(" · "))),
+      p.pagamento_status === "pendente" ? h("p", { class: "aviso-pag" }, "Ainda não recebemos o pagamento. Assim que ele entrar, o pedido vai para a produção.") : null,
+      // dia da entrega marcado pela loja no painel
+      p.entrega_em && !["concluido", "cancelado"].includes(p.status) ? h("p", { class: "aviso-pag", style: { background: "var(--rosa-50)", color: "var(--ameixa-esc)" } },
+        "Entrega marcada para " + new Date(p.entrega_em).toLocaleString("pt-BR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "America/Fortaleza" }) + ".") : null,
       h("ol", { class: "linha-tempo" }, ETAPAS.map((e, i) => {
         const estado = i < idx || p.status === "concluido" ? "feito" : i === idx ? "atual" : "";
         const quando = p[e.campo];
@@ -614,7 +700,7 @@
           h("span", { class: "bola" }, icone(estado === "feito" ? "check" : e.ic)),
           h("div", null, h("b", null, e.tit),
             h("small", null, i <= idx ? [e.txt, quando ? fmtDia(quando) : ""].filter(Boolean).join(" · ") : e.txt),
-            e.st === "enviado" && p.codigo_rastreio && i <= idx ? h("small", null, "Rastreio dos Correios: " + p.codigo_rastreio) : null));
+            null));
       })),
       p.itens && p.itens.length ? h("p", { style: { fontSize: ".86rem", color: "var(--tinta-2)" } }, p.itens.map((i) => i.qtd + "× " + i.produto + (i.cor ? " (" + [i.cor, i.cor2].filter(Boolean).join(" / ") + ")" : "")).join(" · ")) : null));
   }
@@ -636,8 +722,8 @@
           // demonstração: mostra um pedido de exemplo em produção
           await new Promise((ok) => setTimeout(ok, 400));
           const agora = Date.now();
-          mostrarAcomp({ numero: n, status: "em_andamento", total: 48, pagamento: "Boleto", pagamento_quando: "na_entrega",
-            criado_em: new Date(agora - 864e5 * 2).toISOString(), producao_em: new Date(agora - 864e5).toISOString(),
+          mostrarAcomp({ numero: n, status: "em_andamento", total: 48, pagamento: "Pix", pagamento_status: "aprovado",
+            criado_em: new Date(agora - 864e5 * 2).toISOString(), producao_em: new Date(agora - 864e5).toISOString(), entrega_em: new Date(agora + 864e5 * 2).toISOString(),
             itens: [{ qtd: 2, produto: "Touca Simples (exemplo)", cor: "Vinho" }, { qtd: 1, produto: "Premium Rosa & Lilás (exemplo)" }] });
         } else {
           const { data, error } = await sb.rpc("acompanhar_pedido", { p_numero: Number(n), p_whatsapp: z });
@@ -659,44 +745,40 @@
 
   function abrirProduto(codigo, look) {
     const p = produtos.find((x) => x.codigo === codigo); if (!p) return;
+    FUNIL("produto");
     const sel = { cor: p.cores[0] || null, cor2: p.duas_cores ? (p.cores[1] || p.cores[0] || null) : null, modelo: p.modelos[0] || null, qtd: 1 };
     if (look && p.cores.includes(look.cor)) sel.cor = look.cor;
     if (look && p.duas_cores && p.cores.includes(look.cor2)) sel.cor2 = look.cor2;
     // aberto pela vitrine: mostra a mesma arte do card; pela página de produtos: a foto da touca
     const fotos = [look ? look.foto : p.foto_url];
     const fotoGrande = h("img", { class: "principal" + (look ? " arte" : ""), src: fotos[0], alt: p.nome });
-    const fotoFundo = h("img", { class: "fundo-foto", src: fotos[0], alt: "", "aria-hidden": "true" });
     const livre = () => Math.max(0, p.estoque - noCarrinho(p.codigo));
 
     const m = $("#modalProduto"); m.replaceChildren();
-    const out = h("output", { "aria-live": "polite" }, "1");
+    const out = campoQtd(1, livre(), (n) => { sel.qtd = n; atualizar(); });
     const txtEstoque = h("p", { class: "estoque" });
     const dica = h("p", { class: "dica" });
     const precoEl = h("p", { class: "preco" });
     const btnAdd = h("button", { class: "btn btn-pri btn-cheio", type: "button" });
-    const linkZap = h("a", { class: "btn btn-zap btn-cheio", target: "_blank", rel: "noopener" }, icone("zap"), "Comprar pelo WhatsApp");
-
-    function unit() {
-      const at = p.preco_atacado !== null && sel.qtd >= p.atacado_min ? Math.min(p.preco_atacado, p.preco) : p.preco;
-      return at;
-    }
+    // conta as peças da mesma linha que já estão no carrinho (outras cores também)
+    const unit = () => unitario(p, sel.qtd + qtdLinha(p.linha));
     function atualizar() {
       const lv = livre();
       if (sel.qtd > lv) sel.qtd = Math.max(1, lv);
-      out.textContent = String(sel.qtd);
+      out.value = String(sel.qtd); out.max = String(Math.max(1, lv));
       precoEl.textContent = brl(unit());
       txtEstoque.textContent = lv <= 0 ? (p.estoque <= 0 ? "Esgotado no momento." : "Você já colocou todo o estoque no carrinho.")
         : lv + (lv === 1 ? " disponível" : " disponíveis") + (noCarrinho(p.codigo) ? " (além das " + noCarrinho(p.codigo) + " no carrinho)" : "");
       txtEstoque.className = "estoque" + (lv <= 3 ? " pouco" : "");
-      const temAtacado = p.preco_atacado !== null && p.preco_atacado < p.preco;
-      dica.hidden = !temAtacado;
-      if (temAtacado) dica.textContent = sel.qtd >= p.atacado_min
-        ? "Preço de atacado aplicado: " + brl(p.preco_atacado) + " a peça."
-        : "Atacado: a partir de " + p.atacado_min + " peças sai " + brl(p.preco_atacado) + " cada.";
+      dica.hidden = !temAtacado(p);
+      if (temAtacado(p)) {
+        const total = sel.qtd + qtdLinha(p.linha), falta = p.atacado_min - total;
+        dica.textContent = falta <= 0
+          ? "Preço de atacado aplicado: " + brl(p.preco_atacado) + " a peça (" + total + " peças desta linha)."
+          : "Faltam " + falta + (falta === 1 ? " peça" : " peças") + " para o atacado (" + brl(p.preco_atacado) + " cada). Pode misturar as cores.";
+      }
       btnAdd.replaceChildren(icone("sacola"), lv <= 0 ? "Indisponível" : "Adicionar ao carrinho · " + brl(unit() * sel.qtd));
       btnAdd.disabled = lv <= 0;
-      const partes = [p.nome, sel.cor && "cor " + sel.cor + (sel.cor2 ? " com faixa " + sel.cor2 : ""), sel.modelo && "modelo " + sel.modelo, sel.qtd + " un."].filter(Boolean);
-      linkZap.href = zapLink("Olá! Quero comprar: " + partes.join(", ") + ". Valor: " + brl(unit() * sel.qtd) + ".");
     }
 
     function grupoCores(titulo, chave) {
@@ -725,14 +807,17 @@
 
     m.append(
       h("button", { class: "icone-btn fechar", type: "button", "aria-label": "Fechar", onclick: () => dlgP.close() }, icone("x")),
-      h("div", { class: "galeria" }, fotoFundo, fotoGrande,
+      h("div", { class: "galeria" }, fotoGrande,
         fotos.length > 1 ? h("div", { class: "miniaturas" }, fotos.map((f, i) => h("button", { type: "button", "aria-label": "Ver foto " + (i + 1), "aria-pressed": String(i === 0),
-          onclick: (e) => { fotoGrande.src = f; fotoFundo.src = f; e.currentTarget.parentNode.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); } },
+          onclick: (e) => { fotoGrande.src = f; e.currentTarget.parentNode.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); } },
           h("img", { src: f, alt: "", loading: "lazy" })))) : null),
       h("div", { class: "lado" },
         h("span", { class: "eyebrow" }, nomeCat(p.categoria)),
         h("h2", { id: "pNome" }, p.nome),
         precoEl,
+        temAtacado(p) ? h("ul", { class: "tabela-precos" },
+          h("li", null, h("span", null, "Varejo (1 a " + (p.atacado_min - 1) + " peças)"), h("b", null, brl(p.preco))),
+          h("li", null, h("span", null, "Atacado (" + p.atacado_min + " ou mais)"), h("b", null, brl(p.preco_atacado)))) : null,
         h("p", { class: "desc" }, p.descricao),
         p.cores.length ? grupoCores(p.duas_cores ? "Cor da touca" : "Cor", "cor") : null,
         p.duas_cores && p.cores.length ? grupoCores("Cor da faixa", "cor2") : null,
@@ -745,7 +830,7 @@
               h("button", { type: "button", "aria-label": "Aumentar", onclick: () => { if (sel.qtd < livre()) { sel.qtd++; atualizar(); } else avisar("Só temos " + livre() + " disponíveis."); } }, "+")),
             txtEstoque)),
         dica,
-        h("div", { class: "acoes" }, btnAdd, linkZap))
+        h("div", { class: "acoes" }, btnAdd))
     );
     btnAdd.addEventListener("click", () => {
       if (livre() <= 0) return;
@@ -765,6 +850,7 @@
     const ja = carrinho.find((i) => chaveItem(i) === chaveItem(novo));
     if (ja) ja.qtd += sel.qtd; else carrinho.push(novo);
     salvarCarrinho();
+    FUNIL("carrinho");
     const b = $("#bolhaCarrinho"); b.classList.add("pulo"); setTimeout(() => b.classList.remove("pulo"), 220);
   }
   function atualizarBolha() {
@@ -775,16 +861,19 @@
   /* preço estimado no navegador (o banco recalcula ao finalizar) */
   function precoItem(i) {
     const p = produtos.find((x) => x.codigo === i.codigo); if (!p) return 0;
-    const qtdProduto = noCarrinho(p.codigo);
-    return p.preco_atacado !== null && qtdProduto >= p.atacado_min ? Math.min(p.preco_atacado, p.preco) : p.preco;
+    return unitario(p, qtdLinha(p.linha));
   }
   const totalCarrinho = () => carrinho.reduce((s, i) => s + precoItem(i) * i.qtd, 0);
-  const descreverOpcoes = (i) => [i.cor && (i.cor2 ? i.cor + " com faixa " + i.cor2 : i.cor), i.modelo].filter(Boolean).join(" · ");
+  const descreverOpcoes = (i) => [i.cor && (i.cor2 ? i.cor + (i.codigo === "reguladora" ? " por fora, " + i.cor2 + " por dentro" : " com faixa " + i.cor2) : i.cor), i.modelo].filter(Boolean).join(" · ");
 
   const dlgC = $("#dlgCarrinho");
-  let passo = "itens"; // itens | dados | ok
+  let passo = "itens"; // itens | dados | pagar | ok
   let ultimoPedido = null;
-  $("#btnCarrinho").addEventListener("click", () => { if (passo === "ok") passo = "itens"; renderGaveta(); dlgC.showModal(); });
+  $("#btnCarrinho").addEventListener("click", () => {
+    if (passo === "ok") passo = "itens";
+    if (lerPendente() && passo !== "ok") passo = "pagar";
+    renderGaveta(); dlgC.showModal();
+  });
   dlgC.addEventListener("click", (e) => { if (e.target === dlgC) dlgC.close(); });
 
   function cabecaGaveta(titulo, voltar) {
@@ -795,13 +884,21 @@
   }
   function barraPassos(n) {
     return h("div", { class: "passos", "aria-hidden": "true" },
-      ["Carrinho", "Seus dados", "Pedido enviado"].map((t, i) => h("span", { class: i < n ? "feito" : "" }, t)));
+      ["Carrinho", "Dados", "Pagamento", "Confirmado"].map((t, i) => h("span", { class: i < n ? "feito" : "" }, t)));
   }
 
+  // peça de cor escolhida: mostra o desenho com as cores dela, não uma foto de outra cor
+  const TIPO_DESENHO = { simples: "simples", faixa: "faixa", dupla: "faixa", reguladora: "reguladora", modelador: "modelador", xuxinha: "xuxinha" };
+  function miniatura(p, i) {
+    const tipo = TIPO_DESENHO[p.codigo];
+    if (tipo && i.cor) return h("span", { class: "mini-desenho", role: "img", "aria-label": p.nome + " " + descreverOpcoes(i) }, desenhoPeca(tipo, corHex(i.cor), corHex(i.cor2 || i.cor)));
+    return h("img", { src: p.foto_url, alt: "", loading: "lazy" });
+  }
   function renderGaveta() {
     const g = $("#gaveta"); g.replaceChildren();
-    if (passo === "dados") return renderDados(g);
+    if (passo === "dados") { FUNIL("checkout"); return renderDados(g); }
     if (passo === "ok") return renderOk(g);
+    if (passo === "pagar") return renderPagar(g);
     const corpo = h("div", { class: "corpo" }, barraPassos(1));
     g.append(cabecaGaveta("Seu carrinho"), corpo);
     if (!carrinho.length) {
@@ -815,16 +912,16 @@
         const outros = noCarrinho(i.codigo) - i.qtd;
         const nova = i.qtd + d;
         if (nova < 1) return;
-        if (outros + nova > p.estoque) { avisar("Só temos " + p.estoque + " de " + p.nome + "."); return; }
+        if (outros + nova > p.estoque) { avisar("Só temos " + p.estoque + " de " + p.nome + "."); renderGaveta(); return; }
         i.qtd = nova; salvarCarrinho(); renderGaveta();
       };
       corpo.append(h("div", { class: "item" },
-        h("img", { src: p.foto_url, alt: "", loading: "lazy" }),
+        miniatura(p, i),
         h("div", null, h("b", null, p.nome), h("small", null, descreverOpcoes(i) || "Modelo único"),
           h("small", null, brl(precoItem(i)) + " cada"),
           h("div", { class: "qtd", style: { marginTop: "8px" } },
             h("button", { type: "button", "aria-label": "Diminuir " + p.nome, onclick: () => mudar(-1) }, "−"),
-            h("output", null, String(i.qtd)),
+            campoQtd(i.qtd, p.estoque - (noCarrinho(i.codigo) - i.qtd), (n) => mudar(n - i.qtd)),
             h("button", { type: "button", "aria-label": "Aumentar " + p.nome, onclick: () => mudar(1) }, "+"))),
         h("div", { class: "dir" }, h("b", null, brl(precoItem(i) * i.qtd)),
           h("button", { class: "tirar", type: "button", onclick: () => { carrinho = carrinho.filter((x) => x !== i); salvarCarrinho(); renderGaveta(); } }, "Remover"))));
@@ -834,7 +931,7 @@
       h("div", { class: "totais" },
         h("div", { class: "l" }, h("span", null, "Subtotal (" + n + (n === 1 ? " peça)" : " peças)")), h("span", null, brl(totalCarrinho()))),
         h("div", { class: "l" }, h("span", null, "Total"), h("span", { class: "total" }, brl(totalCarrinho()))),
-        h("small", null, "Frete combinado no WhatsApp quando for envio pelos Correios.")),
+        h("small", null, "Entrega só em Fortaleza. A taxa de entrega é combinada pelo WhatsApp.")),
       h("button", { class: "btn btn-pri btn-cheio", type: "button", onclick: () => { passo = "dados"; renderGaveta(); } }, "Continuar para os dados")));
   }
 
@@ -847,83 +944,66 @@
   }
 
   function renderDados(g) {
+    pararConferencia();
     const salvo = lerJSON(CHAVE_CLIENTE, {});
     const en = salvo.endereco || {};
     const inp = (name, attrs = {}) => h("input", Object.assign({ type: "text", name, id: "f-" + name, value: salvo[name] || en[name] || null }, attrs));
     const erro = h("p", { class: "erro-msg", role: "alert", hidden: true });
     const blocoEnd = h("div", { class: "campos" },
-      h("p", { class: "grupo-tit" }, "Endereço de entrega"),
+      h("p", { class: "grupo-tit" }, "Endereço de entrega em Fortaleza"),
       h("div", { class: "duplo" },
-        campo("CEP", inp("cep", { inputmode: "numeric", autocomplete: "postal-code", maxlength: 9, placeholder: "00000-000" })),
-        campo("Número", inp("numero", { type: "text", maxlength: 12, autocomplete: "address-line2" }))),
-      campo("Rua", inp("logradouro", { type: "text", maxlength: 120, autocomplete: "address-line1" })),
+        campo("CEP", inp("cep", { inputmode: "numeric", autocomplete: "postal-code", maxlength: 9, placeholder: "60000-000", required: true })),
+        campo("Número", inp("numero", { type: "text", maxlength: 12, autocomplete: "address-line2", required: true }))),
+      campo("Rua", inp("logradouro", { type: "text", maxlength: 120, autocomplete: "address-line1", required: true })),
       campo("Complemento", inp("complemento", { type: "text", maxlength: 80 }), true),
-      campo("Bairro", inp("bairro", { type: "text", maxlength: 80 })),
+      campo("Bairro", inp("bairro", { type: "text", maxlength: 80, required: true })),
       h("div", { class: "triplo", style: { gridTemplateColumns: "1fr 90px" } },
-        campo("Cidade", inp("cidade", { type: "text", maxlength: 80, autocomplete: "address-level2" })),
-        campo("UF", inp("uf", { type: "text", maxlength: 2, autocomplete: "address-level1", style: { textTransform: "uppercase" } }))));
+        campo("Cidade", h("input", { type: "text", name: "cidade", value: "Fortaleza", readonly: true, tabindex: "-1" })),
+        campo("UF", h("input", { type: "text", name: "uf", value: "CE", readonly: true, tabindex: "-1" }))));
 
     const form = h("form", { novalidate: true, id: "formPedido" },
       h("div", { class: "campos" },
         h("p", { class: "grupo-tit" }, "Seus dados"),
         campo("Nome completo", inp("nome", { type: "text", required: true, minlength: 2, maxlength: 80, autocomplete: "name" })),
         campo("WhatsApp", inp("whatsapp", { type: "tel", required: true, inputmode: "tel", autocomplete: "tel-national", placeholder: "(85) 99999-9999", maxlength: 16 })),
-        campo("E-mail", inp("email", { type: "email", maxlength: 120, autocomplete: "email" }), true),
-        h("p", { class: "grupo-tit" }, "Entrega"),
-        h("div", { class: "escolhas" },
-          escolha("entrega_tipo", "entrega_local", "Entrega em Fortaleza", "Taxa combinada pelo WhatsApp", salvo.entrega_tipo !== "envio"),
-          escolha("entrega_tipo", "envio", "Envio pelos Correios", "Para todo o Brasil, frete à parte", salvo.entrega_tipo === "envio")),
+        campo("E-mail", inp("email", { type: "email", maxlength: 120, autocomplete: "email", required: true })),
+        h("p", { class: "nota-entrega" }, icone("caminhao"), h("span", null, h("b", null, "Entregamos só em Fortaleza."), " A taxa de entrega é combinada pelo WhatsApp.")),
+        h("input", { type: "hidden", name: "entrega_tipo", value: "entrega_local" }),
         blocoEnd,
         h("p", { class: "grupo-tit" }, "Forma de pagamento"),
         h("div", { class: "escolhas" },
-          escolha("pagamento", "Pix", "Pix", "Chave enviada no WhatsApp", (salvo.pagamento || "Pix") === "Pix"),
-          escolha("pagamento", "Cartão", "Cartão", "Link de pagamento ou maquininha na entrega", salvo.pagamento === "Cartão"),
-          escolha("pagamento", "Boleto", "Boleto", "Ideal para atacado. Enviamos o boleto pelo WhatsApp", salvo.pagamento === "Boleto"),
-          escolha("pagamento", "Dinheiro", "Dinheiro", "Só na entrega em Fortaleza", salvo.pagamento === "Dinheiro")),
-        h("p", { class: "grupo-tit" }, "Quando você vai pagar?"),
-        h("div", { class: "escolhas dois" },
-          escolha("pagamento_quando", "agora", "Pagar agora", "Antes da produção", (salvo.pagamento_quando || "agora") === "agora"),
-          escolha("pagamento_quando", "na_entrega", "Pagar ao receber", "Quando o pedido chegar", salvo.pagamento_quando === "na_entrega")),
+          escolha("pagamento", "Pix", "Pix", "QR Code na hora, aprovação em segundos", salvo.pagamento !== "Boleto"),
+          escolha("pagamento", "Boleto", "Boleto", "Vence em 3 dias. O pedido começa quando compensar", salvo.pagamento === "Boleto")),
         campo("Observações", h("textarea", { name: "observacoes", rows: 3, maxlength: 500, placeholder: "Ex.: é para presente, preciso até sexta" }), true),
         // isca para robôs: pessoas não veem este campo
         h("div", { class: "isca", "aria-hidden": "true" }, h("label", null, "Site", h("input", { name: "site", tabindex: "-1", autocomplete: "off" }))),
         erro));
 
-    // dinheiro só faz sentido pagando na entrega
-    const ajustarPagamento = () => {
-      const din = form.elements.pagamento.value === "Dinheiro";
-      const agora = form.querySelector('input[name=pagamento_quando][value=agora]');
-      agora.disabled = din; if (din) form.querySelector('input[name=pagamento_quando][value=na_entrega]').checked = true;
-    };
-    form.addEventListener("change", (e) => { if (e.target.name === "pagamento") ajustarPagamento(); });
-    // máscara simples do WhatsApp e do CEP
     form.elements.whatsapp.addEventListener("input", (e) => mascaraZap(e.target));
     form.elements.cep.addEventListener("input", (e) => {
       const d = e.target.value.replace(/\D/g, "").slice(0, 8);
       e.target.value = d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d;
     });
-    ajustarPagamento();
 
-    const btn = h("button", { class: "btn btn-pri btn-cheio", type: "submit", form: "formPedido" }, "Finalizar pedido · " + brl(totalCarrinho()));
+    const btn = h("button", { class: "btn btn-pri btn-cheio", type: "submit", form: "formPedido" }, "Ir para o pagamento · " + brl(totalCarrinho()));
     form.addEventListener("submit", (e) => { e.preventDefault(); finalizar(form, btn, erro); });
 
-    g.append(cabecaGaveta("Finalizar pedido", () => { passo = "itens"; renderGaveta(); }),
+    g.append(cabecaGaveta("Seus dados", () => { passo = "itens"; renderGaveta(); }),
       h("div", { class: "corpo" }, barraPassos(2), form),
       h("footer", null,
         h("div", { class: "totais" }, h("div", { class: "l" }, h("span", null, "Total"), h("span", { class: "total" }, brl(totalCarrinho()))),
-          h("small", null, "O pedido fica salvo na loja e abrimos o WhatsApp com tudo escrito.")), btn));
+          h("small", null, "O pedido só é confirmado depois que o pagamento entrar.")), btn));
   }
 
   function lerForm(form) {
     const v = (n) => String((form.elements[n] && form.elements[n].value) || "").trim();
-    const entrega = v("entrega_tipo") || "entrega_local";
     return {
-      nome: v("nome"), whatsapp: v("whatsapp"), email: v("email"), entrega_tipo: entrega,
+      nome: v("nome"), whatsapp: v("whatsapp"), email: v("email"), entrega_tipo: "entrega_local",
       endereco: {
         cep: v("cep"), logradouro: v("logradouro"), numero: v("numero"), complemento: v("complemento"),
-        bairro: v("bairro"), cidade: v("cidade"), uf: v("uf").toUpperCase()
+        bairro: v("bairro"), cidade: "Fortaleza", uf: "CE"
       },
-      pagamento: v("pagamento"), pagamento_quando: v("pagamento_quando"), observacoes: v("observacoes"), site: v("site"),
+      pagamento: v("pagamento"), observacoes: v("observacoes"), site: v("site"),
       itens: carrinho.map((i) => ({ codigo: i.codigo, qtd: i.qtd, cor: i.cor, cor2: i.cor2, modelo: i.modelo }))
     };
   }
@@ -933,60 +1013,34 @@
     if (d.nome.length < 2) return ["nome", "Escreva seu nome."];
     const zap = d.whatsapp.replace(/\D/g, "");
     if (zap.length < 10 || zap.length > 11) return ["whatsapp", "WhatsApp com DDD, ex: (85) 99999-9999."];
-    if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return ["email", "Confira o e-mail."];
-    {
-      const e = d.endereco;
-      if (d.entrega_tipo === "envio" && e.cep.replace(/\D/g, "").length !== 8) return ["cep", "CEP com 8 números."];
-      if (!e.logradouro) return ["logradouro", "Escreva a rua."];
-      if (!e.numero) return ["numero", "Escreva o número (ou s/n)."];
-      if (!e.bairro) return ["bairro", "Escreva o bairro."];
-      if (!e.cidade) return ["cidade", "Escreva a cidade."];
-      if (!/^[A-Z]{2}$/.test(e.uf)) return ["uf", "UF com 2 letras, ex: CE."];
-    }
-    if (!d.pagamento) return ["pagamento", "Escolha a forma de pagamento."];
-    if (!d.pagamento_quando) return ["pagamento_quando", "Escolha se vai pagar agora ou ao receber."];
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return ["email", "Escreva um e-mail válido: o comprovante chega nele."];
+    const e = d.endereco;
+    if (e.cep.replace(/\D/g, "").length !== 8) return ["cep", "CEP com 8 números."];
+    if (!/^6/.test(e.cep.replace(/\D/g, ""))) return ["cep", "Esse CEP não é de Fortaleza. No momento entregamos só em Fortaleza."];
+    if (!e.logradouro) return ["logradouro", "Escreva a rua."];
+    if (!e.numero) return ["numero", "Escreva o número (ou s/n)."];
+    if (!e.bairro) return ["bairro", "Escreva o bairro."];
+    if (!["Pix", "Boleto"].includes(d.pagamento)) return ["pagamento", "Escolha Pix ou boleto."];
     if (!d.itens.length) return [null, "Seu carrinho está vazio."];
     return null;
   }
 
-  const ROTULO_ENTREGA = { entrega_local: "Entrega em Fortaleza", envio: "Envio pelos Correios" };
-  const ROTULO_QUANDO = { agora: "pagar agora", na_entrega: "pagar ao receber" };
-  function enderecoTexto(e) {
-    if (!e || !e.logradouro) return "";
-    return [e.logradouro + ", " + e.numero, e.complemento, e.bairro, e.cidade + " - " + e.uf, e.cep && "CEP " + e.cep].filter(Boolean).join(", ");
+  /* mensagem curta para o WhatsApp depois do pagamento */
+  function mensagemZap(nome, numero) {
+    const primeiro = String(nome || "").trim().split(/\s+/)[0] || "";
+    return "Olá! Sou " + primeiro + ". Finalizei o pedido no site, meu número é " + numero + ".";
   }
 
-  /* mensagem do WhatsApp: usa os preços que o banco devolveu */
-  function mensagemZap(d, r) {
-    const L = [];
-    L.push(r.numero ? "Olá! Acabei de fazer o pedido nº " + r.numero + " no site da Nuvella." : "Olá! Quero fazer este pedido na Nuvella:");
-    L.push("");
-    L.push("Nome: " + d.nome);
-    L.push("WhatsApp: " + d.whatsapp);
-    L.push("");
-    L.push("Produtos:");
-    for (const i of r.itens) {
-      const op = [i.cor && (i.cor2 ? i.cor + " com faixa " + i.cor2 : i.cor), i.modelo].filter(Boolean).join(", ");
-      L.push("• " + i.qtd + "x " + i.produto + (op ? " (" + op + ")" : "") + " · " + brl(i.preco_unit) + " cada = " + brl(i.subtotal));
-    }
-    L.push("");
-    L.push("Total: " + brl(r.total));
-    L.push("Entrega: " + ROTULO_ENTREGA[d.entrega_tipo] + (enderecoTexto(d.endereco) ? " · " + enderecoTexto(d.endereco) : ""));
-    L.push("Pagamento: " + d.pagamento + " · " + ROTULO_QUANDO[d.pagamento_quando]);
-    if (d.pagamento === "Boleto") L.push("Por favor, me envie o boleto.");
-    if (d.observacoes) L.push("Obs.: " + d.observacoes);
-    return L.join("\n");
-  }
-
-  /* itens calculados no navegador (modo demonstração ou banco fora do ar) */
+  /* itens calculados no navegador (só no modo demonstração) */
   function itensLocais() {
     return carrinho.map((i) => {
       const p = produtos.find((x) => x.codigo === i.codigo);
       const u = precoItem(i);
-      return { produto: p.nome, cor: i.cor, cor2: i.cor2, modelo: i.modelo, qtd: i.qtd, preco_unit: u, subtotal: u * i.qtd };
+      return { produto: p.nome, codigo: i.codigo, cor: i.cor, cor2: i.cor2, modelo: i.modelo, qtd: i.qtd, preco_unit: u, subtotal: u * i.qtd };
     });
   }
 
+  /* 1º passo do pagamento: grava o pedido (o banco confere preço e estoque) */
   async function finalizar(form, btn, erro) {
     erro.hidden = true;
     const d = lerForm(form);
@@ -997,37 +1051,221 @@
       if (el && el.focus) el.focus(); else if (el && el[0]) el[0].focus();
       return;
     }
-    btn.disabled = true; const rotulo = btn.textContent; btn.textContent = "Enviando pedido…";
-    let r = null, offline = false;
+    btn.disabled = true; const rotulo = btn.textContent; btn.textContent = "Preparando o pagamento…";
+    let r;
     try {
       if (DEMO) {
-        await new Promise((ok) => setTimeout(ok, 500));
-        r = { numero: "DEMO-" + (1000 + Math.floor(Math.random() * 900)), total: totalCarrinho(), itens: itensLocais(), demo: true };
+        await new Promise((ok) => setTimeout(ok, 400));
+        r = { numero: 1000 + Math.floor(Math.random() * 900), chave: "demo", total: totalCarrinho(), itens: itensLocais(), demo: true };
       } else {
         const { data, error } = await sb.rpc("criar_pedido_site", { dados: d });
         if (error) throw error;
-        if (!data || !data.numero) throw new Error("Resposta vazia do servidor.");
+        if (!data || !data.numero || !data.chave) throw new Error("Não deu para registrar o pedido. Tente de novo.");
         r = data;
+        FUNIL("pedido", Number(data.numero));
       }
     } catch (e) {
       const msg = String((e && e.message) || "");
-      // erro de regra (estoque, cor, limite): mostra para a cliente corrigir
-      if (msg && !/fetch|network|Failed|Load failed|vazia/i.test(msg)) {
-        erro.textContent = msg; erro.hidden = false; btn.disabled = false; btn.textContent = rotulo; return;
-      }
-      // sem internet ou banco fora: segue só pelo WhatsApp, sem perder a venda
-      offline = true;
-      r = { numero: null, total: totalCarrinho(), itens: itensLocais() };
+      erro.textContent = /fetch|network|Failed|Load failed/i.test(msg) || !msg ? "Sem conexão com a loja agora. Tente de novo em instantes." : msg;
+      erro.hidden = false; btn.disabled = false; btn.textContent = rotulo; return;
     }
-    // lembra os dados para a próxima compra (só neste aparelho)
     try {
-      localStorage.setItem(CHAVE_CLIENTE, JSON.stringify({ nome: d.nome, whatsapp: d.whatsapp, email: d.email, entrega_tipo: d.entrega_tipo,
-        pagamento: d.pagamento, pagamento_quando: d.pagamento_quando, endereco: d.endereco, ultimo_numero: r.numero && !r.demo ? String(r.numero) : null }));
+      localStorage.setItem(CHAVE_CLIENTE, JSON.stringify({ nome: d.nome, whatsapp: d.whatsapp, email: d.email,
+        pagamento: d.pagamento, endereco: d.endereco, ultimo_numero: r.demo ? null : String(r.numero) }));
     } catch { /* ignore */ }
-    ultimoPedido = { d, r, offline };
+    const metodo = d.pagamento === "Boleto" ? "boleto" : "pix";
+    // guarda o pedido aguardando pagamento: se fechar a página, dá para voltar e pagar
+    salvarPendente({ numero: r.numero, chave: r.chave, total: Number(r.total), metodo, demo: !!r.demo,
+      nome: d.nome, whatsapp: d.whatsapp, itens: (r.itens || itensLocais()).map((i, k) => Object.assign({}, i, { codigo: (carrinho[k] || {}).codigo || i.codigo })),
+      carrinho: carrinho.slice(), criado: Date.now() });
     carrinho = []; salvarCarrinho();
-    if (!DEMO && !offline) carregarEstoque();
-    passo = "ok"; renderGaveta();
+    if (!DEMO) carregarEstoque();
+    passo = "pagar"; renderGaveta();
+  }
+
+  /* ---------- pagamento pelo site (Banco Inter) ----------
+     Pix: QR Code + copia e cola, cobrança criada na conta Inter Empresas.
+     Boleto: emitido na hora pelo Inter (com Pix junto), PDF para baixar.
+     O pedido só é confirmado quando o Inter avisa que o dinheiro entrou
+     (e o servidor confere direto na API do banco antes de aceitar). */
+  const CHAVE_PEND = "nuv-pedido-pendente-v1";
+  const salvarPendente = (p) => { try { p ? localStorage.setItem(CHAVE_PEND, JSON.stringify(p)) : localStorage.removeItem(CHAVE_PEND); } catch { /* ignore */ } };
+  const lerPendente = () => {
+    const p = lerJSON(CHAVE_PEND, null);
+    if (!p || !p.numero) return null;
+    if (Date.now() - (p.criado || 0) > (p.metodo === "boleto" ? 4 * 864e5 : 3600e3)) { salvarPendente(null); return null; }
+    return p;
+  };
+  let timerPag = null, contaPag = 0;
+  function pararConferencia() { if (timerPag) clearInterval(timerPag); timerPag = null; }
+
+  async function chamarPagamento(corpo) {
+    const pend = lerPendente();
+    if (!pend) throw new Error("Esse pedido expirou. Monte o carrinho de novo, por favor.");
+    const { data, error } = await sb.functions.invoke("pagamento", { body: Object.assign({ numero: pend.numero, chave: pend.chave }, corpo) });
+    if (error) {
+      let msg = "";
+      try { msg = (await error.context.json()).erro; } catch { /* sem corpo */ }
+      throw new Error(msg || "Não deu para falar com o pagamento agora. Tente de novo.");
+    }
+    if (data && data.erro) throw new Error(data.erro);
+    return data || {};
+  }
+
+  function pagamentoAprovado() {
+    const pend = lerPendente();
+    pararConferencia();
+    if (!pend) return;
+    ultimoPedido = { nome: pend.nome, whatsapp: pend.whatsapp, numero: pend.numero, total: pend.total, itens: pend.itens, metodo: pend.metodo, demo: pend.demo };
+    salvarPendente(null);
+    passo = "ok";
+    if (dlgC.open) renderGaveta(); else { avisar("Pagamento aprovado! Pedido nº " + pend.numero); renderGaveta(); dlgC.showModal(); }
+  }
+  function pedidoExpirou() {
+    pararConferencia(); salvarPendente(null);
+    passo = "itens"; renderGaveta();
+    avisar("O tempo para pagar acabou e o pedido foi cancelado. Monte de novo quando quiser.");
+  }
+
+  // confere a cada 4 s no banco; a cada 20 s pergunta direto ao Inter (reserva do aviso automático)
+  function conferirPagamento() {
+    pararConferencia(); contaPag = 0;
+    const pend = lerPendente();
+    if (!pend || pend.demo) return;
+    timerPag = setInterval(async () => {
+      const p = lerPendente(); if (!p) { pararConferencia(); return; }
+      contaPag++;
+      try {
+        let st;
+        if (contaPag % 5 === 0) st = (await chamarPagamento({ acao: "conferir" })).status;
+        else {
+          const { data } = await sb.rpc("status_pagamento", { p_numero: p.numero, p_chave: p.chave });
+          st = data ? (data.status === "cancelado" ? "expirado" : data.pagamento_status) : null;
+        }
+        if (st === "aprovado") pagamentoAprovado();
+        else if (st === "expirado") pedidoExpirou();
+      } catch { /* tenta de novo no próximo ciclo */ }
+    }, 4000);
+  }
+
+  function copiar(texto, botao) {
+    const ok = () => { const t = botao.textContent; botao.textContent = "Copiado!"; setTimeout(() => { botao.textContent = t; }, 1800); };
+    if (navigator.clipboard) navigator.clipboard.writeText(texto).then(ok, () => avisar("Selecione e copie o código."));
+    else avisar("Selecione e copie o código.");
+  }
+  const caixaCodigo = (rotulo, codigo) => {
+    const bt = h("button", { class: "btn btn-sec", type: "button" }, "Copiar");
+    bt.addEventListener("click", () => copiar(codigo, bt));
+    return h("div", { class: "codigo-pag" }, h("span", { class: "rot" }, rotulo),
+      h("textarea", { readonly: true, rows: 3, "aria-label": rotulo, onfocus: (e) => e.target.select() }, codigo), bt);
+  };
+  // replaceChildren escreveria "null" na tela: ignora os itens vazios
+  const trocar = (el, ...itens) => el.replaceChildren(...itens.filter((x) => x !== null && x !== undefined && x !== false));
+  const carregando = (txt) => h("div", { class: "pag-carregando" }, h("span", { class: "giro", "aria-hidden": "true" }), txt);
+  const botaoDemo = () => h("button", { class: "btn btn-sec btn-cheio", type: "button", onclick: pagamentoAprovado }, "Simular pagamento aprovado (demonstração)");
+
+  async function telaPix(area, erro) {
+    area.replaceChildren(carregando("Gerando o QR Code do Pix…"));
+    try {
+      const r = DEMO ? { pix: { codigo: "00020126580014BR.GOV.BCB.PIX0136demo-nuvella-pedido-de-demonstracao5204000053039865802BR5925NUVELLA6009FORTALEZA62070503***6304ABCD", qr_base64: null } }
+                     : await chamarPagamento({ acao: "pagar", metodo: "pix" });
+      if (r.status === "aprovado") return pagamentoAprovado();
+      if (!r.pix || !r.pix.codigo) throw new Error("O Pix não foi gerado. Tente de novo.");
+      const b64 = /^[A-Za-z0-9+/=]+$/.test(r.pix.qr_base64 || "") ? r.pix.qr_base64 : null;
+      trocar(area,
+        h("div", { class: "pix-qr" }, b64 ? h("img", { src: "data:image/png;base64," + b64, alt: "QR Code do Pix", width: 220, height: 220 })
+                                          : h("div", { class: "qr-demo", "aria-label": "QR Code de demonstração" }, icone("pix"))),
+        h("ol", { class: "pix-passos" },
+          h("li", null, "Abra o app do seu banco e escolha Pix."),
+          h("li", null, "Leia o QR Code ou cole o código abaixo."),
+          h("li", null, "Pronto: a confirmação aparece aqui sozinha.")),
+        caixaCodigo("Pix copia e cola", r.pix.codigo),
+        h("p", { class: "pag-nota" }, "O código vale por 1 hora."),
+        DEMO ? botaoDemo() : null);
+      conferirPagamento();
+    } catch (e) { erro.textContent = e.message; erro.hidden = false; area.replaceChildren(); }
+  }
+
+  function telaBoleto(area, erro) {
+    const cpf = h("input", { type: "text", inputmode: "numeric", autocomplete: "off", maxlength: 14, placeholder: "000.000.000-00", id: "f-cpf" });
+    cpf.addEventListener("input", (e) => {
+      const d = e.target.value.replace(/\D/g, "").slice(0, 11);
+      e.target.value = d.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+    });
+    const bt = h("button", { class: "btn btn-pri btn-cheio", type: "button" }, "Gerar boleto");
+    bt.addEventListener("click", async () => {
+      erro.hidden = true;
+      if (!cpfValido(cpf.value)) { erro.textContent = "CPF inválido. Confira os números."; erro.hidden = false; cpf.focus(); return; }
+      bt.disabled = true; bt.textContent = "Gerando o boleto…";
+      try {
+        const r = DEMO ? { boleto: { pronto: true, linha: "07790.00116 12345.678901 23456.789012 1 99990000002000", pix: "00020126580014BR.GOV.BCB.PIX0136demo-nuvella-boleto5204000053039865802BR5925NUVELLA6009FORTALEZA62070503***6304ABCD" } }
+                       : await chamarPagamento({ acao: "pagar", metodo: "boleto", cpf: cpf.value });
+        if (r.status === "aprovado") return pagamentoAprovado();
+        if (!r.boleto) throw new Error("O boleto não foi gerado. Tente de novo.");
+        const btPdf = h("button", { class: "btn btn-pri btn-cheio", type: "button" }, "Baixar o boleto (PDF)");
+        btPdf.addEventListener("click", () => baixarPdf(btPdf, erro));
+        trocar(area,
+          h("div", { class: "boleto-ok" }, icone("check"), h("p", null, h("b", null, r.boleto.pronto ? "Boleto gerado." : "Boleto pedido ao banco."),
+            r.boleto.pronto ? " Pague pelo código de barras ou pelo Pix do próprio boleto." : " A linha digitável aparece em alguns segundos: toque em “Gerar boleto” de novo se não aparecer.")),
+          DEMO ? null : btPdf,
+          r.boleto.linha ? caixaCodigo("Linha digitável", r.boleto.linha) : null,
+          r.boleto.pix ? caixaCodigo("Pix do boleto (copia e cola)", r.boleto.pix) : null,
+          h("p", { class: "pag-nota" }, "Vence em 3 dias. Pagando pelo Pix do boleto, a confirmação sai na hora; pelo código de barras, até 2 dias úteis. Você pode fechar esta janela: acompanhe em \u201cAcompanhar pedido\u201d."),
+          DEMO ? botaoDemo() : null);
+        if (!r.boleto.pronto) { bt.disabled = false; bt.textContent = "Gerar boleto"; area.append(campo("CPF", cpf), bt); }
+        conferirPagamento();
+      } catch (e) { erro.textContent = e.message; erro.hidden = false; bt.disabled = false; bt.textContent = "Gerar boleto"; }
+    });
+    trocar(area,
+      h("p", { class: "pag-nota" }, "O banco exige o CPF de quem paga para emitir o boleto. Ele vai direto para o Banco Inter e não fica no site."),
+      campo("CPF", cpf), bt);
+  }
+  // PDF do boleto: o servidor busca no Inter e devolve em base64
+  async function baixarPdf(bt, erro) {
+    erro.hidden = true; bt.disabled = true; const t = bt.textContent; bt.textContent = "Baixando…";
+    try {
+      const r = await chamarPagamento({ acao: "pdf" });
+      if (!/^[A-Za-z0-9+/=\s]+$/.test(r.pdf || "")) throw new Error("O boleto ainda está sendo emitido. Tente de novo em instantes.");
+      const bin = atob(r.pdf.replace(/\s/g, "")); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+      const a = h("a", { href: url, download: String(r.nome || "boleto-nuvella.pdf").replace(/[^\w.-]/g, "") });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) { erro.textContent = e.message; erro.hidden = false; }
+    bt.disabled = false; bt.textContent = t;
+  }
+  function cpfValido(v) {
+    const c = String(v).replace(/\D/g, "");
+    if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+    const dig = (n) => { let s = 0; for (let i = 0; i < n; i++) s += Number(c[i]) * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
+    return dig(9) === Number(c[9]) && dig(10) === Number(c[10]);
+  }
+
+  function renderPagar(g) {
+    const pend = lerPendente();
+    if (!pend) { passo = "itens"; return renderGaveta(); }
+    pararConferencia();
+    const erro = h("p", { class: "erro-msg", role: "alert", hidden: true });
+    const area = h("div", { class: "pag-area" });
+    const METODOS = [["pix", "Pix"], ["boleto", "Boleto"]];
+    if (pend.metodo !== "boleto") pend.metodo = "pix";
+    const abas = h("div", { class: "pag-abas", role: "tablist", "aria-label": "Forma de pagamento" }, METODOS.map(([id, nome]) => h("button", {
+      type: "button", role: "tab", "aria-selected": String(pend.metodo === id),
+      onclick: () => { const p = lerPendente(); if (!p) return; p.metodo = id; salvarPendente(p); renderGaveta(); }
+    }, nome)));
+    g.append(cabecaGaveta("Pagamento"),
+      h("div", { class: "corpo" }, barraPassos(3),
+        h("div", { class: "pag-topo" }, h("span", null, "Pedido nº " + pend.numero), h("b", null, brl(pend.total))),
+        abas, erro, area,
+        h("p", { class: "pag-seguro" }, icone("cadeado"), "Pagamento direto na conta Nuvella no Banco Inter, com confirmação automática.")),
+      h("footer", null,
+        h("button", { class: "btn btn-link", type: "button", onclick: () => {
+          if (!confirm("Desistir deste pedido? Os produtos voltam para o carrinho.")) return;
+          pararConferencia(); carrinho = (lerPendente() || {}).carrinho || []; salvarCarrinho(); salvarPendente(null); passo = "itens"; renderGaveta();
+        } }, "Desistir e voltar ao carrinho")));
+    if (pend.metodo === "pix") telaPix(area, erro);
+    else telaBoleto(area, erro);
   }
 
   /* atualiza só o estoque depois de uma venda */
@@ -1039,26 +1277,25 @@
   }
 
   function renderOk(g) {
-    const { d, r, offline } = ultimoPedido;
-    const link = h("a", { class: "btn btn-pri btn-cheio", href: zapLink(mensagemZap(d, r)), target: "_blank", rel: "noopener" }, icone("zap"), offline ? "Enviar pedido pelo WhatsApp" : "Enviar no WhatsApp");
-    const corpo = h("div", { class: "corpo" }, barraPassos(3),
+    pararConferencia();
+    const u = ultimoPedido;
+    if (!u) { passo = "itens"; return renderGaveta(); }
+    const link = h("a", { class: "btn btn-pri btn-cheio", href: zapLink(mensagemZap(u.nome, u.numero)), target: "_blank", rel: "noopener" }, icone("zap"), "Avisar no WhatsApp");
+    const corpo = h("div", { class: "corpo" }, barraPassos(4),
       h("div", { class: "sucesso" },
         h("span", { class: "bola" }, icone("check")),
-        offline
-          ? [h("h2", { style: { fontSize: "1.6rem" } }, "Falta só um toque"), h("p", null, "Não conseguimos salvar na loja agora. Envie pelo WhatsApp que a gente registra para você.")]
-          : [h("p", null, r.demo ? "Pedido de demonstração" : "Pedido recebido"), h("p", { class: "num" }, "nº " + r.numero),
-             h("p", null, "Já está na nossa lista. Toque no botão abaixo para mandar o resumo no WhatsApp e combinar pagamento e entrega.")],
+        h("p", null, u.demo ? "Pagamento de demonstração" : "Pagamento aprovado"), h("p", { class: "num" }, "nº " + u.numero),
+        h("p", null, "Seu pedido está confirmado e já entrou na fila de produção."),
         h("div", { class: "resumo-env" },
-          r.itens.map((i) => h("div", { class: "l", style: { display: "flex", justifyContent: "space-between", gap: "8px" } },
+          (u.itens || []).map((i) => h("div", { class: "l", style: { display: "flex", justifyContent: "space-between", gap: "8px" } },
             h("span", null, i.qtd + "× " + i.produto), h("span", null, brl(i.subtotal)))),
-          h("div", { style: { display: "flex", justifyContent: "space-between", fontWeight: 700, marginTop: "6px" } }, h("span", null, "Total"), h("span", null, brl(r.total))),
-          h("small", { style: { color: "var(--tinta-2)" } }, ROTULO_ENTREGA[d.entrega_tipo] + " · " + d.pagamento + " · " + ROTULO_QUANDO[d.pagamento_quando]))),
-        offline ? null : h("p", { style: { fontSize: ".88rem", color: "var(--tinta-2)" } }, "Acompanhe a produção em “Acompanhar pedido” com o nº " + r.numero + " e o seu WhatsApp."));
-    g.append(cabecaGaveta("Pedido enviado"), corpo,
+          h("div", { style: { display: "flex", justifyContent: "space-between", fontWeight: 700, marginTop: "6px" } }, h("span", null, "Total pago"), h("span", null, brl(u.total))))),
+        h("p", { style: { fontSize: ".88rem", color: "var(--tinta-2)" } }, "Acompanhe em “Acompanhar pedido” com o nº " + u.numero + " e o seu WhatsApp."));
+    g.append(cabecaGaveta("Pedido confirmado"), corpo,
       h("footer", null, link,
-        offline ? null : h("a", { class: "btn btn-sec btn-cheio", href: "#acompanhar", onclick: () => {
-          passo = "itens"; dlgC.close(); $("#acNumero").value = String(r.numero).replace(/\D/g, "") || String(r.numero); $("#acZap").value = d.whatsapp;
-          setTimeout(() => $("#formAcomp").requestSubmit(), 300);
+        h("a", { class: "btn btn-sec btn-cheio", href: "#acompanhar", onclick: () => {
+          passo = "itens"; dlgC.close(); $("#acNumero").value = String(u.numero); $("#acZap").value = u.whatsapp;
+          if (!u.demo) setTimeout(() => $("#formAcomp").requestSubmit(), 300);
         } }, "Acompanhar meu pedido"),
         h("button", { class: "btn btn-link", type: "button", onclick: () => { passo = "itens"; dlgC.close(); } }, "Continuar comprando")));
   }
@@ -1066,7 +1303,15 @@
   /* ---------- ligações da página ---------- */
   function ligarPagina() {
     const oi = zapLink("Olá! Vim pelo site da Nuvella e quero tirar uma dúvida.");
-    for (const id of ["#canalZap", "#rodZap", "#zapFlutua", "#fimZap"]) { const el = $(id); if (el) el.href = oi; }
+    // 27/12: o único botão de WhatsApp é o flutuante
+    const flut = $("#zapFlutua"); if (flut) flut.href = oi;
+    // ficha do topo: abre direto a touca da foto
+    const ficha = $("#fichaTouca");
+    if (ficha) ficha.addEventListener("click", (e) => {
+      const cod = ficha.dataset.produto;
+      if (!produtos.some((p) => p.codigo === cod)) return; // sem o produto, segue para a loja
+      e.preventDefault(); abrirProduto(cod);
+    });
     const insta = "https://www.instagram.com/" + String(CFG.INSTAGRAM || "toquedemaetoucas").replace(/[^\w.]/g, "") + "/";
     $("#canalInsta").href = insta; $("#rodInsta").href = insta;
     $("#txtInsta").textContent = "@" + String(CFG.INSTAGRAM || "toquedemaetoucas").replace(/[^\w.]/g, "");
@@ -1080,9 +1325,6 @@
     bm.addEventListener("click", () => { const ab = menu.classList.toggle("aberto"); bm.setAttribute("aria-expanded", String(ab)); });
     menu.addEventListener("click", (e) => { if (e.target.closest("a")) { menu.classList.remove("aberto"); bm.setAttribute("aria-expanded", "false"); } });
 
-    let tb;
-    $("#busca").addEventListener("input", (e) => { clearTimeout(tb); tb = setTimeout(() => { filtro.busca = e.target.value.slice(0, 60); renderLoja(); }, 150); });
-    $("#ordem").addEventListener("change", (e) => { filtro.ordem = e.target.value; renderLoja(); });
     atualizarBolha();
   }
 

@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nuvella · Toucas de cetim feitas à mão</title>
-<meta name="description" content="Toucas de cetim simples, premium e com faixa, xuxinhas e kits feitos à mão em Fortaleza-CE. Varejo e atacado, pagamento por Pix, cartão ou boleto, agora ou ao receber. Acompanhe a produção do seu pedido.">
+<meta name="description" content="Toucas de cetim simples, premium e com faixa, xuxinhas e kits feitos à mão em Fortaleza-CE. Varejo e atacado, pagamento seguro no site por Pix ou boleto e entrega em Fortaleza. Acompanhe a produção do seu pedido.">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="canonical" href="https://enzokaleb01.github.io/nuvella/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="Nuvella">
 <meta property="og:title" content="Nuvella · Durma linda com toucas de cetim">
-<meta property="og:description" content="Toucas de cetim, xuxinhas e kits feitos à mão em Fortaleza-CE. Varejo e atacado, envio para todo o Brasil.">
+<meta property="og:description" content="Toucas de cetim, xuxinhas e kits feitos à mão em Fortaleza-CE. Varejo e atacado, entrega em Fortaleza.">
 <meta property="og:url" content="https://enzokaleb01.github.io/nuvella/">
 <meta property="og:image" content="https://enzokaleb01.github.io/nuvella/img/og-nuvella.jpg">
 <meta property="og:image:width" content="1200">
@@ -23,7 +23,7 @@
 <link rel="preload" href="fontes/unbounded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/modelo-abertura.webp" as="image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Store","name":"Nuvella","description":"Ateliê de toucas de cetim, xuxinhas e kits feitos à mão. Varejo e atacado.","url":"https://enzokaleb01.github.io/nuvella/","image":"https://enzokaleb01.github.io/nuvella/img/og-nuvella.jpg","telephone":"+55 85 9682-2257","priceRange":"R$ 3 - R$ 20","currenciesAccepted":"BRL","paymentAccepted":"Pix, Cartão, Boleto, Dinheiro","address":{"@type":"PostalAddress","addressLocality":"Fortaleza","addressRegion":"CE","addressCountry":"BR"},"areaServed":"BR","sameAs":["https://www.instagram.com/toquedemaetoucas"]}
+{"@context":"https://schema.org","@type":"Store","name":"Nuvella","description":"Ateliê de toucas de cetim, xuxinhas e kits feitos à mão. Varejo e atacado.","url":"https://enzokaleb01.github.io/nuvella/","image":"https://enzokaleb01.github.io/nuvella/img/og-nuvella.jpg","telephone":"+55 85 9682-2257","priceRange":"R$ 1,50 - R$ 20","currenciesAccepted":"BRL","paymentAccepted":"Pix, Boleto","address":{"@type":"PostalAddress","addressLocality":"Fortaleza","addressRegion":"CE","addressCountry":"BR"},"areaServed":"Fortaleza","sameAs":["https://www.instagram.com/toquedemaetoucas"]}
 </script>
 <!-- [TROCAR] Pixel da Meta e Google Analytics: cole os códigos aqui -->
 <style>
@@ -381,6 +381,20 @@ a.canal:hover{border-color:var(--rosa-300)}
 .barra-filtros input,.barra-filtros select{min-height:44px;border-radius:999px;font-size:.93rem}
 .barra-filtros select{width:auto}
 .conta{color:var(--tinta-2);font-size:.92rem;margin:28px 0 20px}
+/* varejo x atacado */
+.card .linha-preco{flex-wrap:wrap;gap:4px 14px}
+.card .preco small,.card .preco-atacado small{display:block;font-size:.72rem;font-weight:500;color:var(--tinta-2);letter-spacing:.02em}
+.card .preco-atacado{font-weight:700;color:var(--ameixa);font-size:.95rem}
+.tabela-precos{flex-shrink:0;list-style:none;margin:0;padding:0;border:1px solid var(--linha,#EADBE0);border-radius:14px;overflow:hidden}
+.tabela-precos li{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;font-size:.9rem}
+.tabela-precos li+li{border-top:1px solid var(--linha,#EADBE0);background:var(--rosa-100)}
+.tabela-atacado{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:0;font-size:.92rem}
+.tabela-atacado li{display:grid;grid-template-columns:1fr 84px 96px;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.14)}
+.tabela-atacado li b{text-align:right;color:#fff;font-weight:600}
+.tabela-atacado li b+b{color:var(--rosa-300)}
+.tabela-atacado li.cab{font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:#C9AFBA;padding-top:0}
+.tabela-atacado li.cab span+span{text-align:right}
+#gradeLoja{margin-bottom:96px}
 .loja-fim{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-block:72px 96px;padding:36px 40px;border-radius:var(--r-lg);background:var(--rosa-100)}
 .loja-fim h2{font-size:clamp(1.25rem,2.2vw,1.7rem)}
 .loja-fim p{color:var(--tinta-2);margin-top:8px}
@@ -417,6 +431,41 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ameixa);
 .rodape .logo small{color:#C9AFBA}
 .rodape .base{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid rgba(255,255,255,.12);margin-top:40px;padding-top:20px;color:#C9AFBA;font-size:.84rem}
 
+
+/* ---------- pagamento no site ---------- */
+.nota-entrega{display:flex;gap:10px;align-items:flex-start;background:var(--rosa-50,#FBEFF2);border-radius:14px;padding:12px 14px;font-size:.88rem;color:var(--tinta-2)}
+.nota-entrega .ic{flex:none;width:20px;height:20px;color:var(--ameixa)}
+.nota-entrega b{color:var(--tinta)}
+input[readonly]{background:#F6F1EF;color:var(--tinta-2)}
+.pag-topo{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 14px;font-size:.92rem;color:var(--tinta-2)}
+.pag-topo b{font-family:var(--disp);font-size:1.5rem;color:var(--tinta);letter-spacing:-.03em}
+.pag-abas{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;background:#F6EEEC;border-radius:999px;padding:4px;margin-bottom:16px}
+.pag-abas button{border:0;background:none;border-radius:999px;padding:10px 6px;font-weight:600;font-size:.9rem;color:var(--tinta-2);transition:background var(--rapido),color var(--rapido)}
+.pag-abas button[aria-selected=true]{background:#fff;color:var(--tinta);box-shadow:0 2px 8px -4px rgba(60,20,40,.35)}
+.pag-area{display:flex;flex-direction:column;gap:14px;min-height:120px;flex-shrink:0}
+.pag-topo,.pag-abas,.pag-seguro,.pag-area>*{flex-shrink:0}
+.pix-qr{display:grid;place-items:center;background:#fff;border:1px solid var(--linha);border-radius:18px;padding:16px;align-self:center}
+.pix-qr img{width:220px;height:220px;image-rendering:pixelated}
+.qr-demo{width:200px;height:200px;display:grid;place-items:center;background:repeating-conic-gradient(#222 0 25%,#fff 0 50%) 0 0/22px 22px;border-radius:8px}
+.qr-demo .ic{width:64px;height:64px;background:#fff;color:var(--tinta);padding:8px;border-radius:10px}
+.pix-passos{margin:0;padding-left:20px;font-size:.9rem;color:var(--tinta-2);display:grid;gap:4px}
+.codigo-pag{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.codigo-pag .rot{grid-column:1/-1;font-size:.82rem;font-weight:600}
+.codigo-pag textarea{font:500 .78rem/1.4 ui-monospace,Menlo,monospace;word-break:break-all;resize:none;border:1px solid var(--linha);border-radius:12px;padding:10px;background:#FAF7F6}
+.pag-nota{font-size:.84rem;color:var(--tinta-2);margin:0}
+.pag-seguro{display:flex;gap:8px;align-items:center;font-size:.78rem;color:var(--tinta-2);margin-top:18px}
+.pag-seguro .ic{flex:none;width:16px;height:16px}
+.pag-carregando{display:flex;gap:12px;align-items:center;font-size:.92rem;color:var(--tinta-2);padding:18px 0}
+.giro{width:20px;height:20px;border-radius:50%;border:2.5px solid var(--linha);border-top-color:var(--ameixa);animation:giro .8s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.giro{animation-duration:2.4s}}
+.cartao-demo{display:flex;gap:12px;background:#F6EEEC;border-radius:16px;padding:16px;font-size:.88rem;color:var(--tinta-2)}
+.cartao-demo .ic{flex:none;width:22px;height:22px;color:var(--ameixa)}
+.boleto-ok{display:flex;gap:10px;align-items:center;font-size:.92rem}
+.boleto-ok .ic{flex:none;width:26px;height:26px;padding:5px;border-radius:50%;background:#E3F4E8;color:#1D7A3E}
+.aviso-pag{background:#FFF4E5;color:#7A4A00;border-radius:12px;padding:10px 14px;font-size:.88rem}
+.item .mini-desenho{width:72px;height:72px;border-radius:14px;background:radial-gradient(circle at 50% 42%,#FFF8F5 0,#F1DED3 75%);display:grid;place-items:center;overflow:hidden}
+.item .mini-desenho .desenho{width:84%;height:auto}
 /* ---------- WhatsApp flutuante ---------- */
 .zap-flutua{background:#25D366!important;position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;background:var(--zap);color:#fff;display:grid;place-items:center;box-shadow:0 12px 30px -10px rgba(31,143,78,.6);z-index:25;transition:transform var(--rapido)}
 .zap-flutua:hover{transform:scale(1.06)}
@@ -440,6 +489,15 @@ dialog#dlgProduto{margin:auto}
 .modal .galeria>img.principal{position:relative;width:100%;height:100%;max-height:calc(100dvh - 32px);object-fit:cover;flex:1}
 .modal .galeria>img.principal.arte{object-fit:contain}
 .modal .galeria .miniaturas{position:relative}
+/* foto do produto no formato das artes (4:5), ocupando a coluna inteira, sem faixas */
+@media (min-width:721px){
+  .modal{--alt:min(calc(100dvh - 32px),760px);height:var(--alt);width:min(calc(var(--alt) * .8 + 460px),calc(100vw - 24px));
+         grid-template-columns:minmax(0,calc(var(--alt) * .8)) minmax(380px,1fr);overflow:hidden}
+  .modal .galeria{height:100%;min-height:0;border-right:0}
+  .modal .galeria>.fundo-foto{display:none}
+  .modal .galeria>img.principal,.modal .galeria>img.principal.arte{height:100%;max-height:none;object-fit:cover}
+  .modal .lado{overflow:auto;overscroll-behavior:contain}
+}
 .modal .lado{padding:36px;display:flex;flex-direction:column;gap:16px}
 .modal .fechar{position:absolute;top:12px;right:12px;background:rgba(255,255,255,.95);z-index:2}
 .modal h2{font-size:clamp(1.35rem,2.2vw,1.75rem)}
@@ -457,6 +515,9 @@ dialog#dlgProduto{margin:auto}
 .qtd button{width:42px;height:42px;border:0;background:#fff;font-size:1.2rem;color:var(--tinta)}
 .qtd button:hover{background:var(--rosa-50)}
 .qtd output{min-width:36px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.qtd input{width:64px;height:42px;border:0;text-align:center;font:inherit;font-weight:600;font-variant-numeric:tabular-nums;color:var(--tinta);background:#fff;-moz-appearance:textfield}
+.qtd input::-webkit-inner-spin-button,.qtd input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.qtd input:focus-visible{outline:2px solid var(--rosa-forte);outline-offset:-2px}
 .estoque{font-size:.85rem;color:var(--tinta-2)}
 .estoque.pouco{color:var(--ameixa);font-weight:600}
 .dica{font-size:.84rem;color:var(--tinta-2);background:var(--rosa-50);border-radius:var(--r-sm);padding:10px 12px}
@@ -465,8 +526,8 @@ dialog#dlgProduto{margin:auto}
   .modal{grid-template-columns:1fr;width:100vw;max-height:100dvh;border-radius:var(--r-lg) var(--r-lg) 0 0}
   dialog#dlgProduto{margin:auto 0 0}
   .modal .galeria{border-right:0;border-bottom:1px solid var(--linha)}
-  .modal .galeria>img.principal{aspect-ratio:1/1;max-height:44vh;flex:none}
-  .modal .galeria>img.principal.arte{aspect-ratio:4/5}
+  .modal .galeria>.fundo-foto{display:none}
+  .modal .galeria>img.principal,.modal .galeria>img.principal.arte{aspect-ratio:4/5;height:auto;max-height:58vh;object-fit:cover;flex:none}
   .modal .lado{padding:24px 20px calc(24px + env(safe-area-inset-bottom,0px))}
 }
 dialog#dlgCarrinho{margin:0 0 0 auto;height:100dvh;max-height:100dvh}
@@ -485,6 +546,7 @@ dialog#dlgCarrinho{margin:0 0 0 auto;height:100dvh;max-height:100dvh}
 .item .dir{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .item .dir b{font-variant-numeric:tabular-nums}
 .item .qtd button{width:34px;height:34px}
+.item .qtd input{width:48px;height:34px}
 .item .tirar{background:none;border:0;color:var(--tinta-2);font-size:.8rem;text-decoration:underline;padding:2px}
 .totais{display:grid;gap:4px;font-size:.92rem}
 .totais .l{display:flex;justify-content:space-between;align-items:baseline}
@@ -524,7 +586,7 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
 </head>
 <body>
 
-<div class="faixa"><b>Atacado</b> a partir de 10 peças · Boleto para revendedoras · Envio para todo o Brasil</div>
+<div class="faixa"><b>Atacado</b> a partir de 10 peças · Pix ou boleto no site · Entrega em Fortaleza</div>
 
 <header class="topo">
   <div class="wrap">
@@ -563,9 +625,9 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
         <p>Toucas de cetim feitas à mão em Fortaleza. Protegem os fios a noite inteira e você acorda sem frizz.</p>
         <a class="par" href="#loja"><span class="btn btn-pri">Conheça nossos produtos</span><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a>
       </div>
-      <a class="ficha" href="#loja">
-        <img src="img/premium-12.webp" alt="" width="1000" height="1250">
-        <span><b>Toucas a partir de <span id="precoMinimo">R$ 10,00</span></b><small>Pix, cartão ou boleto</small></span>
+      <a class="ficha" href="#loja" id="fichaTouca" data-produto="simples-chocolate-champanhe">
+        <img src="img/criativos/ficha-touca.webp" alt="Touca simples de cetim chocolate" width="240" height="240">
+        <span><b>Touca simples <span id="precoMinimo">R$ 5,00</span></b><small>Atacado R$ 2,00 (10+ peças)</small></span>
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
     </div>
@@ -599,9 +661,10 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
   <section class="secao" id="sobre" aria-labelledby="tSobre">
     <div class="wrap sobre">
       <div class="texto">
-        <h2 class="titulo" id="tSobre">Cuidado de mãe em cada costura</h2>
-        <p class="lead">A Nuvella é um ateliê de Fortaleza que faz toucas de cetim à mão, uma por uma.</p>
-        <p>Cada peça é conferida antes de sair, seja um presente para uma pessoa querida ou um pedido de atacado para revender. Você escolhe a cor, a combinação da faixa e o modelo. A gente costura e você acompanha cada etapa pelo site.</p>
+        <h2 class="titulo" id="tSobre">Toucas de cetim feitas para durar</h2>
+        <p class="lead">A Nuvella é um ateliê de Fortaleza especializado em toucas de cetim, xuxinhas e acessórios para proteger o cabelo.</p>
+        <p>Trabalhamos com cetim macio, costura reforçada e elástico que não marca a testa. Toda peça passa por conferência antes da entrega. Atendemos no varejo e no atacado, com preço especial a partir de 10 peças.</p>
+        <p>O pagamento é feito no site, por Pix ou boleto, e você acompanha cada etapa do pedido, da produção à entrega em Fortaleza.</p>
         <p class="nota-trocar">[TROCAR] Conte aqui a história real da marca: quem costura, desde quando e por que começou.</p>
         <a class="par" href="#acompanhar"><span class="btn btn-pri">Acompanhar meu pedido</span><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a>
       </div>
@@ -642,9 +705,9 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
       <div class="cabeca"><div><h2 class="titulo" id="tComo">Do carrinho até a sua casa</h2></div></div>
       <div class="passos-compra">
         <div class="passo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><h3>Escolha</h3><p>Monte o carrinho com a cor, a faixa e o modelo de cada touca.</p></div>
-        <div class="passo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><h3>Pague do seu jeito</h3><p>Pix, cartão ou boleto. Pague agora ou só quando receber.</p></div>
-        <div class="passo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg><h3>A gente costura</h3><p>Acompanhe pelo site: em produção, pronta e a caminho.</p></div>
-        <div class="passo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg><h3>Receba</h3><p>Entrega em Fortaleza ou envio pelos Correios para todo o Brasil.</p></div>
+        <div class="passo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><h3>Pague no site</h3><p>Pix com QR Code ou boleto, direto na conta da Nuvella no Banco Inter. Confirmação automática.</p></div>
+        <div class="passo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg><h3>A gente costura</h3><p>Com o pagamento confirmado, o pedido entra na produção. Acompanhe pelo site.</p></div>
+        <div class="passo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg><h3>Receba</h3><p>Entregamos em Fortaleza. A gente combina o horário com você pelo WhatsApp.</p></div>
       </div>
     </div>
   </section>
@@ -699,14 +762,23 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
       <div class="atacado">
         <div>
           <h2 id="tAtac">Revende toucas? Compre no atacado</h2>
-          <p>A partir de 10 peças o preço cai, em qualquer combinação de cores. Para revendedoras, aceitamos boleto e pagamento quando receber.</p>
+          <p>A partir de 10 peças do mesmo tipo, vale o preço de atacado. Pode misturar as cores. Abaixo de 10 peças, vale o preço de varejo.</p>
+          <ul class="tabela-atacado" aria-label="Preços de varejo e atacado">
+            <li class="cab" aria-hidden="true"><span>Peça</span><span>Varejo</span><span>Atacado 10+</span></li>
+            <li><span>Touca simples</span><b>R$ 5,00</b><b>R$ 2,00</b></li>
+            <li><span>Touca simples com faixa</span><b>R$ 10,00</b><b>R$ 5,00</b></li>
+            <li><span>Touca dupla com reguladora</span><b>R$ 15,00</b><b>R$ 7,00</b></li>
+            <li><span>Touca dupla com faixa</span><b>R$ 20,00</b><b>R$ 10,00</b></li>
+            <li><span>Modelador de cachos</span><b>R$ 10,00</b><b>R$ 6,50</b></li>
+            <li><span>Xuxinha média</span><b>R$ 5,00</b><b>R$ 1,50</b></li>
+          </ul>
           <a class="btn btn-pri" href="#loja">Montar pedido de atacado</a>
         </div>
         <ul>
           <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Preço de atacado aplicado sozinho no carrinho</li>
-          <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Boleto enviado pelo WhatsApp</li>
+          <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Pagamento por Pix ou boleto no site</li>
           <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Produção acompanhada pelo site</li>
-          <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Envio para todo o Brasil</li>
+          <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Entrega em Fortaleza</li>
         </ul>
       </div>
     </div>
@@ -716,10 +788,10 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
     <div class="wrap contato">
       <div>
         <h2 class="titulo" id="tCont">Fale com a Nuvella</h2>
-        <p class="lead">Dúvida sobre tamanho, cor ou atacado? Chame no WhatsApp. Respondemos no horário de atendimento.</p>
+        <p class="lead">Dúvida sobre tamanho, cor ou atacado? Use o botão do WhatsApp no canto da tela. Respondemos no horário de atendimento.</p>
       </div>
       <div class="canais">
-        <a class="canal" id="canalZap" href="#" target="_blank" rel="noopener"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></span><span><small>WhatsApp</small><b id="txtZap">(85) 9682-2257</b></span></a>
+        <div class="canal"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></span><span><small>WhatsApp</small><b id="txtZap">(85) 9682-2257</b></span></div>
         <a class="canal" id="canalInsta" href="#" target="_blank" rel="noopener"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></span><span><small>Instagram</small><b id="txtInsta">@toquedemaetoucas</b></span></a>
         <div class="canal"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></span><span><small>Ateliê</small><b id="txtEndereco">Fortaleza - CE</b></span></div>
         <div class="canal"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><span><small>Horário</small><b id="txtHorario">Seg a sáb, 9h às 18h</b></span></div>
@@ -743,27 +815,11 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
       <div class="wrap">
         <a class="casa" href="#inicio" aria-label="Voltar para o início" title="Voltar para o início"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a>
         <div class="chips" id="chipsCat" role="group" aria-label="Filtrar por categoria"></div>
-        <label class="busca"><span class="sr">Buscar produto</span>
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="search" id="busca" placeholder="Buscar cor">
-        </label>
-        <label><span class="sr">Ordenar</span>
-          <select id="ordem">
-            <option value="destaque">Destaques</option>
-            <option value="menor">Menor preço</option>
-            <option value="maior">Maior preço</option>
-            <option value="nome">Nome (A-Z)</option>
-          </select>
-        </label>
       </div>
     </div>
     <div class="wrap">
       <p class="conta" id="contaLoja" role="status"></p>
       <div class="grade" id="gradeLoja"></div>
-      <div class="loja-fim">
-        <div><h2>Não achou a cor que queria?</h2><p>Chame no WhatsApp e pergunte pela sua combinação.</p></div>
-        <div class="acoes"><a class="btn btn-pri" id="fimZap" href="#" target="_blank" rel="noopener">Chamar no WhatsApp</a><a class="btn btn-sec" href="#inicio">Voltar para o início</a></div>
-      </div>
     </div>
   </section>
 </div>
@@ -780,7 +836,6 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
       <div><h3>Atendimento</h3><ul>
         <li><a href="#acompanhar">Acompanhar pedido</a></li>
         <li><a href="#opinioes">Deixar opinião</a></li>
-        <li><a id="rodZap" href="#" target="_blank" rel="noopener">WhatsApp</a></li>
         <li><a id="rodInsta" href="#" target="_blank" rel="noopener">Instagram</a></li>
         <li><a href="painel/" rel="nofollow">Área da loja</a></li>
       </ul></div>

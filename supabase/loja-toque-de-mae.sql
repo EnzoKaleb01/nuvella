@@ -173,9 +173,285 @@ update public.produtos p
 update public.produtos set descricao = 'Touca de cetim com xuxinhas combinando. Um presente pronto para quem cuida do cabelo.'
  where codigo = 'kit-touca-xuxinha' and descricao like '%[TROCAR]%';
 
+-- 27/12: um produto por cor (touca simples, xuxinha e kit), cada um com a sua foto e sem escolher cor.
+-- Os produtos antigos com escolha de cor ficam na categoria "monte": não aparecem na lista da loja,
+-- só no "Monte a sua" e nas artes da vitrine. [TROCAR] estoque de cada cor.
+alter table public.produtos drop constraint if exists produtos_categoria_check;
+alter table public.produtos add constraint produtos_categoria_check
+  check (categoria in ('simples','premium','faixa','duplas','reguladora','acessorios','kits','monte'));
+insert into public.produtos (codigo, nome, preco, preco_atacado, atacado_min, categoria, descricao, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem)
+select v.codigo, v.nome, v.preco, v.preco_atacado, 10, v.categoria, v.descricao, v.estoque, v.foto, '{}', v.modelos, false, v.destaque, v.ordem
+from (values
+  ('simples-preto','Touca Simples Preto',10.00,12.00,'simples','Touca de cetim preto, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-preto.webp',array['Padrão','G (cabelo volumoso)'],true,30),
+  ('simples-lilas','Touca Simples Lilás',10.00,12.00,'simples','Touca de cetim lilás, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-lilas.webp',array['Padrão','G (cabelo volumoso)'],true,31),
+  ('simples-petroleo','Touca Simples Petróleo',10.00,12.00,'simples','Touca de cetim petróleo, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-petroleo.webp',array['Padrão','G (cabelo volumoso)'],true,32),
+  ('simples-nude','Touca Simples Nude',10.00,12.00,'simples','Touca de cetim nude, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-nude.webp',array['Padrão','G (cabelo volumoso)'],true,33),
+  ('simples-champanhe','Touca Simples Champanhe',10.00,12.00,'simples','Touca de cetim champanhe, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-champanhe.webp',array['Padrão','G (cabelo volumoso)'],false,34),
+  ('simples-rosa-bebe','Touca Simples Rosa bebê',10.00,12.00,'simples','Touca de cetim rosa bebê, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-rosa-bebe.webp',array['Padrão','G (cabelo volumoso)'],false,35),
+  ('simples-rosa-antigo','Touca Simples Rosa antigo',10.00,12.00,'simples','Touca de cetim rosa antigo, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-rosa-antigo.webp',array['Padrão','G (cabelo volumoso)'],false,36),
+  ('simples-pink','Touca Simples Pink',10.00,12.00,'simples','Touca de cetim pink, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-pink.webp',array['Padrão','G (cabelo volumoso)'],false,37),
+  ('simples-roxo','Touca Simples Roxo',10.00,12.00,'simples','Touca de cetim roxo, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-roxo.webp',array['Padrão','G (cabelo volumoso)'],false,38),
+  ('simples-vinho','Touca Simples Vinho',10.00,12.00,'simples','Touca de cetim vinho, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-vinho.webp',array['Padrão','G (cabelo volumoso)'],false,39),
+  ('simples-vermelho','Touca Simples Vermelho',10.00,12.00,'simples','Touca de cetim vermelho, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-vermelho.webp',array['Padrão','G (cabelo volumoso)'],false,40),
+  ('simples-marrom','Touca Simples Marrom',10.00,12.00,'simples','Touca de cetim marrom, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-marrom.webp',array['Padrão','G (cabelo volumoso)'],false,41),
+  ('simples-dourado','Touca Simples Dourado',10.00,12.00,'simples','Touca de cetim dourado, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-dourado.webp',array['Padrão','G (cabelo volumoso)'],false,42),
+  ('simples-azul-sereno','Touca Simples Azul sereno',10.00,12.00,'simples','Touca de cetim azul sereno, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-azul-sereno.webp',array['Padrão','G (cabelo volumoso)'],false,43),
+  ('simples-marinho','Touca Simples Marinho',10.00,12.00,'simples','Touca de cetim marinho, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-marinho.webp',array['Padrão','G (cabelo volumoso)'],false,44),
+  ('simples-esmeralda','Touca Simples Esmeralda',10.00,12.00,'simples','Touca de cetim esmeralda, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz.',10,'img/loja/touca-esmeralda.webp',array['Padrão','G (cabelo volumoso)'],false,45),
+  ('xuxinha-rosa','Xuxinha Rosa',3.00,null,'acessorios','Xuxinha de cetim rosa que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-rosa.webp',array[]::text[],true,60),
+  ('xuxinha-preto','Xuxinha Preto',3.00,null,'acessorios','Xuxinha de cetim preto que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-preto.webp',array[]::text[],true,61),
+  ('xuxinha-perola','Xuxinha Pérola',3.00,null,'acessorios','Xuxinha de cetim pérola que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-perola.webp',array[]::text[],false,62),
+  ('xuxinha-nude','Xuxinha Nude',3.00,null,'acessorios','Xuxinha de cetim nude que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-nude.webp',array[]::text[],false,63),
+  ('xuxinha-lilas','Xuxinha Lilás',3.00,null,'acessorios','Xuxinha de cetim lilás que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-lilas.webp',array[]::text[],false,64),
+  ('xuxinha-vinho','Xuxinha Vinho',3.00,null,'acessorios','Xuxinha de cetim vinho que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-vinho.webp',array[]::text[],false,65),
+  ('xuxinha-vermelho','Xuxinha Vermelho',3.00,null,'acessorios','Xuxinha de cetim vermelho que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-vermelho.webp',array[]::text[],false,66),
+  ('xuxinha-pink','Xuxinha Pink',3.00,null,'acessorios','Xuxinha de cetim pink que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-pink.webp',array[]::text[],false,67),
+  ('xuxinha-marrom','Xuxinha Marrom',3.00,null,'acessorios','Xuxinha de cetim marrom que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-marrom.webp',array[]::text[],false,68),
+  ('xuxinha-dourado','Xuxinha Dourado',3.00,null,'acessorios','Xuxinha de cetim dourado que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-dourado.webp',array[]::text[],false,69),
+  ('xuxinha-marinho','Xuxinha Marinho',3.00,null,'acessorios','Xuxinha de cetim marinho que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-marinho.webp',array[]::text[],false,70),
+  ('xuxinha-esmeralda','Xuxinha Esmeralda',3.00,null,'acessorios','Xuxinha de cetim esmeralda que prende sem quebrar nem marcar o cabelo. Ótima para o dia a dia e para dormir com o cabelo preso.',20,'img/loja/xuxinha-esmeralda.webp',array[]::text[],false,71),
+  ('kit-rosa','Kit Touca + Xuxinha Rosa',12.00,null,'kits','Touca de cetim rosa com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-rosa.webp',array['Padrão','G (cabelo volumoso)'],true,80),
+  ('kit-preto','Kit Touca + Xuxinha Preto',12.00,null,'kits','Touca de cetim preto com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-preto.webp',array['Padrão','G (cabelo volumoso)'],true,81),
+  ('kit-lilas','Kit Touca + Xuxinha Lilás',12.00,null,'kits','Touca de cetim lilás com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-lilas.webp',array['Padrão','G (cabelo volumoso)'],false,82),
+  ('kit-vinho','Kit Touca + Xuxinha Vinho',12.00,null,'kits','Touca de cetim vinho com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-vinho.webp',array['Padrão','G (cabelo volumoso)'],false,83),
+  ('kit-nude','Kit Touca + Xuxinha Nude',12.00,null,'kits','Touca de cetim nude com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-nude.webp',array['Padrão','G (cabelo volumoso)'],false,84),
+  ('kit-pink','Kit Touca + Xuxinha Pink',12.00,null,'kits','Touca de cetim pink com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-pink.webp',array['Padrão','G (cabelo volumoso)'],false,85),
+  ('kit-marrom','Kit Touca + Xuxinha Marrom',12.00,null,'kits','Touca de cetim marrom com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-marrom.webp',array['Padrão','G (cabelo volumoso)'],false,86),
+  ('kit-marinho','Kit Touca + Xuxinha Marinho',12.00,null,'kits','Touca de cetim marinho com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-marinho.webp',array['Padrão','G (cabelo volumoso)'],false,87),
+  ('kit-esmeralda','Kit Touca + Xuxinha Esmeralda',12.00,null,'kits','Touca de cetim esmeralda com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-esmeralda.webp',array['Padrão','G (cabelo volumoso)'],false,88),
+  ('kit-dourado','Kit Touca + Xuxinha Dourado',12.00,null,'kits','Touca de cetim dourado com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-dourado.webp',array['Padrão','G (cabelo volumoso)'],false,89)
+) as v(codigo,nome,preco,preco_atacado,categoria,descricao,estoque,foto,modelos,destaque,ordem)
+on conflict (codigo) do nothing;
+update public.produtos set categoria = 'monte' where codigo in ('simples','xuxinha','kit-touca-xuxinha');
+
+-- 27/12 (2): toucas com faixa também viram um produto por combinação, com foto no cenário aprovado.
+-- A "Touca Faixa Dupla Cor" (escolha de duas cores) fica em "monte": só no Monte a sua e nas artes.
+insert into public.produtos (codigo, nome, preco, preco_atacado, atacado_min, categoria, descricao, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem)
+select v.codigo, v.nome, v.preco, v.preco_atacado, 10, v.categoria, v.descricao, v.estoque, v.foto, '{}', v.modelos, false, v.destaque, v.ordem
+from (values
+  ('faixa-roxo-pink','Touca com Faixa Roxo & Pink',20.00,12.00,'faixa','Touca de cetim roxo com babado e faixa pink. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-roxo-pink.webp',array['Padrão','G (cabelo volumoso)'],true,45),
+  ('faixa-marrom-nude','Touca com Faixa Marrom & Nude',20.00,12.00,'faixa','Touca de cetim marrom com babado e faixa nude. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-marrom-nude.webp',array['Padrão','G (cabelo volumoso)'],true,46),
+  ('faixa-petroleo-cinza','Touca com Faixa Petróleo & Cinza',20.00,12.00,'faixa','Touca de cetim petróleo com babado e faixa cinza. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-petroleo-cinza.webp',array['Padrão','G (cabelo volumoso)'],true,47),
+  ('faixa-preto-rosa-bebe','Touca com Faixa Preto & Rosa bebê',20.00,12.00,'faixa','Touca de cetim preto com babado e faixa rosa bebê. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-preto-rosa-bebe.webp',array['Padrão','G (cabelo volumoso)'],true,48),
+  ('faixa-vinho-nude','Touca com Faixa Vinho & Nude',20.00,12.00,'faixa','Touca de cetim vinho com babado e faixa nude. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-vinho-nude.webp',array['Padrão','G (cabelo volumoso)'],false,49),
+  ('faixa-lilas-roxo','Touca com Faixa Lilás & Roxo',20.00,12.00,'faixa','Touca de cetim lilás com babado e faixa roxo. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-lilas-roxo.webp',array['Padrão','G (cabelo volumoso)'],false,50),
+  ('faixa-rosa-bebe-lilas','Touca com Faixa Rosa bebê & Lilás',20.00,12.00,'faixa','Touca de cetim rosa bebê com babado e faixa lilás. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-rosa-bebe-lilas.webp',array['Padrão','G (cabelo volumoso)'],false,51),
+  ('faixa-marinho-azul-ceu','Touca com Faixa Marinho & Azul céu',20.00,12.00,'faixa','Touca de cetim marinho com babado e faixa azul céu. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-marinho-azul-ceu.webp',array['Padrão','G (cabelo volumoso)'],false,52),
+  ('faixa-esmeralda-champanhe','Touca com Faixa Esmeralda & Champanhe',20.00,12.00,'faixa','Touca de cetim esmeralda com babado e faixa champanhe. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-esmeralda-champanhe.webp',array['Padrão','G (cabelo volumoso)'],false,53),
+  ('faixa-preto-dourado','Touca com Faixa Preto & Dourado',20.00,12.00,'faixa','Touca de cetim preto com babado e faixa dourado. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-preto-dourado.webp',array['Padrão','G (cabelo volumoso)'],false,54),
+  ('faixa-pink-perola','Touca com Faixa Pink & Pérola',20.00,12.00,'faixa','Touca de cetim pink com babado e faixa pérola. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-pink-perola.webp',array['Padrão','G (cabelo volumoso)'],false,55),
+  ('faixa-chocolate-caramelo','Touca com Faixa Chocolate & Caramelo',20.00,12.00,'faixa','Touca de cetim chocolate com babado e faixa caramelo. Acabamento reforçado e elástico confortável que não marca a testa.',5,'img/loja/faixa-chocolate-caramelo.webp',array['Padrão','G (cabelo volumoso)'],false,56)
+) as v(codigo,nome,preco,preco_atacado,categoria,descricao,estoque,foto,modelos,destaque,ordem)
+on conflict (codigo) do nothing;
+update public.produtos set categoria = 'monte' where codigo = 'dupla';
+
+-- 27/12 (3): a aba Premium agora é a dos kits (touca simples ou com faixa + xuxinha), com fotos no cenário.
+-- A aba Kits sai. Os kits antigos por cor e as toucas "Premium" antigas ficam inativos (dá para reativar no painel).
+insert into public.produtos (codigo, nome, preco, preco_atacado, atacado_min, categoria, descricao, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem)
+select v.codigo, v.nome, v.preco, null, 10, v.categoria, v.descricao, v.estoque, v.foto, '{}', array['Padrão','G (cabelo volumoso)'], false, v.destaque, v.ordem
+from (values
+  ('kit-simples-preto','Kit Touca Simples + Xuxinha Preto',12.00,'premium','Touca de cetim preto com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-preto.webp',true,80),
+  ('kit-simples-rosa-bebe','Kit Touca Simples + Xuxinha Rosa bebê',12.00,'premium','Touca de cetim rosa bebê com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-rosa-bebe.webp',true,81),
+  ('kit-simples-vinho','Kit Touca Simples + Xuxinha Vinho',12.00,'premium','Touca de cetim vinho com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-vinho.webp',false,82),
+  ('kit-simples-lilas','Kit Touca Simples + Xuxinha Lilás',12.00,'premium','Touca de cetim lilás com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-lilas.webp',false,83),
+  ('kit-simples-nude','Kit Touca Simples + Xuxinha Nude',12.00,'premium','Touca de cetim nude com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-nude.webp',false,84),
+  ('kit-simples-pink','Kit Touca Simples + Xuxinha Pink',12.00,'premium','Touca de cetim pink com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-pink.webp',false,85),
+  ('kit-simples-marinho','Kit Touca Simples + Xuxinha Marinho',12.00,'premium','Touca de cetim marinho com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-marinho.webp',false,86),
+  ('kit-simples-esmeralda','Kit Touca Simples + Xuxinha Esmeralda',12.00,'premium','Touca de cetim esmeralda com xuxinha da mesma cor. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-simples-esmeralda.webp',false,87),
+  ('kit-faixa-roxo-pink','Kit Touca com Faixa + Xuxinha Roxo & Pink',22.00,'premium','Touca de cetim roxo com faixa pink e xuxinha pink combinando. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-faixa-roxo-pink.webp',true,90),
+  ('kit-faixa-marrom-nude','Kit Touca com Faixa + Xuxinha Marrom & Nude',22.00,'premium','Touca de cetim marrom com faixa nude e xuxinha nude combinando. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-faixa-marrom-nude.webp',true,91),
+  ('kit-faixa-preto-rosa-bebe','Kit Touca com Faixa + Xuxinha Preto & Rosa bebê',22.00,'premium','Touca de cetim preto com faixa rosa bebê e xuxinha rosa bebê combinando. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-faixa-preto-rosa-bebe.webp',false,92),
+  ('kit-faixa-vinho-nude','Kit Touca com Faixa + Xuxinha Vinho & Nude',22.00,'premium','Touca de cetim vinho com faixa nude e xuxinha nude combinando. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-faixa-vinho-nude.webp',false,93),
+  ('kit-faixa-petroleo-cinza','Kit Touca com Faixa + Xuxinha Petróleo & Cinza',22.00,'premium','Touca de cetim petróleo com faixa cinza e xuxinha cinza combinando. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-faixa-petroleo-cinza.webp',false,94),
+  ('kit-faixa-esmeralda-champanhe','Kit Touca com Faixa + Xuxinha Esmeralda & Champanhe',22.00,'premium','Touca de cetim esmeralda com faixa champanhe e xuxinha champanhe combinando. Um presente pronto para quem cuida do cabelo.',5,'img/loja/kit-faixa-esmeralda-champanhe.webp',false,95)
+) as v(codigo,nome,preco,categoria,descricao,estoque,foto,destaque,ordem)
+on conflict (codigo) do nothing;
+update public.produtos set ativo = false
+ where categoria = 'kits' or (codigo like 'premium-%' and categoria = 'premium');
+
 -- o produto genérico "premium" do painel antigo dá lugar às 13 combinações
 update public.produtos set ativo = false, categoria = coalesce(categoria,'premium')
  where codigo = 'premium';
+
+-- 27/12 (4): criativos novos do Kaleb (pasta do Drive), preço de varejo e de atacado por tipo de peça,
+-- e toucas duplas com reguladora. O atacado vale a partir de 10 peças do MESMO TIPO (linha),
+-- somando as cores: 10 toucas simples de cores diferentes já pagam o preço de atacado.
+alter table public.produtos add column if not exists linha text check (char_length(linha) <= 40);
+alter table public.produtos drop constraint if exists produtos_categoria_check;
+alter table public.produtos add constraint produtos_categoria_check
+  check (categoria in ('simples','premium','faixa','duplas','reguladora','acessorios','kits','monte'));
+
+insert into public.produtos (codigo, nome, preco, preco_atacado, atacado_min, categoria, linha, descricao, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem)
+select v.codigo, v.nome, v.preco, v.preco_atacado, 10, v.categoria, v.linha, v.descricao, v.estoque, v.foto, v.cores, v.modelos, false, true, v.ordem
+from (values
+  ('simples-chocolate-champanhe','Touca simples Chocolate ou Champanhe',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Chocolate ou Champanhe.',10,'img/criativos/c-simples-chocolate-e-champanhe.webp',array['Chocolate','Champanhe']::text[],array['Padrão','G (cabelo volumoso)']::text[],11),
+  ('faixa-petroleo-preto','Touca com faixa Petróleo ou Preto',10.00,5.00,'faixa','faixa','Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Petróleo ou Preto.',10,'img/criativos/c-faixa-petroleo-e-preto.webp',array['Petróleo','Preto']::text[],array['Padrão','G (cabelo volumoso)']::text[],21),
+  ('dupla-faixa-pink-perola','Touca dupla com faixa Pink e Pérola',20.00,10.00,'duplas','dupla-faixa','Touca dupla face com faixa larga: um lado pink e o outro pérola. Dá para usar dos dois lados. Cetim macio que protege os fios.',10,'img/criativos/c-dupla-faixa-pink-e-perola.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],101),
+  ('reguladora-roxo-lilas','Touca dupla com reguladora Roxo e Lilás',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado roxo e o outro lilás. Cetim macio que protege os fios.',10,'img/criativos/c-reguladora-roxo-e-lilas.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],111),
+  ('kit-simples-champanhe','Kit Touca Simples + Xuxinha Champanhe',10.00,3.50,'premium','kit-simples','Kit com touca simples de cetim e xuxinhas na cor champanhe. Protege os fios à noite e prende o cabelo sem marcar durante o dia.',10,'img/criativos/c-kit-simples-champanhe.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],71),
+  ('kit-reg-petroleo-prata','Kit Dupla com Reguladora + Xuxinha Petróleo e Prata',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (petróleo e prata) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-petroleo-e-prata.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],121),
+  ('modelador-preto','Modelador de cachos Preto',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor preto. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-preto.webp','{}'::text[],'{}'::text[],131),
+  ('kit-reg-chocolate-nude','Kit Dupla com Reguladora + Xuxinha Chocolate e Nude',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (chocolate e nude) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-chocolate-e-nude.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],122),
+  ('kit-reg-pink-perola','Kit Dupla com Reguladora + Xuxinha Pink e Pérola',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (pink e pérola) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-pink-e-perola.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],123),
+  ('kit-reg-roxo-lilas','Kit Dupla com Reguladora + Xuxinha Roxo e Lilás',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (roxo e lilás) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-roxo-e-lilas.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],124),
+  ('modelador-lilas','Modelador de cachos Lilás',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor lilás. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-lilas.webp','{}'::text[],'{}'::text[],132),
+  ('modelador-vinho','Modelador de cachos Vinho',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor vinho. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-vinho.webp','{}'::text[],'{}'::text[],133),
+  ('modelador-rosa','Modelador de cachos Rosa',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor rosa. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-rosa.webp','{}'::text[],'{}'::text[],134),
+  ('kit-reg-esmeralda-pessego','Kit Dupla com Reguladora + Xuxinha Esmeralda e Pêssego',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (esmeralda e pêssego) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-esmeralda-e-pessego.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],125),
+  ('kit-reg-preto-champanhe','Kit Dupla com Reguladora + Xuxinha Preto e Champanhe',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (preto e champanhe) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-preto-e-champanhe.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],126),
+  ('kit-reg-vinho-nude','Kit Dupla com Reguladora + Xuxinha Vinho e Nude',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (vinho e nude) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-vinho-e-nude.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],127),
+  ('kit-simples-chocolate','Kit Touca Simples + Xuxinha Chocolate',10.00,3.50,'premium','kit-simples','Kit com touca simples de cetim e xuxinhas na cor chocolate. Protege os fios à noite e prende o cabelo sem marcar durante o dia.',10,'img/criativos/c-kit-simples-chocolate.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],76),
+  ('kit-simples-azul-ceu','Kit Touca Simples + Xuxinha Azul céu',10.00,3.50,'premium','kit-simples','Kit com touca simples de cetim e xuxinhas na cor azul céu. Protege os fios à noite e prende o cabelo sem marcar durante o dia.',10,'img/criativos/c-kit-simples-azul-ceu.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],77),
+  ('kit-simples-rosa','Kit Touca Simples + Xuxinha Rosa',10.00,3.50,'premium','kit-simples','Kit com touca simples de cetim e xuxinhas na cor rosa. Protege os fios à noite e prende o cabelo sem marcar durante o dia.',10,'img/criativos/c-kit-simples-rosa.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],78),
+  ('dupla-faixa-marinho-prata','Touca dupla com faixa Marinho e Prata',20.00,10.00,'duplas','dupla-faixa','Touca dupla face com faixa larga: um lado marinho e o outro prata. Dá para usar dos dois lados. Cetim macio que protege os fios.',10,'img/criativos/c-dupla-faixa-marinho-e-prata.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],102),
+  ('dupla-faixa-esmeralda-perola','Touca dupla com faixa Esmeralda e Pérola',20.00,10.00,'duplas','dupla-faixa','Touca dupla face com faixa larga: um lado esmeralda e o outro pérola. Dá para usar dos dois lados. Cetim macio que protege os fios.',10,'img/criativos/c-dupla-faixa-esmeralda-e-perola.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],103),
+  ('dupla-faixa-vinho-nude','Touca dupla com faixa Vinho e Nude',20.00,10.00,'duplas','dupla-faixa','Touca dupla face com faixa larga: um lado vinho e o outro nude. Dá para usar dos dois lados. Cetim macio que protege os fios.',10,'img/criativos/c-dupla-faixa-vinho-e-nude.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],104),
+  ('faixa-chocolate-nude','Touca com faixa Chocolate ou Nude',10.00,5.00,'faixa','faixa','Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Chocolate ou Nude.',10,'img/criativos/c-faixa-chocolate-e-nude.webp',array['Chocolate','Nude']::text[],array['Padrão','G (cabelo volumoso)']::text[],22),
+  ('faixa-roxo-lilas','Touca com faixa Roxo ou Lilás',10.00,5.00,'faixa','faixa','Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Roxo ou Lilás.',10,'img/criativos/c-faixa-roxo-e-lilas.webp',array['Roxo','Lilás']::text[],array['Padrão','G (cabelo volumoso)']::text[],23),
+  ('faixa-vinho-rosa','Touca com faixa Vinho ou Rosa',10.00,5.00,'faixa','faixa','Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Vinho ou Rosa.',10,'img/criativos/c-faixa-vinho-e-rosa.webp',array['Vinho','Rosa']::text[],array['Padrão','G (cabelo volumoso)']::text[],24),
+  ('reguladora-preto-champanhe','Touca dupla com reguladora Preto e Champanhe',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado preto e o outro champanhe. Cetim macio que protege os fios.',10,'img/criativos/c-reguladora-preto-e-champanhe.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],112),
+  ('reguladora-marinho-azul-ceu','Touca dupla com reguladora Marinho e Azul céu',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado marinho e o outro azul céu. Cetim macio que protege os fios.',10,'img/criativos/c-reguladora-marinho-e-azul-ceu.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],113),
+  ('reguladora-vinho-rosa','Touca dupla com reguladora Vinho e Rosa',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado vinho e o outro rosa. Cetim macio que protege os fios.',10,'img/criativos/c-reguladora-vinho-e-rosa.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],114),
+  ('simples-esmeralda-preto','Touca simples Esmeralda ou Preto',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Esmeralda ou Preto.',10,'img/criativos/c-simples-esmeralda-e-preto.webp',array['Esmeralda','Preto']::text[],array['Padrão','G (cabelo volumoso)']::text[],12),
+  ('simples-marinho-azul-ceu','Touca simples Marinho ou Azul céu',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Marinho ou Azul céu.',10,'img/criativos/c-simples-marinho-e-azul-ceu.webp',array['Marinho','Azul céu']::text[],array['Padrão','G (cabelo volumoso)']::text[],13),
+  ('simples-vinho-rosa','Touca simples Vinho ou Rosa',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Vinho ou Rosa.',10,'img/criativos/c-simples-vinho-e-rosa.webp',array['Vinho','Rosa']::text[],array['Padrão','G (cabelo volumoso)']::text[],14),
+  ('kit-reg-marinho-azul-ceu','Kit Dupla com Reguladora + Xuxinha Marinho e Azul céu',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (marinho e azul céu) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-marinho-e-azul-ceu.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],128),
+  ('modelador-champanhe','Modelador de cachos Champanhe',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor champanhe. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-champanhe.webp','{}'::text[],'{}'::text[],135)
+) as v(codigo,nome,preco,preco_atacado,categoria,linha,descricao,estoque,foto,cores,modelos,ordem)
+on conflict (codigo) do nothing;
+
+-- kits simples que ganharam foto nova (criativo)
+update public.produtos set foto_url = 'img/criativos/c-kit-simples-esmeralda.webp', nome = 'Kit Touca Simples + Xuxinha Esmeralda', descricao = 'Kit com touca simples de cetim e xuxinhas na cor esmeralda. Protege os fios à noite e prende o cabelo sem marcar durante o dia.', ordem = 72, destaque = true where codigo = 'kit-simples-esmeralda';
+update public.produtos set foto_url = 'img/criativos/c-kit-simples-preto.webp', nome = 'Kit Touca Simples + Xuxinha Preto', descricao = 'Kit com touca simples de cetim e xuxinhas na cor preto. Protege os fios à noite e prende o cabelo sem marcar durante o dia.', ordem = 73, destaque = true where codigo = 'kit-simples-preto';
+update public.produtos set foto_url = 'img/criativos/c-kit-simples-vinho.webp', nome = 'Kit Touca Simples + Xuxinha Vinho', descricao = 'Kit com touca simples de cetim e xuxinhas na cor vinho. Protege os fios à noite e prende o cabelo sem marcar durante o dia.', ordem = 74, destaque = true where codigo = 'kit-simples-vinho';
+update public.produtos set foto_url = 'img/criativos/c-kit-simples-lilas.webp', nome = 'Kit Touca Simples + Xuxinha Lilás', descricao = 'Kit com touca simples de cetim e xuxinhas na cor lilás. Protege os fios à noite e prende o cabelo sem marcar durante o dia.', ordem = 75, destaque = true where codigo = 'kit-simples-lilas';
+
+-- linha (tipo da peça) de cada produto
+update public.produtos set linha = case
+    when codigo = 'simples' then 'simples'
+    when codigo = 'dupla' then 'faixa'
+    when codigo = 'xuxinha' then 'xuxinha'
+    when codigo = 'kit-touca-xuxinha' then 'kit-simples'
+    when codigo like 'kit-simples-%' then 'kit-simples'
+    when codigo like 'kit-faixa-%' then 'kit-faixa'
+    when codigo like 'kit-reg-%' then 'kit-reguladora'
+    when codigo like 'simples-%' then 'simples'
+    when codigo like 'faixa-%' then 'faixa'
+    when codigo like 'dupla-faixa-%' then 'dupla-faixa'
+    when codigo like 'reguladora-%' then 'reguladora'
+    when codigo like 'xuxinha-%' then 'xuxinha'
+    when codigo like 'modelador-%' then 'modelador'
+    else coalesce(linha, codigo) end
+ where linha is null or linha = codigo;
+
+-- preços pedidos pelo Kaleb (27/12): varejo / atacado a partir de 10 peças
+-- kits = touca + xuxinha somadas ([TROCAR] se o Kaleb definir outro valor)
+update public.produtos p set preco = v.preco, preco_atacado = v.atacado, atacado_min = 10, atualizado_em = now()
+from (values
+  ('simples', 5.00, 2.00), ('faixa', 10.00, 5.00), ('dupla-faixa', 20.00, 10.00), ('reguladora', 15.00, 7.00),
+  ('modelador', 10.00, 6.50), ('xuxinha', 5.00, 1.50),
+  ('kit-simples', 10.00, 3.50), ('kit-faixa', 15.00, 6.50), ('kit-reguladora', 20.00, 8.50)
+) as v(linha, preco, atacado)
+where p.linha = v.linha;
+
+-- 27/12 (5): toucas de duas cores com faixa vão para "Dupla com faixa"; kits com dupla com faixa;
+-- Monte a sua ganha touca com faixa de uma cor, dupla com reguladora e modelador; estoque maior.
+-- kit = preço de varejo da touca + o da xuxinha (regra do Kaleb); atacado = soma dos atacados.
+update public.produtos
+   set categoria = 'duplas', linha = 'dupla-faixa',
+       nome = 'Touca dupla com faixa ' || replace(substr(nome, 17), ' & ', ' e ')
+ where codigo like 'faixa-%' and categoria = 'faixa' and nome like 'Touca com Faixa %';
+update public.produtos
+   set linha = 'kit-dupla-faixa',
+       nome = 'Kit Dupla com Faixa + Xuxinha ' || replace(substr(nome, 31), ' & ', ' e ')
+ where codigo like 'kit-faixa-%' and nome like 'Kit Touca com Faixa + Xuxinha %';
+update public.produtos set linha = 'dupla-faixa', nome = 'Touca Dupla com Faixa' where codigo = 'dupla';
+
+insert into public.produtos (codigo, nome, preco, preco_atacado, atacado_min, categoria, linha, descricao, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem)
+select v.codigo, v.nome, v.preco, v.atacado, 10, 'monte', v.linha, v.descricao, 500, v.foto,
+       (select cores from public.produtos where codigo = 'simples'), v.modelos, v.duas, false, 5
+from (values
+  ('faixa', 'Touca com Faixa', 10.00, 5.00, 'faixa', 'Touca de cetim com faixa larga da mesma cor. Escolha a cor e monte a sua.', 'img/criativos/c-faixa-roxo-e-lilas.webp', array['Padrão','G (cabelo volumoso)']::text[], false),
+  ('reguladora', 'Touca Dupla com Reguladora', 15.00, 7.00, 'reguladora', 'Touca dupla face com cordão regulador: um lado de cada cor, ajusta na medida da cabeça.', 'img/criativos/c-reguladora-roxo-e-lilas.webp', array['Padrão','G (cabelo volumoso)']::text[], true),
+  ('modelador', 'Modelador de Cachos', 10.00, 6.50, 'modelador', 'Modelador de cachos de cetim: enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.', 'img/criativos/c-modelador-preto.webp', '{}'::text[], false)
+) as v(codigo, nome, preco, atacado, linha, descricao, foto, modelos, duas)
+on conflict (codigo) do nothing;
+
+update public.produtos p set preco = v.preco, preco_atacado = v.atacado, atacado_min = 10, atualizado_em = now()
+from (values ('dupla-faixa', 20.00, 10.00), ('kit-dupla-faixa', 25.00, 11.50)) as v(linha, preco, atacado)
+where p.linha = v.linha;
+
+-- Estoque: os produtos foram criados com 5 a 40 peças, o que travava a compra em 10.
+-- Sobe para 500 UMA vez só (a tabela abaixo lembra que já rodou, para não apagar o
+-- estoque que o Kaleb ajustar no painel depois). Ninguém de fora lê essa tabela.
+create table if not exists public.migracoes_feitas (id text primary key, feito_em timestamptz not null default now());
+alter table public.migracoes_feitas enable row level security;
+revoke all on public.migracoes_feitas from anon, authenticated;
+do $$ begin
+  if not exists (select 1 from public.migracoes_feitas where id = '2712-estoque-500') then
+    update public.produtos set estoque = 500 where estoque between 1 and 40;
+    insert into public.migracoes_feitas (id) values ('2712-estoque-500');
+  end if;
+end $$;
+-- 27/12 (6): pedido do Kaleb: só as imagens da pasta do Drive. As fotos no estilo cenário
+-- (img/loja/...) saem da loja; entram 18 criativos novos e as xuxinhas com as artes da pasta.
+-- Kits = touca + as 2 xuxinhas da foto: simples 5+5+5 = 15 (atacado 2+1,50+1,50 = 5),
+-- dupla com reguladora 15+5+5 = 25 (atacado 7+1,50+1,50 = 10).
+insert into public.produtos (codigo, nome, preco, preco_atacado, atacado_min, categoria, linha, descricao, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem, ativo)
+select v.codigo, v.nome, v.preco, v.atacado, 10, v.categoria, v.linha, v.descricao, 500, v.foto, v.cores, v.modelos, false, true, v.ordem, true
+from (values
+  ('faixa-esmeralda-champanhe','Touca com faixa Esmeralda ou Champanhe',10.00,5.00,'faixa','faixa','Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Esmeralda ou Champanhe.','img/criativos/c-faixa-esmeralda-e-champanhe.webp',array['Esmeralda','Champanhe']::text[],array['Padrão','G (cabelo volumoso)']::text[],31),
+  ('dupla-faixa-chocolate-pessego','Touca dupla com faixa Chocolate e Pêssego',20.00,10.00,'duplas','dupla-faixa','Touca dupla face com faixa larga: um lado chocolate e o outro pêssego. Dá para usar dos dois lados. Cetim macio que protege os fios.','img/criativos/c-dupla-faixa-chocolate-e-pessego.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],105),
+  ('dupla-faixa-vinho-rosa','Touca dupla com faixa Vinho e Rosa',20.00,10.00,'duplas','dupla-faixa','Touca dupla face com faixa larga: um lado vinho e o outro rosa. Dá para usar dos dois lados. Cetim macio que protege os fios.','img/criativos/c-dupla-faixa-vinho-e-rosa.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],106),
+  ('dupla-faixa-roxo-lilas','Touca dupla com faixa Roxo e Lilás',20.00,10.00,'duplas','dupla-faixa','Touca dupla face com faixa larga: um lado roxo e o outro lilás. Dá para usar dos dois lados. Cetim macio que protege os fios.','img/criativos/c-dupla-faixa-roxo-e-lilas.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],107),
+  ('dupla-faixa-preto-champanhe','Touca dupla com faixa Preto e Champanhe',20.00,10.00,'duplas','dupla-faixa','Touca dupla face com faixa larga: um lado preto e o outro champanhe. Dá para usar dos dois lados. Cetim macio que protege os fios.','img/criativos/c-dupla-faixa-preto-e-champanhe.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],108),
+  ('dupla-faixa-petroleo-azul-ceu','Touca dupla com faixa Petróleo e Azul céu',20.00,10.00,'duplas','dupla-faixa','Touca dupla face com faixa larga: um lado petróleo e o outro azul céu. Dá para usar dos dois lados. Cetim macio que protege os fios.','img/criativos/c-dupla-faixa-petroleo-e-azul-ceu.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],109),
+  ('reguladora-pink-perola','Touca dupla com reguladora Pink e Pérola',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado pink e o outro pérola. Cetim macio que protege os fios.','img/criativos/c-reguladora-pink-e-perola.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],115),
+  ('reguladora-petroleo-prata','Touca dupla com reguladora Petróleo e Prata',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado petróleo e o outro prata. Cetim macio que protege os fios.','img/criativos/c-reguladora-petroleo-e-prata.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],116),
+  ('reguladora-esmeralda-pessego','Touca dupla com reguladora Esmeralda e Pêssego',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado esmeralda e o outro pêssego. Cetim macio que protege os fios.','img/criativos/c-reguladora-esmeralda-e-pessego.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],117),
+  ('reguladora-chocolate-nude','Touca dupla com reguladora Chocolate e Nude',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado chocolate e o outro nude. Cetim macio que protege os fios.','img/criativos/c-reguladora-chocolate-e-nude.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],118),
+  ('faixa-marinho-azul-ceu','Touca com faixa Marinho ou Azul céu',10.00,5.00,'faixa','faixa','Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Marinho ou Azul céu.','img/criativos/c-faixa-marinho-e-azul-ceu.webp',array['Marinho','Azul céu']::text[],array['Padrão','G (cabelo volumoso)']::text[],32),
+  ('faixa-pink-perola','Touca com faixa Pink ou Pérola',10.00,5.00,'faixa','faixa','Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Pink ou Pérola.','img/criativos/c-faixa-pink-e-perola.webp',array['Pink','Pérola']::text[],array['Padrão','G (cabelo volumoso)']::text[],33),
+  ('faixa-preto-prata','Touca com faixa Preto ou Prata',10.00,5.00,'faixa','faixa','Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Preto ou Prata.','img/criativos/c-faixa-preto-e-prata.webp',array['Preto','Prata']::text[],array['Padrão','G (cabelo volumoso)']::text[],34),
+  ('faixa-caramelo-pessego','Touca com faixa Caramelo ou Pêssego',10.00,5.00,'faixa','faixa','Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Caramelo ou Pêssego.','img/criativos/c-faixa-caramelo-e-pessego.webp',array['Caramelo','Pêssego']::text[],array['Padrão','G (cabelo volumoso)']::text[],35),
+  ('reguladora-caramelo-perola','Touca dupla com reguladora Caramelo e Pérola',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado caramelo e o outro pérola. Cetim macio que protege os fios.','img/criativos/c-reguladora-caramelo-e-perola.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],119),
+  ('reguladora-lilas-prata','Touca dupla com reguladora Lilás e Prata',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado lilás e o outro prata. Cetim macio que protege os fios.','img/criativos/c-reguladora-lilas-e-prata.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],120),
+  ('reguladora-preto-rosa','Touca dupla com reguladora Preto e Rosa',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado preto e o outro rosa. Cetim macio que protege os fios.','img/criativos/c-reguladora-preto-e-rosa.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],121),
+  ('reguladora-vinho-nude','Touca dupla com reguladora Vinho e Nude',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado vinho e o outro nude. Cetim macio que protege os fios.','img/criativos/c-reguladora-vinho-e-nude.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],122),
+  ('xux-caramelo-preto-chocolate','Xuxinha de cetim Caramelo, Preto ou Chocolate',5.00,1.50,'acessorios','xuxinha','Xuxinha média de cetim que prende o cabelo sem marcar nem quebrar os fios. Escolha a cor: caramelo, preto ou chocolate.','img/vitrine/xuxinha-1.webp',array['Caramelo','Preto','Chocolate']::text[],'{}'::text[],141),
+  ('xux-rosa-vinho-nude','Xuxinha de cetim Rosa bebê, Vinho ou Nude',5.00,1.50,'acessorios','xuxinha','Xuxinha média de cetim que prende o cabelo sem marcar nem quebrar os fios. Escolha a cor: rosa bebê, vinho ou nude.','img/vitrine/xuxinha-2.webp',array['Rosa bebê','Vinho','Nude']::text[],'{}'::text[],142),
+  ('xux-lilas-pink-pessego','Xuxinha de cetim Lilás, Pink ou Pêssego',5.00,1.50,'acessorios','xuxinha','Xuxinha média de cetim que prende o cabelo sem marcar nem quebrar os fios. Escolha a cor: lilás, pink ou pêssego.','img/vitrine/xuxinha-3.webp',array['Lilás','Pink','Pêssego']::text[],'{}'::text[],143),
+  ('xux-esmeralda-champanhe-perola','Xuxinha de cetim Esmeralda, Champanhe ou Pérola',5.00,1.50,'acessorios','xuxinha','Xuxinha média de cetim que prende o cabelo sem marcar nem quebrar os fios. Escolha a cor: esmeralda, champanhe ou pérola.','img/vitrine/xuxinha-4.webp',array['Esmeralda','Champanhe','Pérola']::text[],'{}'::text[],144),
+  ('xux-azul-ceu-marinho-prata','Xuxinha de cetim Azul céu, Marinho ou Prata',5.00,1.50,'acessorios','xuxinha','Xuxinha média de cetim que prende o cabelo sem marcar nem quebrar os fios. Escolha a cor: azul céu, marinho ou prata.','img/vitrine/xuxinha-5.webp',array['Azul céu','Marinho','Prata']::text[],'{}'::text[],145)
+) as v(codigo, nome, preco, atacado, categoria, linha, descricao, foto, cores, modelos, ordem)
+on conflict (codigo) do update set
+  nome = excluded.nome, preco = excluded.preco, preco_atacado = excluded.preco_atacado, categoria = excluded.categoria,
+  linha = excluded.linha, descricao = excluded.descricao, foto_url = excluded.foto_url, cores = excluded.cores,
+  modelos = excluded.modelos, duas_cores = false, ordem = excluded.ordem, ativo = true, atualizado_em = now();
+
+update public.produtos set ativo = false, atualizado_em = now() where foto_url like 'img/loja/%' and ativo;
+
+update public.produtos p set preco = v.preco, preco_atacado = v.atacado, atualizado_em = now()
+from (values ('kit-simples', 15.00, 5.00), ('kit-reguladora', 25.00, 10.00)) as v(linha, preco, atacado)
+where p.linha = v.linha;
+-- 27/12 (7): mais toucas simples: as 8 artes da pasta "Touca simples" viram produtos (escolhe entre as 2 cores).
+insert into public.produtos (codigo, nome, preco, preco_atacado, atacado_min, categoria, linha, descricao, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem, ativo)
+select v.codigo, v.nome, v.preco, v.atacado, 10, v.categoria, v.linha, v.descricao, 500, v.foto, v.cores, v.modelos, false, true, v.ordem, true
+from (values
+  ('simples-pink-perola','Touca simples Pink ou Pérola',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Pink ou Pérola.','img/vitrine/simples-1.webp',array['Pink','Pérola']::text[],array['Padrão','G (cabelo volumoso)']::text[],15),
+  ('simples-chocolate-caramelo','Touca simples Chocolate ou Caramelo',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Chocolate ou Caramelo.','img/vitrine/simples-2.webp',array['Chocolate','Caramelo']::text[],array['Padrão','G (cabelo volumoso)']::text[],16),
+  ('simples-turquesa-pessego','Touca simples Turquesa ou Pêssego',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Turquesa ou Pêssego.','img/vitrine/simples-3.webp',array['Turquesa','Pêssego']::text[],array['Padrão','G (cabelo volumoso)']::text[],17),
+  ('simples-preto-prata','Touca simples Preto ou Prata',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Preto ou Prata.','img/vitrine/simples-4.webp',array['Preto','Prata']::text[],array['Padrão','G (cabelo volumoso)']::text[],18),
+  ('simples-marinho-azul-ceu-2','Touca simples Marinho ou Azul céu',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Marinho ou Azul céu.','img/vitrine/simples-5.webp',array['Marinho','Azul céu']::text[],array['Padrão','G (cabelo volumoso)']::text[],19),
+  ('simples-esmeralda-champanhe','Touca simples Esmeralda ou Champanhe',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Esmeralda ou Champanhe.','img/vitrine/simples-6.webp',array['Esmeralda','Champanhe']::text[],array['Padrão','G (cabelo volumoso)']::text[],20),
+  ('simples-lilas-rosa','Touca simples Lilás ou Rosa',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Lilás ou Rosa.','img/vitrine/simples-7.webp',array['Lilás','Rosa']::text[],array['Padrão','G (cabelo volumoso)']::text[],21),
+  ('simples-vinho-nude','Touca simples Vinho ou Nude',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Vinho ou Nude.','img/vitrine/simples-8.webp',array['Vinho','Nude']::text[],array['Padrão','G (cabelo volumoso)']::text[],22)
+) as v(codigo, nome, preco, atacado, categoria, linha, descricao, foto, cores, modelos, ordem)
+on conflict (codigo) do update set
+  nome = excluded.nome, preco = excluded.preco, preco_atacado = excluded.preco_atacado, categoria = excluded.categoria,
+  linha = excluded.linha, descricao = excluded.descricao, foto_url = excluded.foto_url, cores = excluded.cores,
+  modelos = excluded.modelos, duas_cores = false, ordem = excluded.ordem, ativo = true, atualizado_em = now();
+
 
 -- ---------------------------------------------------------------------
 -- 4. PEDIDOS
@@ -218,6 +494,16 @@ alter table public.pedidos add column if not exists estoque_baixado  boolean not
 alter table public.pedidos add column if not exists pagamento_quando text check (pagamento_quando in ('agora','na_entrega'));
 alter table public.pedidos add column if not exists producao_em      timestamptz;
 alter table public.pedidos add column if not exists pronto_em        timestamptz;
+-- 26/12: pagamento pelo próprio site, pelo Banco Inter (Pix e boleto). Quem marca "pago" é só
+-- o servidor (Edge Function), depois de conferir a cobrança direto na API do Inter.
+alter table public.pedidos add column if not exists pagamento_status text
+  check (pagamento_status in ('pendente','aprovado','recusado','expirado','estornado'));
+alter table public.pedidos add column if not exists pagamento_id      text check (char_length(pagamento_id) <= 40);
+alter table public.pedidos add column if not exists pagamento_detalhe text check (char_length(pagamento_detalhe) <= 120);
+alter table public.pedidos add column if not exists pago_em           timestamptz;
+-- chave secreta de cada pedido: só quem fez o pedido (o navegador dela) pode pagar e ver o status
+alter table public.pedidos add column if not exists chave             uuid not null default gen_random_uuid();
+create index if not exists idx_pedidos_pag_pendente on public.pedidos (criado_em) where pagamento_status = 'pendente';
 
 create index if not exists idx_pedidos_criado   on public.pedidos (criado_em desc);
 create index if not exists idx_pedidos_status   on public.pedidos (status);
@@ -285,20 +571,26 @@ create table if not exists public.oauth_estados (
 -- REGRAS DE NEGÓCIO NO BANCO (o front não decide preço nem total)
 -- =====================================================================
 
--- Preço do item: vem do catálogo. Atacado vale quando qtd >= atacado_min
--- (e nunca deixa mais caro). Só admin pode dar um preço diferente.
+-- Preço do item: vem do catálogo. Atacado vale quando o pedido tem atacado_min peças
+-- ou mais da mesma linha (tipo de peça), somando as cores (e nunca deixa mais caro).
+-- Só admin pode dar um preço diferente.
 create or replace function public.definir_preco_item()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare
   p public.produtos%rowtype;
   preco_catalogo numeric(10,2);
+  v_linha_qtd int;
 begin
   if new.produto_id is not null then
     select * into p from public.produtos where id = new.produto_id;
     if not found then raise exception 'Produto não encontrado.'; end if;
     preco_catalogo := p.preco;
-    -- atacado é automático: a partir da quantidade mínima vale o preço de atacado
-    new.atacado := p.preco_atacado is not null and new.qtd >= p.atacado_min;
+    -- atacado é automático: soma esta linha + as outras peças do mesmo tipo no pedido
+    select new.qtd + coalesce(sum(i.qtd), 0) into v_linha_qtd
+      from public.itens_pedido i join public.produtos pr on pr.id = i.produto_id
+     where i.pedido_id = new.pedido_id and i.id <> new.id
+       and coalesce(pr.linha, pr.codigo) = coalesce(p.linha, p.codigo);
+    new.atacado := p.preco_atacado is not null and v_linha_qtd >= p.atacado_min;
     if new.atacado then
       preco_catalogo := least(p.preco_atacado, p.preco);
     end if;
@@ -443,6 +735,55 @@ drop function if exists public.marcar_atrasados();
 -- =====================================================================
 -- PEDIDO VINDO DO SITE (chamado pela anon key, sem login)
 -- =====================================================================
+-- Pedido do site sem pagamento: Pix e cartão valem 1 hora, boleto 4 dias.
+-- Depois disso o pedido é cancelado e o estoque volta (gatilho tg_estoque_status).
+create or replace function public.expirar_pedidos_pendentes()
+returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  perform set_config('nuvella.pagamento', '1', true);
+  update public.pedidos set status = 'cancelado', pagamento_status = 'expirado'
+   where origem = 'site' and pagamento_status = 'pendente' and status = 'novo'
+     and criado_em < now() - case when pagamento = 'Boleto' then interval '4 days' else interval '1 hour' end;
+  get diagnostics n = row_count;
+  perform set_config('nuvella.pagamento', '', true);
+  return n;
+end $$;
+revoke all on function public.expirar_pedidos_pendentes() from public, anon, authenticated;
+
+-- Só o servidor de pagamento (service_role) ou a administradora mexem nos dados do pagamento.
+create or replace function public.proteger_pagamento()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if coalesce(current_setting('nuvella.pagamento', true), '') = '1'
+     or coalesce(auth.role(), '') = 'service_role' or public.eh_admin() then
+    return new;
+  end if;
+  new.pagamento_status := old.pagamento_status;
+  new.pagamento_id := old.pagamento_id;
+  new.pagamento_detalhe := old.pagamento_detalhe;
+  new.pago_em := old.pago_em;
+  new.chave := old.chave;
+  return new;
+end $$;
+drop trigger if exists tg_proteger_pagamento on public.pedidos;
+create trigger tg_proteger_pagamento before update on public.pedidos
+  for each row execute function public.proteger_pagamento();
+
+-- O site pergunta "já pagou?" com nº + chave secreta do pedido. Devolve só o status.
+create or replace function public.status_pagamento(p_numero bigint, p_chave uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_p public.pedidos%rowtype;
+begin
+  perform public.expirar_pedidos_pendentes();
+  select * into v_p from public.pedidos where numero = p_numero and chave = p_chave;
+  if not found then return null; end if;
+  return jsonb_build_object('numero', v_p.numero, 'pagamento', v_p.pagamento,
+                            'pagamento_status', v_p.pagamento_status, 'status', v_p.status);
+end $$;
+revoke all on function public.status_pagamento(bigint, uuid) from public;
+grant execute on function public.status_pagamento(bigint, uuid) to anon, authenticated;
+
 create or replace function public.criar_pedido_site(dados jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
@@ -472,6 +813,8 @@ declare
 begin
   -- honeypot: campo escondido que só robô preenche
   if coalesce(dados->>'site', '') <> '' then raise exception 'Pedido recusado.'; end if;
+  -- pedidos antigos sem pagamento devolvem o estoque antes de reservar o novo
+  perform public.expirar_pedidos_pendentes();
 
   -- limite contra spam: 30 pedidos do site a cada 10 min no total
   if (select count(*) from public.pedidos
@@ -485,7 +828,8 @@ begin
   if v_zap !~ '^55[0-9]{10,11}$' then
     raise exception 'WhatsApp inválido. Use DDD + número, ex: (85) 99999-9999.';
   end if;
-  if v_email is not null and (char_length(v_email) > 120 or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$') then
+  if v_email is null then raise exception 'Escreva seu e-mail: o comprovante e o boleto chegam nele.'; end if;
+  if (char_length(v_email) > 120 or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$') then
     raise exception 'E-mail inválido.';
   end if;
   if (select count(*) from public.pedidos p join public.clientes c on c.id = p.cliente_id
@@ -496,7 +840,12 @@ begin
 
   -- entrega
   -- a loja não faz mais retirada no ateliê (pedido do Kaleb, 23/12)
-  if v_entrega not in ('entrega_local', 'envio') then raise exception 'Escolha entrega em Fortaleza ou envio pelos Correios.'; end if;
+  -- 26/12: só entrega em Fortaleza
+  if v_entrega <> 'entrega_local' then raise exception 'No momento entregamos só em Fortaleza.'; end if;
+  if translate(lower(coalesce(v_cidade, '')), 'áàâãéêíóôõúç', 'aaaaeeiooouc') <> 'fortaleza'
+     or coalesce(v_uf, 'CE') <> 'CE' then
+    raise exception 'No momento entregamos só em Fortaleza - CE.';
+  end if;
   if v_entrega <> 'retirada' then
     if v_rua is null or v_num is null or v_bairro is null or v_cidade is null then
       raise exception 'Preencha o endereço de entrega: rua, número, bairro e cidade.';
@@ -510,9 +859,10 @@ begin
     v_endereco := concat_ws(', ', v_rua, v_num, v_compl, v_bairro, v_cidade || coalesce(' - ' || v_uf, ''),
                             case when v_cep is not null then 'CEP ' || substr(v_cep,1,5) || '-' || substr(v_cep,6) end);
   end if;
-  if v_pag is null or v_pag not in ('Pix', 'Cartão', 'Boleto', 'Dinheiro') then raise exception 'Escolha a forma de pagamento.'; end if;
-  if v_quando is null or v_quando not in ('agora', 'na_entrega') then raise exception 'Escolha se vai pagar agora ou quando receber.'; end if;
-  if v_pag = 'Dinheiro' and v_quando = 'agora' then v_quando := 'na_entrega'; end if;
+  -- 26/12: pagamento sempre pelo site, antes da produção
+  -- 26/12 (tarde): pelo Banco Inter, só Pix e boleto (o Inter não tem cartão para site)
+  if v_pag is null or v_pag not in ('Pix', 'Boleto') then raise exception 'Escolha Pix ou boleto.'; end if;
+  v_quando := 'agora';
   if char_length(v_obs) > 1000 then v_obs := left(v_obs, 1000); end if;
   if jsonb_typeof(v_itens) <> 'array' or jsonb_array_length(v_itens) not between 1 and 30 then
     raise exception 'O carrinho precisa ter de 1 a 30 itens.';
@@ -533,9 +883,9 @@ begin
   returning id into v_cliente;
 
   insert into public.pedidos (cliente_id, origem, status, prazo_tipo, entrega_tipo, endereco_entrega,
-                              local_entrega, cidade, pagamento, pagamento_quando, observacoes)
+                              local_entrega, cidade, pagamento, pagamento_quando, pagamento_status, observacoes)
   values (v_cliente, 'site', 'novo', 'flexivel', v_entrega, v_endereco,
-          case when v_entrega = 'envio' then 'fora' else 'fortaleza' end, v_cidade, v_pag, v_quando, v_obs)
+          'fortaleza', v_cidade, v_pag, v_quando, 'pendente', v_obs)
   returning * into v_pedido;
 
   for v_item in select * from jsonb_array_elements(v_itens) loop
@@ -565,10 +915,12 @@ begin
     insert into public.itens_pedido (pedido_id, produto_id, produto_nome, cor, cor2, modelo, qtd)
     values (v_pedido.id, v_prod.id, v_prod.nome, v_cor, v_cor2, v_modelo, v_qtd);
   end loop;
-
+  -- com todos os itens gravados, recalcula o preço: o atacado soma as cores da mesma linha
+  update public.itens_pedido set preco_unit = 0 where pedido_id = v_pedido.id;
   select * into v_pedido from public.pedidos where id = v_pedido.id;
   return jsonb_build_object(
     'numero', v_pedido.numero,
+    'chave', v_pedido.chave,
     'total', v_pedido.total,
     'itens', (select jsonb_agg(jsonb_build_object('produto', produto_nome, 'cor', cor, 'cor2', cor2, 'modelo', modelo,
                                                   'qtd', qtd, 'preco_unit', preco_unit, 'subtotal', subtotal) order by criado_em)
@@ -716,7 +1068,7 @@ revoke all on public.perfis, public.clientes, public.pedidos, public.itens_pedid
               public.planilha_pedidos from anon;
 revoke all on public.google_conexao, public.oauth_estados from authenticated;
 revoke all on public.produtos from anon;
-grant select (id, codigo, nome, preco, preco_atacado, atacado_min, ativo, descricao, categoria, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem) on public.produtos to anon;
+grant select (id, codigo, nome, preco, preco_atacado, atacado_min, ativo, descricao, categoria, linha, estoque, foto_url, cores, modelos, duas_cores, destaque, ordem) on public.produtos to anon;
 
 revoke all on function public.criar_pedido_site(jsonb) from public;
 grant execute on function public.criar_pedido_site(jsonb) to anon, authenticated;
@@ -744,7 +1096,7 @@ begin
   return jsonb_build_object(
     'numero', v_p.numero, 'status', v_p.status, 'total', v_p.total,
     'entrega_tipo', v_p.entrega_tipo, 'codigo_rastreio', v_p.codigo_rastreio,
-    'pagamento', v_p.pagamento, 'pagamento_quando', v_p.pagamento_quando,
+    'pagamento', v_p.pagamento, 'pagamento_quando', v_p.pagamento_quando, 'pagamento_status', v_p.pagamento_status,
     'criado_em', v_p.criado_em, 'producao_em', v_p.producao_em, 'pronto_em', v_p.pronto_em,
     'enviado_em', v_p.enviado_em, 'concluido_em', v_p.concluido_em, 'prazo_entrega', v_p.prazo_entrega,
     'itens', (select jsonb_agg(jsonb_build_object('produto', produto_nome, 'qtd', qtd, 'cor', cor, 'cor2', cor2, 'modelo', modelo) order by criado_em)
@@ -846,6 +1198,240 @@ begin
       using (bucket_id = 'produtos' and public.eh_admin());
   end if;
 end $$;
+
+-- =====================================================================
+-- 27/12 (8): PAINEL NUVELLA
+--  - histórico de cada pedido (acompanhamento por cliente, no painel e no site)
+--  - só a administradora muda a situação do pedido
+--  - Google Planilhas (id da planilha criada pelo painel)
+--  - Instagram: respostas automáticas (estilo ManyChat) e registro
+-- =====================================================================
+create table if not exists public.pedidos_historico (
+  id          bigint generated always as identity primary key,
+  pedido_id   uuid not null references public.pedidos(id) on delete cascade,
+  status      text,
+  pagamento_status text,
+  entrega_em  timestamptz,
+  por         uuid references public.perfis(id) on delete set null,
+  criado_em   timestamptz not null default now()
+);
+create index if not exists pedidos_historico_pedido on public.pedidos_historico (pedido_id, criado_em);
+alter table public.pedidos_historico enable row level security;
+revoke all on public.pedidos_historico from anon;
+drop policy if exists historico_ler on public.pedidos_historico;
+create policy historico_ler on public.pedidos_historico for select to authenticated
+  using (public.eh_admin() or exists (select 1 from public.pedidos p where p.id = pedido_id and p.vendedor_id = auth.uid()));
+-- ninguém grava direto: só o gatilho abaixo (security definer)
+
+create or replace function public.registrar_historico()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT'
+     or new.status is distinct from old.status
+     or new.pagamento_status is distinct from old.pagamento_status
+     or new.entrega_em is distinct from old.entrega_em then
+    insert into public.pedidos_historico (pedido_id, status, pagamento_status, entrega_em, por)
+    values (new.id, new.status, new.pagamento_status, new.entrega_em,
+            (select id from public.perfis where id = auth.uid()));
+  end if;
+  return null;
+end $$;
+revoke all on function public.registrar_historico() from public, anon, authenticated;
+drop trigger if exists tg_historico on public.pedidos;
+create trigger tg_historico after insert or update of status, pagamento_status, entrega_em on public.pedidos
+  for each row execute function public.registrar_historico();
+
+-- pedidos antigos ganham um ponto de partida no histórico
+insert into public.pedidos_historico (pedido_id, status, pagamento_status, entrega_em, criado_em)
+select p.id, p.status, p.pagamento_status, p.entrega_em, p.criado_em from public.pedidos p
+ where not exists (select 1 from public.pedidos_historico h where h.pedido_id = p.id);
+
+-- Situação do pedido: só admin muda pelo painel. O banco (pagamento confirmado,
+-- pedido expirado) roda sem login e continua podendo mudar.
+create or replace function public.proteger_status()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not public.eh_admin()
+     and new.status is distinct from old.status then
+    raise exception 'Só a administradora pode mudar a situação do pedido.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists tg_proteger_status on public.pedidos;
+create trigger tg_proteger_status before update on public.pedidos
+  for each row execute function public.proteger_status();
+
+-- Acompanhamento do site: inclui o dia marcado para a entrega e o histórico
+create or replace function public.acompanhar_pedido(p_numero bigint, p_whatsapp text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  v_zap text := regexp_replace(coalesce(p_whatsapp, ''), '\D', '', 'g');
+  v_p   public.pedidos%rowtype;
+begin
+  if char_length(v_zap) in (10, 11) then v_zap := '55' || v_zap; end if;
+  if p_numero is null or v_zap !~ '^55[0-9]{10,11}$' then return null; end if;
+  select p.* into v_p from public.pedidos p join public.clientes c on c.id = p.cliente_id
+   where p.numero = p_numero and c.whatsapp = v_zap;
+  if not found then return null; end if;
+  return jsonb_build_object(
+    'numero', v_p.numero, 'status', v_p.status, 'total', v_p.total,
+    'entrega_tipo', v_p.entrega_tipo, 'codigo_rastreio', v_p.codigo_rastreio,
+    'pagamento', v_p.pagamento, 'pagamento_quando', v_p.pagamento_quando, 'pagamento_status', v_p.pagamento_status,
+    'criado_em', v_p.criado_em, 'producao_em', v_p.producao_em, 'pronto_em', v_p.pronto_em,
+    'enviado_em', v_p.enviado_em, 'concluido_em', v_p.concluido_em, 'prazo_entrega', v_p.prazo_entrega,
+    'entrega_em', v_p.entrega_em, 'pago_em', v_p.pago_em,
+    'itens', (select jsonb_agg(jsonb_build_object('produto', produto_nome, 'qtd', qtd, 'cor', cor, 'cor2', cor2, 'modelo', modelo) order by criado_em)
+                from public.itens_pedido where pedido_id = v_p.id)
+  );
+end $$;
+revoke all on function public.acompanhar_pedido(bigint, text) from public;
+grant execute on function public.acompanhar_pedido(bigint, text) to anon, authenticated;
+
+-- Google Planilhas: a planilha "Nuvella — Pedidos" criada pelo painel
+alter table public.google_conexao add column if not exists planilha_id text;
+
+-- Instagram: respostas automáticas (palavra-chave -> resposta) e registro do que foi respondido
+create table if not exists public.ig_automacoes (
+  id          uuid primary key default gen_random_uuid(),
+  nome        text not null check (char_length(nome) between 1 and 80),
+  palavras    text[] not null default '{}',            -- vazio = responde qualquer mensagem
+  onde        text not null default 'ambos' check (onde in ('comentario','direct','ambos')),
+  resposta_comentario text check (char_length(resposta_comentario) <= 300),
+  resposta_direct     text check (char_length(resposta_direct) <= 900),
+  ativo       boolean not null default true,
+  usos        int not null default 0,
+  criado_em   timestamptz not null default now()
+);
+alter table public.ig_automacoes enable row level security;
+revoke all on public.ig_automacoes from anon;
+drop policy if exists ig_auto_admin on public.ig_automacoes;
+create policy ig_auto_admin on public.ig_automacoes for all to authenticated
+  using (public.eh_admin()) with check (public.eh_admin());
+
+create table if not exists public.ig_eventos (
+  id          bigint generated always as identity primary key,
+  tipo        text not null check (tipo in ('comentario','direct')),
+  ig_id       text,                 -- id do comentário ou da mensagem (evita responder duas vezes)
+  de_usuario  text check (char_length(de_usuario) <= 60),
+  texto       text check (char_length(texto) <= 1000),
+  automacao_id uuid references public.ig_automacoes(id) on delete set null,
+  respondido  boolean not null default false,
+  erro        text check (char_length(erro) <= 300),
+  criado_em   timestamptz not null default now()
+);
+create unique index if not exists ig_eventos_unico on public.ig_eventos (tipo, ig_id);
+alter table public.ig_eventos enable row level security;
+revoke all on public.ig_eventos from anon;
+drop policy if exists ig_eventos_admin on public.ig_eventos;
+create policy ig_eventos_admin on public.ig_eventos for select to authenticated using (public.eh_admin());
+
+-- Faturamento só conta pedido que vale: pago pelo site (Inter) ou lançado no
+-- painel. Pedido do site que ainda espera o Pix/boleto, ou que expirou, fica fora.
+create or replace function public.resumo_mensal(meses int default 12)
+returns table (mes date, faturamento numeric, concluido numeric, em_aberto numeric, pedidos bigint)
+language sql stable security invoker set search_path = public as $$
+  with m as (
+    select generate_series(
+      date_trunc('month', now() at time zone 'America/Fortaleza') - make_interval(months => greatest(meses, 1) - 1),
+      date_trunc('month', now() at time zone 'America/Fortaleza'),
+      interval '1 month')::date as mes
+  ), v as (
+    select * from public.pedidos
+     where status <> 'cancelado' and (pagamento_status is null or pagamento_status = 'aprovado')
+  )
+  select m.mes,
+         coalesce(sum(v.total), 0),
+         coalesce(sum(v.total) filter (where v.status = 'concluido'), 0),
+         coalesce(sum(v.total) filter (where v.status in ('novo','em_andamento','pronto','enviado')), 0),
+         count(v.id)
+    from m
+    left join v on date_trunc('month', v.criado_em at time zone 'America/Fortaleza')::date = m.mes
+   group by m.mes
+   order by m.mes;
+$$;
+
+-- =====================================================================
+-- 27/12 (9): FUNIL DE TRÁFEGO
+-- O site grava cada etapa UMA vez por visita (código aleatório, sem dado
+-- pessoal): visita → produto → carrinho → checkout → pedido. "Pago" vem do
+-- próprio pedido (pagamento_status = aprovado). Ninguém lê direto: o painel
+-- usa funil_trafego(), só para admin.
+-- =====================================================================
+create table if not exists public.site_eventos (
+  id         bigint generated always as identity primary key,
+  sessao     text not null check (sessao ~ '^[a-f0-9]{24}$'),
+  etapa      text not null check (etapa in ('visita','produto','carrinho','checkout','pedido')),
+  origem     text not null default 'direto' check (char_length(origem) <= 40),
+  midia      text check (char_length(midia) <= 40),
+  campanha   text check (char_length(campanha) <= 40),
+  pedido_numero int,
+  criado_em  timestamptz not null default now(),
+  unique (sessao, etapa)
+);
+create index if not exists site_eventos_data on public.site_eventos (criado_em);
+alter table public.site_eventos enable row level security;
+revoke all on public.site_eventos from anon, authenticated;
+-- sem políticas: só as funções abaixo (security definer) mexem aqui
+
+create or replace function public.registrar_visita(p_sessao text, p_etapa text, p_origem text default 'direto',
+  p_midia text default null, p_campanha text default null, p_pedido int default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_limpa text := '[^a-z0-9_.-]';
+begin
+  if p_sessao !~ '^[a-f0-9]{24}$' or p_etapa not in ('visita','produto','carrinho','checkout','pedido') then return; end if;
+  -- trava contra robô: no máximo 3000 gravações a cada 10 minutos no total
+  if (select count(*) from public.site_eventos where criado_em > now() - interval '10 minutes') >= 3000 then return; end if;
+  -- "pedido" só vale se o número existe, veio do site e foi feito agora
+  if p_etapa = 'pedido' and not exists (select 1 from public.pedidos where numero = p_pedido and origem = 'site' and criado_em > now() - interval '2 hours') then return; end if;
+  insert into public.site_eventos (sessao, etapa, origem, midia, campanha, pedido_numero)
+  values (p_sessao, p_etapa,
+          coalesce(nullif(left(regexp_replace(lower(coalesce(p_origem, '')), v_limpa, '', 'g'), 40), ''), 'direto'),
+          nullif(left(regexp_replace(lower(coalesce(p_midia, '')), v_limpa, '', 'g'), 40), ''),
+          nullif(left(regexp_replace(lower(coalesce(p_campanha, '')), v_limpa, '', 'g'), 40), ''),
+          case when p_etapa = 'pedido' then p_pedido end)
+  on conflict (sessao, etapa) do nothing;
+  -- limpeza: guarda 13 meses
+  if random() < 0.002 then delete from public.site_eventos where criado_em < now() - interval '13 months'; end if;
+end $$;
+revoke all on function public.registrar_visita(text, text, text, text, text, int) from public;
+grant execute on function public.registrar_visita(text, text, text, text, text, int) to anon, authenticated;
+
+-- Funil por período: total e por origem (só admin)
+create or replace function public.funil_trafego(p_de timestamptz, p_ate timestamptz)
+returns table (origem text, campanha text, visitas bigint, produto bigint, carrinho bigint, checkout bigint, pedidos bigint, pagos bigint, faturamento numeric)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.eh_admin() then raise exception 'Só a administradora vê o funil.'; end if;
+  return query
+  with s as (
+    select e.sessao, max(e.origem) as origem, max(e.campanha) as campanha,
+           bool_or(e.etapa = 'visita') v, bool_or(e.etapa = 'produto') pr, bool_or(e.etapa = 'carrinho') ca,
+           bool_or(e.etapa = 'checkout') ck, max(e.pedido_numero) as num
+      from public.site_eventos e
+     where e.criado_em >= p_de and e.criado_em < p_ate
+     group by e.sessao
+  )
+  select s.origem, coalesce(s.campanha, ''),
+         count(*) filter (where s.v), count(*) filter (where s.pr or s.ca or s.ck or s.num is not null),
+         count(*) filter (where s.ca or s.ck or s.num is not null), count(*) filter (where s.ck or s.num is not null),
+         count(*) filter (where s.num is not null),
+         count(p.id) filter (where p.pagamento_status = 'aprovado'),
+         coalesce(sum(p.total) filter (where p.pagamento_status = 'aprovado'), 0)
+    from s left join public.pedidos p on p.numero = s.num
+   group by s.origem, coalesce(s.campanha, '')
+   order by 3 desc;
+end $$;
+revoke all on function public.funil_trafego(timestamptz, timestamptz) from public, anon;
+grant execute on function public.funil_trafego(timestamptz, timestamptz) to authenticated;
+
+-- Trava extra: funções de gatilho e de apoio não podem ser chamadas pela API
+-- (o Supabase dá EXECUTE para anon/authenticated em toda função nova).
+revoke execute on function public.estoque_itens(), public.estoque_status(), public.proteger_pagamento(), public.ajustar_pedido(),
+  public.criar_perfil_novo_usuario(), public.proteger_papel(), public.definir_preco_item(), public.itens_mudaram(),
+  public.proteger_vendedor(), public.proteger_status(), public.registrar_historico()
+  from public, anon, authenticated;
+revoke execute on function public.eh_admin(), public.eh_equipe() from public, anon;
+grant execute on function public.eh_admin(), public.eh_equipe() to authenticated;
 
 -- Para virar admin manualmente (se precisar):
 --   update public.perfis set papel = 'admin' where id =
