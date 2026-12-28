@@ -1204,7 +1204,6 @@ end $$;
 --  - histórico de cada pedido (acompanhamento por cliente, no painel e no site)
 --  - só a administradora muda a situação do pedido
 --  - Google Planilhas (id da planilha criada pelo painel)
---  - Instagram: respostas automáticas (estilo ManyChat) e registro
 -- =====================================================================
 create table if not exists public.pedidos_historico (
   id          bigint generated always as identity primary key,
@@ -1290,40 +1289,9 @@ grant execute on function public.acompanhar_pedido(bigint, text) to anon, authen
 -- Google Planilhas: a planilha "Nuvella — Pedidos" criada pelo painel
 alter table public.google_conexao add column if not exists planilha_id text;
 
--- Instagram: respostas automáticas (palavra-chave -> resposta) e registro do que foi respondido
-create table if not exists public.ig_automacoes (
-  id          uuid primary key default gen_random_uuid(),
-  nome        text not null check (char_length(nome) between 1 and 80),
-  palavras    text[] not null default '{}',            -- vazio = responde qualquer mensagem
-  onde        text not null default 'ambos' check (onde in ('comentario','direct','ambos')),
-  resposta_comentario text check (char_length(resposta_comentario) <= 300),
-  resposta_direct     text check (char_length(resposta_direct) <= 900),
-  ativo       boolean not null default true,
-  usos        int not null default 0,
-  criado_em   timestamptz not null default now()
-);
-alter table public.ig_automacoes enable row level security;
-revoke all on public.ig_automacoes from anon;
-drop policy if exists ig_auto_admin on public.ig_automacoes;
-create policy ig_auto_admin on public.ig_automacoes for all to authenticated
-  using (public.eh_admin()) with check (public.eh_admin());
-
-create table if not exists public.ig_eventos (
-  id          bigint generated always as identity primary key,
-  tipo        text not null check (tipo in ('comentario','direct')),
-  ig_id       text,                 -- id do comentário ou da mensagem (evita responder duas vezes)
-  de_usuario  text check (char_length(de_usuario) <= 60),
-  texto       text check (char_length(texto) <= 1000),
-  automacao_id uuid references public.ig_automacoes(id) on delete set null,
-  respondido  boolean not null default false,
-  erro        text check (char_length(erro) <= 300),
-  criado_em   timestamptz not null default now()
-);
-create unique index if not exists ig_eventos_unico on public.ig_eventos (tipo, ig_id);
-alter table public.ig_eventos enable row level security;
-revoke all on public.ig_eventos from anon;
-drop policy if exists ig_eventos_admin on public.ig_eventos;
-create policy ig_eventos_admin on public.ig_eventos for select to authenticated using (public.eh_admin());
+-- Instagram: a parte de respostas automáticas saiu do painel (pedido do Kaleb, 28/12)
+drop table if exists public.ig_eventos;
+drop table if exists public.ig_automacoes;
 
 -- Faturamento só conta pedido que vale: pago pelo site (Inter) ou lançado no
 -- painel. Pedido do site que ainda espera o Pix/boleto, ou que expirou, fica fora.
