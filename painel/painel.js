@@ -1496,6 +1496,8 @@ const LOJA_INFO = {
   nome: "Nuvella",
   linha: "Toucas de cetim e xuxinhas feitas à mão",
   cidade: "Fortaleza - CE",
+  frase: "Durma linda, acorde com os fios perfeitos.",
+  subfrase: "Toucas de cetim e xuxinhas feitas à mão em Fortaleza.",
   // CNPJ e endereço ficam no config.js (CNPJ_LOJA / ENDERECO_LOJA); vazios, não aparecem
 };
 const imagensPDF = {};
@@ -1541,7 +1543,7 @@ async function baixarRelatorioPedido(p, botao) {
   try {
     const [logo, foto] = await Promise.all([
       imagemParaPDF("../img/nuvella-nome-claro.webp", 900),
-      fotoRedondaPDF("../img/cena-mesinha.webp", 360)
+      fotoRedondaPDF("../img/nuvella-icone-512.png", 360)
     ]);
     const doc = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
     const AMEIXA = [126, 53, 83], AMEIXA_ESC = [98, 39, 63], ROSA = [246, 221, 226], ROSA_50 = [253, 244, 246],
@@ -1550,18 +1552,17 @@ async function baixarRelatorioPedido(p, botao) {
     const cli = p.clientes || {};
     const itens = p.itens_pedido || [];
     const pecas = itens.reduce((s, i) => s + (Number(i.qtd) || 0), 0);
-    const CNPJ = String(CFG.CNPJ_LOJA || "").trim(), END = String(CFG.ENDERECO_LOJA || "").trim();
 
     // ---- cabeçalho ameixa com a logo e a foto redonda
     doc.setFillColor(...AMEIXA); doc.rect(0, 0, W, 46, "F");
     doc.setFillColor(...AMEIXA_ESC); doc.rect(0, 46, W, 2.2, "F");
     if (logo) { const lw = 74; doc.addImage(logo.dado, "PNG", M, 13, lw, lw * logo.h / logo.w); }
     else { doc.setTextColor(...BRANCO); doc.setFont("helvetica", "bold"); doc.setFontSize(24); doc.text("NUVELLA", M, 22); }
-    doc.setTextColor(243, 233, 226); doc.setFont("helvetica", "normal"); doc.setFontSize(9);
-    const infos = [LOJA_INFO.linha + " · " + LOJA_INFO.cidade,
-      ["WhatsApp " + fmtZap(CFG.WHATSAPP_LOJA || ""), CNPJ ? "CNPJ " + CNPJ : ""].filter(Boolean).join("  ·  "),
-      END || (CFG.SITE_URL || "").replace(/^https?:\/\//, "").replace(/\/$/, "")].filter(Boolean);
-    infos.forEach((t, k) => doc.text(t, M, 27 + k * 5));
+    // frase de efeito da loja (pedido do Kaleb: no lugar dos contatos)
+    doc.setTextColor(243, 233, 226); doc.setFont("times", "italic"); doc.setFontSize(17);
+    doc.text(LOJA_INFO.frase, M, 30);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(230, 205, 214);
+    doc.text(LOJA_INFO.subfrase, M, 36.5);
     if (foto) {
       doc.addImage(foto, "PNG", W - M - 30, 8, 30, 30);
       doc.setDrawColor(...ROSA); doc.setLineWidth(0.8); doc.circle(W - M - 15, 23, 15, "S");
@@ -1703,7 +1704,9 @@ function rodapePDF(doc) {
   const n = doc.internal.getNumberOfPages();
   doc.setFillColor(246, 221, 226); doc.rect(0, 287, 210, 10, "F");
   doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(98, 39, 63);
-  doc.text("Nuvella · " + LOJA_INFO.linha + " · " + LOJA_INFO.cidade, 14, 293);
+  const cnpj = String(CFG.CNPJ_LOJA || "").trim(), end = String(CFG.ENDERECO_LOJA || "").trim();
+  doc.text(["Nuvella", "WhatsApp " + fmtZap(CFG.WHATSAPP_LOJA || ""), cnpj ? "CNPJ " + cnpj : "",
+    end || (CFG.SITE_URL || "").replace(/^https?:\/\//, "").replace(/\/$/, "")].filter(Boolean).join("  ·  "), 14, 293);
   doc.text("Gerado em " + new Date().toLocaleString("pt-BR") + "  ·  pág. " + n, 196, 293, { align: "right" });
 }
 
