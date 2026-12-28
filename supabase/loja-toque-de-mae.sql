@@ -1525,6 +1525,13 @@ alter table public.push_estado enable row level security;
 alter table public.push_config enable row level security;
 revoke all on public.push_assinaturas, public.push_estado, public.push_config from anon, authenticated;
 
+-- 28/12: os kits levam DUAS xuxinhas; o nome e a descrição dizem isso (site e painel).
+update public.produtos set
+  nome = replace(nome, '+ Xuxinha', '+ 2 Xuxinhas'),
+  descricao = replace(replace(descricao, ' e xuxinhas ', ' e 2 xuxinhas '), 'com xuxinhas combinando', 'com 2 xuxinhas combinando'),
+  atualizado_em = now()
+where linha like 'kit%' and (nome like '%+ Xuxinha%' or descricao like '% xuxinhas %') and nome not like '%2 Xuxinhas%';
+
 -- Para virar admin manualmente (se precisar):
 --   update public.perfis set papel = 'admin' where id =
 --     (select id from auth.users where email = 'SEU-EMAIL-AQUI');
