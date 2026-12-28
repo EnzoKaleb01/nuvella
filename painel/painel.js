@@ -415,7 +415,7 @@ function criarApiDemo() {
   ];
   const opinioes = [
     { id: uuid(), nome: "Cliente (exemplo)", cidade: "Fortaleza", nota: 5, comentario: "Exemplo de opinião enviada pelo site. As reais aparecem aqui.", produto: "Touca Simples", publicado: true, criado_em: new Date(Date.now() - 2 * 864e5).toISOString() },
-    { id: uuid(), nome: "Cliente com fotos (exemplo)", cidade: "Fortaleza", nota: 5, comentario: "Exemplo de opinião com fotos, esperando a sua aprovação.", produto: "Kit Touca + Xuxinha", publicado: false, tem_midia: true, criado_em: new Date(Date.now() - 3 * 3600e3).toISOString() },
+    { id: uuid(), nome: "Cliente com fotos (exemplo)", cidade: "Fortaleza", nota: 5, comentario: "Exemplo de opinião com fotos, esperando a sua aprovação.", produto: "Kit Touca + 2 Xuxinhas", publicado: false, tem_midia: true, criado_em: new Date(Date.now() - 3 * 3600e3).toISOString() },
     { id: uuid(), nome: "Outra cliente (exemplo)", cidade: null, nota: 4, comentario: "Outro exemplo, este escondido do site.", produto: null, publicado: false, criado_em: new Date(Date.now() - 5 * 864e5).toISOString() }
   ];
   const espera = (v) => new Promise((r) => setTimeout(() => r(JSON.parse(JSON.stringify(v))), 120));
