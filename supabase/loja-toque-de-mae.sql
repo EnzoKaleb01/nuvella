@@ -290,13 +290,13 @@ from (values
   ('reguladora-roxo-lilas','Touca dupla com reguladora Roxo e Lilás',15.00,7.00,'reguladora','reguladora','Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado roxo e o outro lilás. Cetim macio que protege os fios.',10,'img/criativos/c-reguladora-roxo-e-lilas.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],111),
   ('kit-simples-champanhe','Kit Touca Simples + Xuxinha Champanhe',10.00,3.50,'premium','kit-simples','Kit com touca simples de cetim e xuxinhas na cor champanhe. Protege os fios à noite e prende o cabelo sem marcar durante o dia.',10,'img/criativos/c-kit-simples-champanhe.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],71),
   ('kit-reg-petroleo-prata','Kit Dupla com Reguladora + Xuxinha Petróleo e Prata',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (petróleo e prata) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-petroleo-e-prata.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],121),
-  ('modelador-preto','Modelador de cachos Preto',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor preto. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-preto.webp','{}'::text[],'{}'::text[],131),
+  ('modelador-preto','Modelador de cachos Preto + 2 Xuxinhas',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor preto + 2 xuxinhas da mesma cor. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-preto.webp','{}'::text[],'{}'::text[],131),
   ('kit-reg-chocolate-nude','Kit Dupla com Reguladora + Xuxinha Chocolate e Nude',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (chocolate e nude) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-chocolate-e-nude.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],122),
   ('kit-reg-pink-perola','Kit Dupla com Reguladora + Xuxinha Pink e Pérola',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (pink e pérola) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-pink-e-perola.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],123),
   ('kit-reg-roxo-lilas','Kit Dupla com Reguladora + Xuxinha Roxo e Lilás',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (roxo e lilás) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-roxo-e-lilas.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],124),
-  ('modelador-lilas','Modelador de cachos Lilás',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor lilás. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-lilas.webp','{}'::text[],'{}'::text[],132),
-  ('modelador-vinho','Modelador de cachos Vinho',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor vinho. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-vinho.webp','{}'::text[],'{}'::text[],133),
-  ('modelador-rosa','Modelador de cachos Rosa',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor rosa. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-rosa.webp','{}'::text[],'{}'::text[],134),
+  ('modelador-lilas','Modelador de cachos Lilás + 2 Xuxinhas',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor lilás + 2 xuxinhas da mesma cor. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-lilas.webp','{}'::text[],'{}'::text[],132),
+  ('modelador-vinho','Modelador de cachos Vinho + 2 Xuxinhas',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor vinho + 2 xuxinhas da mesma cor. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-vinho.webp','{}'::text[],'{}'::text[],133),
+  ('modelador-rosa','Modelador de cachos Rosa + 2 Xuxinhas',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor rosa + 2 xuxinhas da mesma cor. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-rosa.webp','{}'::text[],'{}'::text[],134),
   ('kit-reg-esmeralda-pessego','Kit Dupla com Reguladora + Xuxinha Esmeralda e Pêssego',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (esmeralda e pêssego) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-esmeralda-e-pessego.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],125),
   ('kit-reg-preto-champanhe','Kit Dupla com Reguladora + Xuxinha Preto e Champanhe',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (preto e champanhe) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-preto-e-champanhe.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],126),
   ('kit-reg-vinho-nude','Kit Dupla com Reguladora + Xuxinha Vinho e Nude',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (vinho e nude) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-vinho-e-nude.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],127),
@@ -316,7 +316,7 @@ from (values
   ('simples-marinho-azul-ceu','Touca simples Marinho ou Azul céu',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Marinho ou Azul céu.',10,'img/criativos/c-simples-marinho-e-azul-ceu.webp',array['Marinho','Azul céu']::text[],array['Padrão','G (cabelo volumoso)']::text[],13),
   ('simples-vinho-rosa','Touca simples Vinho ou Rosa',5.00,2.00,'simples','simples','Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Vinho ou Rosa.',10,'img/criativos/c-simples-vinho-e-rosa.webp',array['Vinho','Rosa']::text[],array['Padrão','G (cabelo volumoso)']::text[],14),
   ('kit-reg-marinho-azul-ceu','Kit Dupla com Reguladora + Xuxinha Marinho e Azul céu',20.00,8.50,'premium','kit-reguladora','Kit com touca dupla face com cordão regulador (marinho e azul céu) e xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.',10,'img/criativos/c-kit-reguladora-marinho-e-azul-ceu.webp','{}'::text[],array['Padrão','G (cabelo volumoso)']::text[],128),
-  ('modelador-champanhe','Modelador de cachos Champanhe',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor champanhe. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-champanhe.webp','{}'::text[],'{}'::text[],135)
+  ('modelador-champanhe','Modelador de cachos Champanhe + 2 Xuxinhas',10.00,6.50,'acessorios','modelador','Modelador de cachos de cetim na cor champanhe + 2 xuxinhas da mesma cor. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.',10,'img/criativos/c-modelador-champanhe.webp','{}'::text[],'{}'::text[],135)
 ) as v(codigo,nome,preco,preco_atacado,categoria,linha,descricao,estoque,foto,cores,modelos,ordem)
 on conflict (codigo) do nothing;
 
@@ -373,7 +373,7 @@ select v.codigo, v.nome, v.preco, v.atacado, 10, 'monte', v.linha, v.descricao, 
 from (values
   ('faixa', 'Touca com Faixa', 10.00, 5.00, 'faixa', 'Touca de cetim com faixa larga da mesma cor. Escolha a cor e monte a sua.', 'img/criativos/c-faixa-roxo-e-lilas.webp', array['Padrão','G (cabelo volumoso)']::text[], false),
   ('reguladora', 'Touca Dupla com Reguladora', 15.00, 7.00, 'reguladora', 'Touca dupla face com cordão regulador: um lado de cada cor, ajusta na medida da cabeça.', 'img/criativos/c-reguladora-roxo-e-lilas.webp', array['Padrão','G (cabelo volumoso)']::text[], true),
-  ('modelador', 'Modelador de Cachos', 10.00, 6.50, 'modelador', 'Modelador de cachos de cetim: enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.', 'img/criativos/c-modelador-preto.webp', '{}'::text[], false)
+  ('modelador', 'Modelador de Cachos', 10.00, 6.50, 'modelador', 'Modelador de cachos de cetim: enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.', 'img/criativos/c-modelador-solo.webp', '{}'::text[], false)
 ) as v(codigo, nome, preco, atacado, linha, descricao, foto, modelos, duas)
 on conflict (codigo) do nothing;
 
@@ -1539,6 +1539,13 @@ update public.produtos set
   descricao = replace(replace(descricao, ' e xuxinhas ', ' e 2 xuxinhas '), 'com xuxinhas combinando', 'com 2 xuxinhas combinando'),
   atualizado_em = now()
 where linha like 'kit%' and (nome like '%+ Xuxinha%' or descricao like '% xuxinhas %') and nome not like '%2 Xuxinhas%';
+
+-- 29/12: modelador de cachos por cor vem com 2 xuxinhas da mesma cor (pedido do Kaleb).
+update public.produtos set
+  nome = regexp_replace(nome, '( \+ 2 Xuxinhas)?$', ' + 2 Xuxinhas'),
+  descricao = replace(descricao, '. Enrole', ' + 2 xuxinhas da mesma cor. Enrole')
+where codigo like 'modelador-%' and nome not like '%+ 2 Xuxinhas';
+update public.produtos set foto_url = 'img/criativos/c-modelador-solo.webp' where codigo = 'modelador';
 
 -- Para virar admin manualmente (se precisar):
 --   update public.perfis set papel = 'admin' where id =
