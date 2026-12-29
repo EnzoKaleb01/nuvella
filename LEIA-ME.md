@@ -84,7 +84,7 @@ Na página inicial, a cliente escolhe touca simples, touca com faixa ou xuxinha,
 
 ## Itens para trocar [TROCAR]
 
-- **Instagram:** o site ainda aponta para @toquedemaetoucas. Troque `INSTAGRAM` em `config.js` pelo @ da Nuvella.
+- **Instagram:** @nuvellatoucas (`INSTAGRAM` em `config.js`).
 - **Fotos de pessoas** (`modelo-abertura`, `pessoa-marrom`, `pessoa-vinho`, `pessoa-perola`, `cena-duo`): vieram de referências do Pinterest e são só exemplo. Troque por fotos próprias, ou com licença, antes de publicar. Basta salvar por cima com o mesmo nome.
 - **Preço do combo Touca + Xuxinha** (está R$ 12,00; as artes mostram touca com duas xuxinhas).
 - **Estoque real** de cada produto (pus 20 nas simples e faixa, 40 nas xuxinhas, 10 nos kits e 8 em cada premium).
