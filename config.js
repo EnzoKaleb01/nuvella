@@ -8,7 +8,7 @@ window.CONFIG_LOJA = {
   SUPABASE_URL: "https://yvzggqzxgsxvzcvhntzk.supabase.co",
   SUPABASE_KEY: "sb_publishable_82SjvoyrNdTa7PYknfE1Rw_C462WXhh",
   WHATSAPP: "558596822257",            // [TROCAR] confirme o número (com o 9?)
-  INSTAGRAM: "toquedemaetoucas", // [TROCAR] @ do Instagram da Nuvella
+  INSTAGRAM: "nuvellatoucas", // @ do Instagram da Nuvella
   ENDERECO: "Fortaleza - CE",          // [TROCAR] bairro da loja (só entregamos em Fortaleza)
   HORARIO: "Seg a sáb, 9h às 18h",     // [TROCAR]
   // Pagamento: Banco Inter (Pix e boleto). Nada do Inter fica aqui: certificado,

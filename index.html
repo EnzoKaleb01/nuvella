@@ -24,7 +24,7 @@
 <link rel="preload" href="fontes/unbounded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/modelo-abertura.webp" as="image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Store","name":"Nuvella","description":"Ateliê de toucas de cetim, xuxinhas e kits feitos à mão. Varejo e atacado.","url":"https://enzokaleb01.github.io/nuvella/","image":"https://enzokaleb01.github.io/nuvella/img/og-nuvella.jpg","telephone":"+55 85 9682-2257","priceRange":"R$ 1,50 - R$ 25","currenciesAccepted":"BRL","paymentAccepted":"Pix, Boleto","address":{"@type":"PostalAddress","addressLocality":"Fortaleza","addressRegion":"CE","addressCountry":"BR"},"areaServed":"Fortaleza","sameAs":["https://www.instagram.com/toquedemaetoucas"]}
+{"@context":"https://schema.org","@type":"Store","name":"Nuvella","description":"Ateliê de toucas de cetim, xuxinhas e kits feitos à mão. Varejo e atacado.","url":"https://enzokaleb01.github.io/nuvella/","image":"https://enzokaleb01.github.io/nuvella/img/og-nuvella.jpg","telephone":"+55 85 9682-2257","priceRange":"R$ 1,50 - R$ 25","currenciesAccepted":"BRL","paymentAccepted":"Pix, Boleto","address":{"@type":"PostalAddress","addressLocality":"Fortaleza","addressRegion":"CE","addressCountry":"BR"},"areaServed":"Fortaleza","sameAs":["https://www.instagram.com/nuvellatoucas"]}
 </script>
 <!-- [TROCAR] Pixel da Meta e Google Analytics: cole os códigos aqui -->
 <style>
@@ -257,10 +257,13 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 #monteOpcoes{display:flex;flex-direction:column;gap:22px;margin-top:28px}
 .monte-tipos{display:flex;flex-wrap:wrap;gap:8px}
 .monte-tipos .chip[aria-pressed=true]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+.campo-cor{display:grid;gap:8px}
+.monte-cor{width:100%;min-height:48px;padding:12px 16px;border:1px solid var(--linha);border-radius:14px;font:inherit;background:#fff;color:var(--tinta);transition:border-color var(--rapido)}
+.monte-cor:focus{outline:none;border-color:var(--tinta);box-shadow:0 0 0 3px rgba(126,53,83,.15)}
 .monte-fim{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .monte-fim .preco{font-family:var(--disp);font-size:1.6rem;letter-spacing:-.03em}
 .monte .acoes{display:grid;gap:10px}
-@media (max-width:880px){.monte-grade{grid-template-columns:1fr;grid-template-areas:"cab" "palco" "opc";row-gap:20px}.monte-palco{position:sticky;top:84px;z-index:3;max-width:260px;width:64%;margin-inline:auto;box-shadow:0 18px 40px -24px rgba(90,31,53,.45)}.monte-palco figcaption{bottom:10px;left:12px;right:12px;font-size:.74rem}.monte-palco figcaption span{display:none}}
+@media (max-width:880px){.monte-grade{grid-template-columns:1fr;grid-template-areas:"cab" "palco" "opc";row-gap:20px}.monte-palco{position:relative;top:auto;max-width:220px;width:56%;margin-inline:auto;box-shadow:0 18px 40px -24px rgba(90,31,53,.45)}.monte-palco figcaption{bottom:10px;left:12px;right:12px;font-size:.74rem}.monte-palco figcaption span{display:none}}
 @media (prefers-reduced-motion:reduce){.monte-palco .desenho,.monte-card .capa .desenho{transition:none}}
 
 /* ---------- cards de produto ---------- */
@@ -673,7 +676,7 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
       <div class="monte-cab">
         <span class="eyebrow">Não achou a cor que queria?</span>
         <h2 class="monte-tit" id="tMonte">Monte a sua</h2>
-        <p class="lead">Escolha a peça e as cores. O desenho muda na hora e a gente costura do jeito que você montou.</p>
+        <p class="lead">Escolha a peça, escreva a cor que você está precisando e quantas. A gente separa ou costura para você.</p>
       </div>
       <figure class="monte-palco">
         <div id="monteDesenho" role="img" aria-label="Desenho da peça montada"></div>
@@ -832,7 +835,7 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
       </div>
       <div class="canais">
         <div class="canal"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></span><span><small>WhatsApp</small><b id="txtZap">(85) 9682-2257</b></span></div>
-        <a class="canal" id="canalInsta" href="#" target="_blank" rel="noopener"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></span><span><small>Instagram</small><b id="txtInsta">@toquedemaetoucas</b></span></a>
+        <a class="canal" id="canalInsta" href="#" target="_blank" rel="noopener"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></span><span><small>Instagram</small><b id="txtInsta">@nuvellatoucas</b></span></a>
         <div class="canal"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></span><span><small>Ateliê</small><b id="txtEndereco">Fortaleza - CE</b></span></div>
         <div class="canal"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><span><small>Horário</small><b id="txtHorario">Seg a sáb, 9h às 18h</b></span></div>
       </div>

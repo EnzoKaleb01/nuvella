@@ -897,7 +897,15 @@ begin
     v_cor := left(nullif(btrim(coalesce(v_item->>'cor', '')), ''), 60);
     v_cor2 := case when v_prod.duas_cores then left(nullif(btrim(coalesce(v_item->>'cor2', '')), ''), 60) end;
     v_modelo := left(nullif(btrim(coalesce(v_item->>'modelo', '')), ''), 60);
-    if cardinality(v_prod.cores) > 0 then
+    if v_prod.categoria = 'monte' then
+      -- Monte a sua (28/12): a cliente escreve a cor que precisa (texto curto, sem símbolos perigosos)
+      if v_cor is null or char_length(v_cor) not between 2 and 40 or v_cor ~ '[<>{}"`;\\]' or v_cor ~ '^[=+@-]' then
+        raise exception 'Escreva a cor que você precisa para %.', v_prod.nome;
+      end if;
+      if v_prod.duas_cores and (v_cor2 is null or char_length(v_cor2) not between 2 and 40 or v_cor2 ~ '[<>{}"`;\\]' or v_cor2 ~ '^[=+@-]') then
+        raise exception 'Escreva a segunda cor de %.', v_prod.nome;
+      end if;
+    elsif cardinality(v_prod.cores) > 0 then
       if v_cor is null or not (v_cor = any(v_prod.cores)) then raise exception 'Escolha uma cor válida para %.', v_prod.nome; end if;
       if v_prod.duas_cores and (v_cor2 is null or not (v_cor2 = any(v_prod.cores))) then
         raise exception 'Escolha a cor da faixa de %.', v_prod.nome;

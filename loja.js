@@ -499,7 +499,9 @@
     { id: "modelador", codigo: "modelador", desenho: "modelador", nome: "Modelador de cachos", partes: [["cor", "Cor do modelador"]] },
     { id: "xuxinha", codigo: "xuxinha", desenho: "xuxinha", nome: "Xuxinha", partes: [["cor", "Cor da xuxinha"]] }
   ];
-  const monte = { tipo: "dupla", cor: "Roxo", cor2: "Pink", modelo: null, qtd: 1 };
+  // 28/12: a cliente não escolhe mais na paleta; ela escreve a cor que está precisando e quantas
+  const monte = { tipo: "dupla", cor: "", cor2: "", modelo: null, qtd: 1 };
+  const limparCor = (v) => String(v || "").replace(/[<>{}"`;\\]/g, "").replace(/^[=+@-]+/, "").replace(/\s+/g, " ").trim().slice(0, 40);
   function renderMonte() {
     const caixa = $("#monteOpcoes"), palco = $("#monteDesenho");
     if (!caixa || !palco) return;
@@ -508,18 +510,23 @@
     if (!tipos.some((t) => t.id === monte.tipo)) monte.tipo = tipos[0].id;
     const tipo = tipos.find((t) => t.id === monte.tipo);
     const p = produtos.find((x) => x.codigo === tipo.codigo);
-    if (!p.cores.includes(monte.cor)) monte.cor = p.cores[0];
-    if (!p.cores.includes(monte.cor2)) monte.cor2 = p.cores[1] || p.cores[0];
     if (!p.modelos.includes(monte.modelo)) monte.modelo = p.modelos[0] || null;
     const livre = () => Math.max(0, p.estoque - noCarrinho(p.codigo));
     if (monte.qtd > livre()) monte.qtd = Math.max(1, livre());
 
     const duas = tipo.partes.length > 1;
-    const resumo = () => tipo.nome + (tipo.id === "dupla" ? ", touca " + monte.cor + " com faixa " + monte.cor2
-      : tipo.id === "reguladora" ? ", " + monte.cor + " por fora e " + monte.cor2 + " por dentro" : ", cor " + monte.cor);
-    palco.replaceChildren(desenhoPeca(tipo.desenho, corHex(monte.cor), corHex(duas ? monte.cor2 : monte.cor)));
-    palco.setAttribute("aria-label", "Desenho da " + resumo());
-    $("#monteLegenda").textContent = resumo();
+    const resumo = () => {
+      const c1 = monte.cor || "a cor que você escrever", c2 = monte.cor2 || "a outra cor";
+      return tipo.nome + (tipo.id === "dupla" ? ", touca " + c1 + " com faixa " + c2
+        : tipo.id === "reguladora" ? ", " + c1 + " por fora e " + c2 + " por dentro" : ", " + c1);
+    };
+    // o desenho só mostra a peça; se a cor escrita for conhecida, ele pinta com ela
+    const desenhar = () => {
+      palco.replaceChildren(desenhoPeca(tipo.desenho, corHex(monte.cor), corHex(duas ? monte.cor2 : monte.cor)));
+      palco.setAttribute("aria-label", "Desenho da " + resumo());
+      $("#monteLegenda").textContent = resumo();
+    };
+    desenhar();
 
     const unit = unitario(p, monte.qtd + qtdLinha(p.linha));
     caixa.replaceChildren(...[
@@ -527,16 +534,18 @@
         class: "chip", type: "button", role: "radio", "aria-checked": String(t.id === monte.tipo), "aria-pressed": String(t.id === monte.tipo),
         onclick: () => { monte.tipo = t.id; renderMonte(); }
       }, t.nome))),
-      ...tipo.partes.map(([chave, titulo]) => h("div", { class: "monte-grupo" },
-        h("p", { class: "opcao-tit" }, titulo, h("span", null, monte[chave])),
-        h("div", { class: "amostras", role: "radiogroup", "aria-label": titulo }, p.cores.map((c) => h("button", {
-          class: "amostra", type: "button", role: "radio", style: { background: corHex(c) }, title: c, "aria-label": c,
-          "aria-checked": String(monte[chave] === c), "aria-pressed": String(monte[chave] === c),
-          onclick: () => { monte[chave] = c; renderMonte(); }
-        }))))),
+      ...tipo.partes.map(([chave, titulo], k) => {
+        const inp = h("input", { type: "text", id: "monteCor" + k, class: "monte-cor", maxlength: "40", autocomplete: "off", list: "monteSugestoes",
+          placeholder: k ? "Ex.: Pérola" : "Ex.: Vinho, azul bebê, nude…", value: monte[chave] });
+        inp.addEventListener("input", () => { monte[chave] = limparCor(inp.value); desenhar(); });
+        return h("label", { class: "monte-grupo campo-cor", for: "monteCor" + k },
+          h("span", { class: "opcao-tit" }, duas ? titulo : "Qual cor você está precisando?"), inp);
+      }),
+      h("datalist", { id: "monteSugestoes" }, p.cores.map((c) => h("option", { value: c }))),
       p.modelos.length > 1 ? h("div", { class: "monte-grupo" }, h("p", { class: "opcao-tit" }, "Modelo"),
         h("div", { class: "modelos" }, p.modelos.map((md) => h("button", { class: "chip", type: "button", "aria-pressed": String(monte.modelo === md),
           onclick: () => { monte.modelo = md; renderMonte(); } }, md)))) : null,
+      h("p", { class: "opcao-tit", style: "margin-bottom:-8px" }, "Quantas você precisa?"),
       h("div", { class: "monte-fim" },
         h("div", { class: "qtd" },
           h("button", { type: "button", "aria-label": "Diminuir", onclick: () => { monte.qtd = Math.max(1, monte.qtd - 1); renderMonte(); } }, "−"),
@@ -546,8 +555,12 @@
       h("div", { class: "acoes" },
         h("button", { class: "btn btn-pri btn-cheio", type: "button", disabled: livre() <= 0 ? true : null, onclick: () => {
           if (livre() <= 0) return;
-          adicionar(p, { cor: monte.cor, cor2: p.duas_cores && duas ? monte.cor2 : null, modelo: monte.modelo, qtd: monte.qtd });
-          avisar(monte.qtd + "× " + p.nome + " no carrinho"); renderMonte();
+          const cor = limparCor(monte.cor), cor2 = limparCor(monte.cor2);
+          if (cor.length < 2) { avisar("Escreva a cor que você está precisando."); $("#monteCor0") && $("#monteCor0").focus(); return; }
+          if (duas && cor2.length < 2) { avisar("Escreva a segunda cor também."); $("#monteCor1") && $("#monteCor1").focus(); return; }
+          adicionar(p, { cor, cor2: p.duas_cores && duas ? cor2 : null, modelo: monte.modelo, qtd: monte.qtd });
+          avisar(monte.qtd + "× " + p.nome + " (" + cor + (duas ? " e " + cor2 : "") + ") no carrinho");
+          monte.cor = ""; monte.cor2 = ""; monte.qtd = 1; renderMonte();
         } }, icone("sacola"), livre() <= 0 ? "Indisponível" : "Adicionar ao carrinho"))
     ].filter(Boolean));
   }
@@ -1457,9 +1470,9 @@
       if (!produtos.some((p) => p.codigo === cod)) return; // sem o produto, segue para a loja
       e.preventDefault(); abrirProduto(cod);
     });
-    const insta = "https://www.instagram.com/" + String(CFG.INSTAGRAM || "toquedemaetoucas").replace(/[^\w.]/g, "") + "/";
+    const insta = "https://www.instagram.com/" + String(CFG.INSTAGRAM || "nuvellatoucas").replace(/[^\w.]/g, "") + "/";
     $("#canalInsta").href = insta; $("#rodInsta").href = insta;
-    $("#txtInsta").textContent = "@" + String(CFG.INSTAGRAM || "toquedemaetoucas").replace(/[^\w.]/g, "");
+    $("#txtInsta").textContent = "@" + String(CFG.INSTAGRAM || "nuvellatoucas").replace(/[^\w.]/g, "");
     const n = ZAP.replace(/^55/, "");
     $("#txtZap").textContent = n.length >= 10 ? "(" + n.slice(0, 2) + ") " + n.slice(2, n.length - 4) + "-" + n.slice(-4) : n;
     if (CFG.ENDERECO) $("#txtEndereco").textContent = CFG.ENDERECO;
