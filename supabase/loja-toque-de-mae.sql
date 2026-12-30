@@ -1547,6 +1547,14 @@ update public.produtos set
 where codigo like 'modelador-%' and nome not like '%+ 2 Xuxinhas';
 update public.produtos set foto_url = 'img/criativos/c-modelador-solo.webp' where codigo = 'modelador';
 
+-- 29/12 (2): cores oficiais do Kaleb no Monte a sua (14) e faixa sempre na cor de fora.
+update public.produtos set cores = array['Marrom','Chocolate','Preto','Vinho','Lilás','Roxo','Rosa bebê','Rosa chiclete','Goiaba','Bege','Dourado','Verde','Azul petróleo','Verde petróleo']::text[]
+where categoria = 'monte';
+update public.produtos set descricao = 'Touca dupla face com faixa larga: a faixa é sempre da mesma cor de fora, e por dentro vai a segunda cor. Você escolhe as duas cores e monta do seu jeito. Acabamento reforçado e elástico confortável.'
+where codigo = 'dupla';
+update public.produtos set descricao = replace(descricao, '. Dá para usar', ', com a faixa sempre da mesma cor de fora. Dá para usar')
+where categoria = 'duplas' and descricao not like '%mesma cor de fora%';
+
 -- Para virar admin manualmente (se precisar):
 --   update public.perfis set papel = 'admin' where id =
 --     (select id from auth.users where email = 'SEU-EMAIL-AQUI');

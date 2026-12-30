@@ -86,7 +86,9 @@
     "verde oliva": "#77804A", "petróleo": "#1F4E5A", "azul sereno": "#9FB9D6", "cinza": "#9A9A9E",
     "preto": "#1E1B1D", "branco": "#FFFFFF",
     "pink": "#C8457A", "pérola": "#ECE6DC", "chocolate": "#4E2E1E", "caramelo": "#C08A3E", "turquesa": "#16808A",
-    "pêssego": "#E6A88A", "prata": "#B9BCC2", "marinho": "#1F2F6B", "azul céu": "#A9C8E6", "esmeralda": "#0F5E46", "champanhe": "#D9C394"
+    "pêssego": "#E6A88A", "prata": "#B9BCC2", "marinho": "#1F2F6B", "azul céu": "#A9C8E6", "esmeralda": "#0F5E46", "champanhe": "#D9C394",
+    // cores oficiais (29/12): as 14 que a Nuvella tem em estoque
+    "rosa chiclete": "#EE6FA6", "goiaba": "#E9686F", "bege": "#E2CDAE", "verde": "#2F7A4B", "azul petróleo": "#1D4F63", "verde petróleo": "#1F5B52"
   };
   const corHex = (n) => COR_HEX[String(n || "").toLowerCase()] || "#E9D6C7";
 
@@ -245,12 +247,12 @@
   const look = (codigo, n, legenda, cor, cor2) => ({ codigo, foto: V + n + ".webp", legenda, cor, cor2 });
   const LOOKS = {
     mais: [
-      look("dupla", "faixa-1", "Marrom e nude", "Marrom", "Nude"),
-      look("dupla", "faixa-2", "Lilás ou rosa", "Lilás", "Pink"),
-      look("dupla", "faixa-3", "Roxo ou lilás", "Roxo", "Pink"),
-      look("dupla", "faixa-4", "Roxo ou rosa", "Roxo", "Pink"),
-      look("dupla", "faixa-5", "Petróleo ou preto", "Petróleo", "Petróleo"),
-      look("dupla", "faixa-6", "Preto e turquesa", "Preto", "Turquesa")
+      look("dupla", "faixa-1", "Marrom e bege", "Marrom", "Bege"),
+      look("dupla", "faixa-2", "Lilás ou rosa", "Lilás", "Roxo"),
+      look("dupla", "faixa-3", "Roxo ou lilás", "Roxo", "Roxo"),
+      look("dupla", "faixa-4", "Roxo ou rosa", "Roxo", "Bege"),
+      look("dupla", "faixa-5", "Petróleo ou preto", "Azul petróleo", "Azul petróleo"),
+      look("dupla", "faixa-6", "Preto e azul petróleo", "Preto", "Azul petróleo")
     ],
     // Dia a dia: toucas simples (criativos da pasta do Kaleb)
     dia: ["simples-chocolate-champanhe", "simples-pink-perola", "simples-esmeralda-preto", "simples-chocolate-caramelo", "simples-marinho-azul-ceu", "simples-turquesa-pessego",
@@ -319,7 +321,7 @@
     }
     // último card leva para o "Monte a sua"
     g.append(h("a", { class: "colecao monte-card", href: "#monte" },
-      h("span", { class: "capa" }, desenhoPeca("faixa", corHex("Roxo"), corHex("Pink")), h("em", null, "Do seu jeito")),
+      h("span", { class: "capa" }, desenhoPeca("faixa", corHex("Roxo"), corHex("Lilás")), h("em", null, "Do seu jeito")),
       h("span", { class: "info" }, h("span", null, h("b", null, "Monte a sua"), h("small", null, "Touca simples, com faixa, dupla, reguladora, modelador ou xuxinha")), seta())));
   }
 
@@ -443,7 +445,7 @@
       }
       s.append(sv("circle", { cx: 203, cy: 206, r: 136, fill: "#000", opacity: ".3", filter: "url(#" + id + "macio)" }),
         sv("g", { "clip-path": "url(#" + id + "fx)" },
-          sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: c2 }), vincos,
+          sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: c1 }), vincos,
           sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: "url(#" + id + "toro)" }),
           sv("path", { d: "M" + P(3.6, 113) + "A113 113 0 0 1 " + P(4.5, 113), fill: "none", stroke: "#fff", "stroke-width": 9, "stroke-opacity": ".55", "stroke-linecap": "round", filter: "url(#" + id + "macio)" })));
     } else {
@@ -468,7 +470,7 @@
       dobrasCopa.append(sv("path", { d: "M" + P(t, 20) + "Q" + P(t + 0.35, 55) + " " + P(t + 0.2, rc), fill: "none", stroke: i % 2 ? "#fff" : "#000", "stroke-opacity": i % 2 ? ".3" : ".22", "stroke-width": 10 }));
     }
     s.append(sv("g", { "clip-path": "url(#" + id + "copa)" },
-      sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: tipo === "reguladora" ? c2 : c1 }), dobrasCopa,
+      sv("rect", { x: 0, y: 0, width: 400, height: 400, fill: c2 }), dobrasCopa,
       sv("circle", { cx: 200, cy: 200, r: rc, fill: "url(#" + id + "copaLuz)" }),
       sv("ellipse", { cx: 176, cy: 170, rx: 34, ry: 18, fill: "#fff", opacity: ".38", filter: "url(#" + id + "luz)", transform: "rotate(-30 176 170)" }),
       sv("circle", { cx: 200, cy: 200, r: rc, fill: "none", stroke: "#000", "stroke-opacity": ".28", "stroke-width": 6, filter: "url(#" + id + "macio)" })));
@@ -494,12 +496,12 @@
   const TIPOS_MONTE = [
     { id: "simples", codigo: "simples", desenho: "simples", nome: "Touca simples", partes: [["cor", "Cor da touca"]] },
     { id: "faixa", codigo: "faixa", desenho: "faixa", uma: true, nome: "Com faixa (uma cor)", partes: [["cor", "Cor da touca"]] },
-    { id: "dupla", codigo: "dupla", desenho: "faixa", nome: "Dupla com faixa", partes: [["cor", "Cor da touca"], ["cor2", "Cor da faixa"]] },
+    { id: "dupla", codigo: "dupla", desenho: "faixa", nome: "Dupla com faixa", partes: [["cor", "Cor de fora (e da faixa)"], ["cor2", "Cor de dentro"]] },
     { id: "reguladora", codigo: "reguladora", desenho: "reguladora", nome: "Dupla com reguladora", partes: [["cor", "Cor de fora"], ["cor2", "Cor de dentro"]] },
     { id: "modelador", codigo: "modelador", desenho: "modelador", nome: "Modelador de cachos", partes: [["cor", "Cor do modelador"]] },
     { id: "xuxinha", codigo: "xuxinha", desenho: "xuxinha", nome: "Xuxinha", partes: [["cor", "Cor da xuxinha"]] }
   ];
-  const monte = { tipo: "dupla", cor: "Roxo", cor2: "Pink", modelo: null, qtd: 1 };
+  const monte = { tipo: "dupla", cor: "Roxo", cor2: "Lilás", modelo: null, qtd: 1 };
   function renderMonte() {
     const caixa = $("#monteOpcoes"), palco = $("#monteDesenho");
     if (!caixa || !palco) return;
@@ -515,7 +517,7 @@
     if (monte.qtd > livre()) monte.qtd = Math.max(1, livre());
 
     const duas = tipo.partes.length > 1;
-    const resumo = () => tipo.nome + (tipo.id === "dupla" ? ", touca " + monte.cor + " com faixa " + monte.cor2
+    const resumo = () => tipo.nome + (tipo.id === "dupla" ? ", " + monte.cor + " por fora e na faixa, " + monte.cor2 + " por dentro"
       : tipo.id === "reguladora" ? ", " + monte.cor + " por fora e " + monte.cor2 + " por dentro" : ", cor " + monte.cor);
     palco.replaceChildren(desenhoPeca(tipo.desenho, corHex(monte.cor), corHex(duas ? monte.cor2 : monte.cor)));
     palco.setAttribute("aria-label", "Desenho da " + resumo());
@@ -964,7 +966,7 @@
           h("li", null, h("span", null, "Atacado (" + p.atacado_min + " ou mais)"), h("b", null, brl(p.preco_atacado)))) : null,
         h("p", { class: "desc" }, p.descricao),
         p.cores.length ? grupoCores(p.duas_cores ? "Cor da touca" : "Cor", "cor") : null,
-        p.duas_cores && p.cores.length ? grupoCores("Cor da faixa", "cor2") : null,
+        p.duas_cores && p.cores.length ? grupoCores("Cor de dentro", "cor2") : null,
         blocoModelo,
         h("div", null, h("p", { class: "opcao-tit" }, "Quantidade"),
           h("div", { style: { display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap", marginTop: "8px" } },
@@ -1008,7 +1010,7 @@
     return unitario(p, qtdLinha(p.linha));
   }
   const totalCarrinho = () => carrinho.reduce((s, i) => s + precoItem(i) * i.qtd, 0);
-  const descreverOpcoes = (i) => [i.cor && (i.cor2 ? i.cor + (i.codigo === "reguladora" ? " por fora, " + i.cor2 + " por dentro" : " com faixa " + i.cor2) : i.cor), i.modelo].filter(Boolean).join(" · ");
+  const descreverOpcoes = (i) => [i.cor && (i.cor2 ? i.cor + " por fora, " + i.cor2 + " por dentro" : i.cor), i.modelo].filter(Boolean).join(" · ");
 
   const dlgC = $("#dlgCarrinho");
   let passo = "itens"; // itens | dados | pagar | ok
