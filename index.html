@@ -11,7 +11,7 @@
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="Nuvella">
 <meta property="og:title" content="Nuvella · Durma linda com toucas de cetim">
-<meta property="og:description" content="Toucas de cetim, xuxinhas e kits feitos à mão em Fortaleza-CE. Varejo e atacado, entrega em Fortaleza.">
+<meta property="og:description" content="Toucas de cetim, xuxinhas e kits feitos à mão em Fortaleza-CE. Varejo e atacado, entrega em todo o Ceará.">
 <meta property="og:url" content="https://enzokaleb01.github.io/nuvella/">
 <meta property="og:image" content="https://enzokaleb01.github.io/nuvella/img/og-nuvella.jpg">
 <meta property="og:image:width" content="1200">
@@ -609,11 +609,97 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
 .revela{animation:sobe 600ms ease both}
 @keyframes sobe{from{transform:translateY(14px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* =========================================================
+   BARBEARIA (#barbearia) — pedido do Kaleb (30/12)
+   Cenário próprio: preto, dourado e o poste listrado.
+   ========================================================= */
+.tema-barb{--barb-fundo:#0E0D0C;--barb-cartao:#181614;--barb-ouro:#D2A24C;--barb-ouro-esc:#A87A2C;--barb-texto:#EFE8DF;--barb-texto-2:#B7AC9F}
+.tema-barb body,body.tema-barb{background:var(--barb-fundo);color:var(--barb-texto)}
+body.tema-barb .faixa{background:#000;color:var(--barb-ouro)}
+body.tema-barb .topo{background:rgba(14,13,12,.95);border-color:#2A2622}
+body.tema-barb .topo .marca{filter:invert(1) brightness(1.6)}
+body.tema-barb .menu a{color:var(--barb-texto)}
+body.tema-barb .menu a:hover,body.tema-barb .menu a[aria-current]{background:#24201C}
+body.tema-barb .topo .icone-btn{color:var(--barb-texto)}
+body.tema-barb .topo .icone-btn:hover{background:#24201C}
+body.tema-barb .rodape{background:#000}
+.barb-abre{position:relative;overflow:clip;background:var(--barb-fundo);min-height:min(calc(100svh - 114px),760px);display:grid;align-items:center}
+.barb-abre .barb-fundo{position:absolute;right:0;top:0;height:100%;width:min(52%,620px);object-fit:cover;object-position:30% 40%}
+.barb-abre::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--barb-fundo) 42%,rgba(14,13,12,.55) 62%,rgba(14,13,12,0) 85%);pointer-events:none}
+.barb-abre-txt{position:relative;z-index:1;padding-block:48px 64px;max-width:1240px}
+.barb-abre-txt>*{max-width:34rem}
+.barb-eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--barb-ouro);font-weight:700;letter-spacing:.24em;text-transform:uppercase;font-size:.8rem;margin-top:32px}
+.barb-eyebrow::before{content:"";width:36px;height:2px;background:var(--barb-ouro)}
+.barb-abre h1{font-size:clamp(2.4rem,6vw,4.6rem);font-weight:600;color:#fff;margin:16px 0 20px;letter-spacing:-.04em}
+.barb-abre h1 em{font-style:normal;color:var(--barb-ouro)}
+.barb-abre p{color:var(--barb-texto-2);font-size:1.08rem;margin:0 0 28px}
+.barb-precos{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+.barb-precos span{display:inline-flex;align-items:baseline;gap:10px;padding:12px 20px;border:1px solid #3A332C;border-radius:999px;font-weight:700;font-size:1.1rem;color:#fff;font-variant-numeric:tabular-nums}
+.barb-precos b{font-family:var(--disp);color:var(--barb-ouro);font-weight:600}
+.barb-btn{background:var(--barb-ouro);color:#14110E}
+.barb-btn:hover{background:#E3B862}
+.barb-abre .voltar{background:#1E1B18;color:var(--barb-texto)}
+.barb-abre .voltar i{background:var(--barb-ouro);color:#14110E}
+.barb-abre .voltar:hover{background:#2A2622}
+.barb-secao{padding-block:72px;background:var(--barb-fundo)}
+.barb-cab{display:flex;justify-content:space-between;align-items:end;gap:16px 32px;flex-wrap:wrap;margin-bottom:32px}
+.barb-cab h2{font-size:clamp(1.8rem,4vw,2.8rem);color:#fff}
+.barb-cab p{color:var(--barb-texto-2);margin:0;max-width:30rem}
+.barb-grade{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 22px}
+.capa-card{display:flex;flex-direction:column;gap:12px;min-width:0}
+.capa-card .foto{all:unset;cursor:pointer;position:relative;display:block;aspect-ratio:4/5;border-radius:var(--r-md);overflow:hidden;background:#1A1816;border:1px solid #2A2622;transition:border-color var(--rapido)}
+.capa-card .foto:hover,.capa-card .foto:focus-visible{border-color:var(--barb-ouro)}
+.capa-card .foto:focus-visible{outline:2px solid var(--barb-ouro);outline-offset:3px}
+.capa-card .foto img{width:100%;height:100%;object-fit:cover;transition:transform 400ms ease}
+.capa-card .foto:hover img{transform:scale(1.04)}
+.capa-card .selo-real{position:absolute;top:10px;left:10px;background:var(--barb-ouro);color:#14110E;font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:999px}
+.capa-card h3{font-family:var(--sans);font-size:1rem;font-weight:600;color:#fff}
+.capa-card .precos{display:flex;gap:14px;color:var(--barb-texto-2);font-size:.92rem;font-variant-numeric:tabular-nums}
+.capa-card .precos b{color:var(--barb-ouro)}
+.capa-card .btn{min-height:44px;font-size:.9rem;background:transparent;border-color:#4A4038;color:#fff}
+.capa-card .btn:hover{border-color:var(--barb-ouro);color:var(--barb-ouro)}
+.barb-info{padding-top:0}
+.barb-info .itens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.barb-info .item{background:var(--barb-cartao);border:1px solid #2A2622;border-radius:var(--r-md);padding:24px}
+.barb-info .item b{display:block;font-family:var(--disp);font-weight:500;font-size:1.3rem;color:var(--barb-ouro);margin-bottom:6px}
+.barb-info .item span{color:var(--barb-texto-2);font-size:.95rem}
+/* modal da capa: provador */
+.modal.capa-modal .galeria{background:#141210}
+.provador{position:relative;width:100%;height:100%;min-height:440px;display:flex;flex-direction:column}
+.provador .vista{flex:1;display:grid;place-items:center;padding:16px 16px 0}
+.provador .vista svg,.provador .vista img{width:100%;max-height:calc(100dvh - 270px);height:auto;object-fit:contain;border-radius:var(--r-md)}
+.provador .controles{display:flex;flex-direction:column;gap:12px;padding:16px}
+.provador .abas-vista{display:flex;gap:6px;background:#221F1C;border-radius:999px;padding:4px;align-self:center}
+.provador .abas-vista button{all:unset;cursor:pointer;padding:8px 16px;border-radius:999px;color:#CFC5B9;font-weight:600;font-size:.86rem}
+.provador .abas-vista button[aria-pressed=true]{background:var(--barb-ouro,#D2A24C);color:#14110E}
+.provador .abas-vista button:focus-visible{outline:2px solid #D2A24C;outline-offset:2px}
+.provador .tons{display:flex;gap:10px;justify-content:center;align-items:center;color:#B7AC9F;font-size:.82rem}
+.provador .tons button{all:unset;cursor:pointer;width:26px;height:26px;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px #3A332C}
+.provador .tons button[aria-pressed=true]{border-color:#D2A24C}
+.provador .nota{text-align:center;color:#8D8378;font-size:.78rem;margin:0}
+.tamanhos{display:flex;gap:10px;margin-top:8px}
+.tamanhos .chip{min-width:96px;justify-content:center;flex-direction:column;gap:0;line-height:1.2;padding:8px 18px}
+.tamanhos .chip b{font-size:1.05rem}
+.tamanhos .chip small{font-size:.8rem;color:var(--tinta-2)}
+.capa-modal .eyebrow{color:#A87A2C}
+.capa-modal .btn-pri{background:#14110E;color:#F3D58A}
+.capa-modal .btn-pri:hover{background:#2A2420}
+@media (max-width:1000px){.barb-grade{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){
+  .barb-abre{align-items:end;min-height:auto}
+  .barb-abre .barb-fundo{width:100%;opacity:.5;object-position:50% 30%}
+  .barb-abre::after{background:linear-gradient(0deg,var(--barb-fundo) 30%,rgba(14,13,12,.4) 80%)}
+  .barb-abre-txt{padding-block:24px 40px}
+  .barb-grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
+  .barb-info .itens{grid-template-columns:1fr}
+  .provador{min-height:0}
+}
+@media (prefers-reduced-motion:reduce){.capa-card .foto img{transition:none}}
 </style>
 </head>
 <body>
 
-<div class="faixa"><b>Atacado</b> a partir de 10 peças · Pix ou boleto no site · Entrega em Fortaleza</div>
+<div class="faixa"><b>Atacado</b> a partir de 10 peças · Pix ou boleto no site · Entrega em todo o Ceará</div>
 
 <header class="topo">
   <div class="wrap">
@@ -625,6 +711,7 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
       <a href="#sobre">A loja</a>
       <a href="#loja">Produtos</a>
       <a href="#monte">Monte a sua</a>
+      <a href="#barbearia">Barbearia</a>
       <a href="#acompanhar">Acompanhar pedido</a>
       <a href="#opinioes">Opiniões</a>
       <a href="#contato">Contato</a>
@@ -691,7 +778,7 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
         <h2 class="titulo" id="tSobre">Toucas de cetim feitas para durar</h2>
         <p class="lead">A Nuvella é um ateliê de Fortaleza especializado em toucas de cetim, xuxinhas e acessórios para proteger o cabelo.</p>
         <p>Trabalhamos com cetim macio, costura reforçada e elástico que não marca a testa. Toda peça passa por conferência antes da entrega. Atendemos no varejo e no atacado, com preço especial a partir de 10 peças.</p>
-        <p>O pagamento é feito no site, por Pix ou boleto, e você acompanha cada etapa do pedido, da produção à entrega em Fortaleza.</p>
+        <p>O pagamento é feito no site, por Pix ou boleto, e você acompanha cada etapa do pedido, da produção à entrega em qualquer cidade do Ceará.</p>
         <p class="nota-trocar">[TROCAR] Conte aqui a história real da marca: quem costura, desde quando e por que começou.</p>
         <a class="par" href="#acompanhar"><span class="btn btn-pri">Acompanhar meu pedido</span><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a>
       </div>
@@ -818,7 +905,7 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
           <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Preço de atacado aplicado sozinho no carrinho</li>
           <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Pagamento por Pix ou boleto no site</li>
           <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Produção acompanhada pelo site</li>
-          <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Entrega em Fortaleza</li>
+          <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Entrega em todo o Ceará</li>
         </ul>
       </div>
     </div>
@@ -831,7 +918,7 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
         <p class="lead">Dúvida sobre tamanho, cor ou atacado? Use o botão do WhatsApp no canto da tela. Respondemos no horário de atendimento.</p>
       </div>
       <div class="canais">
-        <div class="canal"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></span><span><small>WhatsApp</small><b id="txtZap">(85) 9682-2257</b></span></div>
+        <div class="canal"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg></span><span><small>WhatsApp</small><b id="txtZap">(85) 9682-2257</b></span></div>
         <a class="canal" id="canalInsta" href="#" target="_blank" rel="noopener"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></span><span><small>Instagram</small><b id="txtInsta">@nuvellatoucas</b></span></a>
         <div class="canal"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></span><span><small>Ateliê</small><b id="txtEndereco">Fortaleza - CE</b></span></div>
         <div class="canal"><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><span><small>Horário</small><b id="txtHorario">Seg a sáb, 9h às 18h</b></span></div>
@@ -860,6 +947,33 @@ label.campo .opc{color:var(--tinta-2);font-weight:400}
     <div class="wrap">
       <p class="conta" id="contaLoja" role="status"></p>
       <div class="grade" id="gradeLoja"></div>
+    </div>
+  </section>
+</div>
+<!-- =================== BARBEARIA (#barbearia): capas de corte =================== -->
+<div id="paginaBarbearia" hidden>
+  <section class="barb-abre" aria-labelledby="tBarb">
+    <img class="barb-fundo" src="img/barbearia/abertura-barbearia.webp" alt="Poste listrado de barbearia aceso na parede" width="736" height="1104" loading="lazy">
+    <div class="wrap barb-abre-txt">
+      <a class="voltar" href="#inicio"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></i>Voltar para a Nuvella</a>
+      <div><span class="barb-eyebrow">Nuvella Barbearia</span></div>
+      <h1 id="tBarb">Capas de corte <em>com estampa</em></h1>
+      <p>Capas para barbearia com desenho, nos tamanhos M e G. Escolha a estampa e veja como fica no cliente antes de comprar.</p>
+      <div class="barb-precos"><span><b>M</b> R$ 30</span><span><b>G</b> R$ 40</span></div>
+      <button class="btn barb-btn" type="button" id="irCapas">Ver as capas</button>
+    </div>
+  </section>
+  <section class="barb-secao" id="capas" aria-labelledby="tCapas">
+    <div class="wrap">
+      <div class="barb-cab"><h2 id="tCapas">Escolha a estampa</h2><p>Toque na capa para escolher o tamanho e ver como ela fica no cliente.</p></div>
+      <div class="barb-grade" id="gradeCapas"></div>
+    </div>
+  </section>
+  <section class="barb-secao barb-info" aria-label="Como comprar">
+    <div class="wrap itens">
+      <div class="item"><b>Tamanho M · R$ 30</b><span>Cada capa tem a sua estampa.</span></div>
+      <div class="item"><b>Tamanho G · R$ 40</b><span>Mesma estampa, capa maior.</span></div>
+      <div class="item"><b>Entrega no Ceará</b><span>Pagamento no site por Pix ou boleto. O pedido é confirmado quando o pagamento entra.</span></div>
     </div>
   </section>
 </div>

@@ -170,8 +170,8 @@ function etiqueta(status) {
 function seloAtraso(p) {
   return estaAtrasado(p) ? h("span", { class: "etq atrasado", title: "Prazo vencido" }, ic("alerta"), "Atrasado") : null;
 }
-// A Nuvella só entrega em Fortaleza e o pedido só vale com o pagamento confirmado.
-const ENTREGA = { entrega_local: "Entrega em Fortaleza" };
+// A Nuvella entrega em todo o Ceará (30/12) e o pedido só vale com o pagamento confirmado.
+const ENTREGA = { entrega_local: "Entrega no Ceará" };
 const PAG_SITE = { pendente: "aguardando pagamento", aprovado: "pago", expirado: "expirou sem pagamento", estornado: "estornado", recusado: "recusado" };
 const textoPagamento = (p) => !p.pagamento ? "—" : p.pagamento_status
   ? [p.pagamento, PAG_SITE[p.pagamento_status], p.pagamento_detalhe, p.pago_em ? "em " + fmtDataHora(p.pago_em) : ""].filter(Boolean).join(" · ")
@@ -195,7 +195,7 @@ function seloPagamento(p) {
   return null;
 }
 function textoEntrega(p) {
-  return "Entrega em Fortaleza" + (p.endereco_entrega ? " · " + p.endereco_entrega : "");
+  return "Entrega no Ceará" + (p.endereco_entrega ? " · " + p.endereco_entrega : "");
 }
 
 /* ---------------------------------------------------------
@@ -1323,7 +1323,7 @@ function abrirNovoPedido() {
 
   const prazo = h("input", { type: "date", min: hojeISO() });
   const pag = h("select", null, ["Pix", "Boleto", "Dinheiro"].map((v) => h("option", { value: v, text: v + " (já recebido)" })));
-  const endereco = h("input", { type: "text", maxlength: "400", placeholder: "Rua, número, bairro (Fortaleza)" });
+  const endereco = h("input", { type: "text", maxlength: "400", placeholder: "Rua, número, bairro, cidade (Ceará)" });
   const prio = h("input", { type: "checkbox" });
   const obs = h("textarea", { rows: "2", maxlength: "1000" });
   const erroEl = h("div", { class: "erro-bloco oculto", role: "alert" });
@@ -1337,7 +1337,7 @@ function abrirNovoPedido() {
         h("button", { class: "btn btn-fan btn-mini", type: "button", onclick: linhaItem, style: "margin-top:8px" }, ic("mais"), "Adicionar item")),
       h("p", { class: "ajuda", text: "Use para vendas fechadas fora do site (WhatsApp, Instagram). Lance só depois de receber o pagamento." }),
       h("div", { class: "grade-2" }, h("label", { class: "campo" }, "Prazo de entrega", prazo), h("label", { class: "campo" }, "Pagamento", pag)),
-      h("label", { class: "campo" }, "Endereço da entrega (só Fortaleza)", endereco),
+      h("label", { class: "campo" }, "Endereço da entrega (Ceará)", endereco),
       h("label", { class: "check" }, prio, "Prioridade"),
       h("label", { class: "campo" }, "Observações", obs),
       h("div", { class: "total-previa" }, h("span", { text: "Total previsto (o banco confere)" }), totalEl), erroEl),
@@ -1615,7 +1615,7 @@ async function baixarRelatorioPedido(p, botao) {
       });
     };
     const ladoA = [["Nome", cli.nome], ["WhatsApp", cli.whatsapp ? fmtZap(cli.whatsapp) : "—"], ["E-mail", cli.email], ["Cidade", cli.cidade || "Fortaleza - CE"]];
-    const ladoB = [["Entrega", p.endereco_entrega || "Entrega em Fortaleza"],
+    const ladoB = [["Entrega", p.endereco_entrega || "Entrega no Ceará"],
       ["Data", p.entrega_em ? fmtDataHora(p.entrega_em) : p.prazo_entrega ? "até " + fmtData(p.prazo_entrega) : "a combinar"],
       ["Pagamento", [p.pagamento || "—", p.pago_em ? "pago em " + fmtDataHora(p.pago_em) : ""].filter(Boolean).join(" · ")],
       ["Origem", p.origem === "site" ? "Site" : "Painel"]];
@@ -1858,7 +1858,7 @@ function editarCliente(c) {
 const CATEGORIAS = {
   simples: "Toucas de cetim simples", premium: "Premium: kits touca + xuxinha", faixa: "Toucas com faixa",
   duplas: "Toucas duplas com faixa", reguladora: "Toucas duplas com reguladora", acessorios: "Acessórios", kits: "Kits e combos (antigo)",
-  monte: "Monte a sua (escolha de cor, fora da lista)"
+  monte: "Monte a sua (escolha de cor, fora da lista)", barbearia: "Capas de barbearia"
 };
 // fotos "img/..." ficam na pasta da loja, um nível acima do painel
 const fotoSrc = (url) => !url ? "" : /^img\//.test(url) ? "../" + url : url;
