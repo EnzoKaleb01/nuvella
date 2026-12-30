@@ -321,7 +321,7 @@
     }
     if (produtos.some((p) => p.categoria === "barbearia"))
       g.append(h("a", { class: "colecao", href: "#barbearia" },
-        h("span", { class: "capa" }, h("img", { src: "img/barbearia/capa-ornamentada.webp", alt: "", loading: "lazy", width: 800, height: 1000 })),
+        h("span", { class: "capa" }, h("img", { src: "img/barbearia/capa-vintage.webp", alt: "", loading: "lazy", width: 800, height: 1000 })),
         h("span", { class: "info" }, h("span", null, h("b", null, "Capas de barbearia"), h("small", null, "Tamanho M R$ 30 · G R$ 40")), seta())));
     // último card leva para o "Monte a sua"
     g.append(h("a", { class: "colecao monte-card", href: "#monte" },
@@ -632,6 +632,7 @@
      No banco cada estampa tem 2 produtos: capa-<estampa>-m (R$ 30) e capa-<estampa>-g (R$ 40).
      Aqui eles viram um card só, com a escolha do tamanho e o provador "no cliente". */
   const TAMANHOS = [["m", "M"], ["g", "G"]];
+  const MEDIDAS = { m: "1,40 × 1,50 m", g: "1,50 × 1,50 m" }; // comprimento × largura
   function estampas() {
     const grupos = new Map();
     for (const p of produtos) {
@@ -687,7 +688,7 @@
       ...vistas.map(([v, nome]) => h("button", { type: "button", "aria-pressed": String(v === sel.vista),
         onclick: (ev) => { sel.vista = v; abas.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === ev.currentTarget))); desenharVista(); } }, nome)));
     function desenharVista() {
-      tons.hidden = nota.hidden = sel.vista !== "cliente";
+      tons.hidden = sel.vista !== "cliente";
       if (sel.vista === "cliente") vista.replaceChildren(fotoCliente(foto, e.nome, sel.tom));
       else vista.replaceChildren(h("img", { src: e.foto, alt: "Capa de barbearia com a estampa " + e.nome }));
     }
@@ -695,15 +696,17 @@
     const m = $("#modalProduto"); m.replaceChildren(); m.classList.add("capa-modal");
     const out = campoQtd(1, livre(), (n) => { sel.qtd = n; atualizar(); }, prod());
     const precoEl = h("p", { class: "preco" });
+    const descEl = h("p", { class: "desc" });
     const txtEstoque = h("p", { class: "estoque" });
     const btnAdd = h("button", { class: "btn btn-pri btn-cheio", type: "button" });
     const chips = TAMANHOS.filter(([t]) => e.tam[t]).map(([t, T]) => h("button", { class: "chip", type: "button", "aria-pressed": String(t === sel.tam),
       onclick: (ev) => { sel.tam = t; chips.forEach((c) => c.setAttribute("aria-pressed", String(c === ev.currentTarget))); atualizar(); } },
-      h("b", null, "Tamanho " + T), h("small", null, brl(e.tam[t].preco))));
+      h("b", null, "Tamanho " + T), h("small", null, MEDIDAS[t]), h("small", null, brl(e.tam[t].preco))));
     function atualizar() {
       const lv = livre();
       if (sel.qtd > lv) sel.qtd = Math.max(1, lv);
       out.value = String(sel.qtd); out.max = String(Math.max(1, lv));
+      descEl.textContent = prod().descricao; // traz a medida do tamanho escolhido
       precoEl.textContent = brl(prod().preco);
       txtEstoque.textContent = lv <= 0 ? "Esgotado neste tamanho." : lv + (lv === 1 ? " disponível" : " disponíveis");
       txtEstoque.className = "estoque" + (lv <= 3 ? " pouco" : "");
@@ -712,13 +715,13 @@
     }
     m.append(
       h("button", { class: "icone-btn fechar", type: "button", "aria-label": "Fechar", onclick: () => dlgP.close() }, icone("x")),
-      h("div", { class: "galeria" }, h("div", { class: "provador" }, vista, h("div", { class: "controles" }, abas, tons, nota))),
+      h("div", { class: "galeria" }, h("div", { class: "provador" }, vista, h("div", { class: "controles" }, abas, tons))),
       h("div", { class: "lado" },
         h("span", { class: "eyebrow" }, "Capa de barbearia"),
         h("h2", { id: "pNome" }, e.nome),
         precoEl,
-        h("p", { class: "desc" }, e.descricao),
-        h("div", null, h("p", { class: "opcao-tit" }, "Tamanho"), h("div", { class: "tamanhos" }, chips)),
+        descEl,
+        h("div", null, h("p", { class: "opcao-tit" }, "Tamanho (comprimento × largura)"), h("div", { class: "tamanhos" }, chips)),
         h("div", null, h("p", { class: "opcao-tit" }, "Quantidade"),
           h("div", { style: { display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap", marginTop: "8px" } },
             h("div", { class: "qtd" },
@@ -726,7 +729,7 @@
               out,
               h("button", { type: "button", "aria-label": "Aumentar", onclick: () => { if (sel.qtd < livre()) { sel.qtd++; atualizar(); } else avisar(faltaMsg(livre(), prod())); } }, "+")),
             txtEstoque)),
-        h("div", { class: "acoes" }, btnAdd)));
+        h("div", { class: "acoes" }, btnAdd), nota));
     btnAdd.addEventListener("click", () => {
       if (livre() <= 0) return;
       adicionar(prod(), { cor: null, cor2: null, modelo: null, qtd: sel.qtd });
