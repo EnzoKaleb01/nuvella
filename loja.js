@@ -632,8 +632,6 @@
      No banco cada estampa tem 2 produtos: capa-<estampa>-m (R$ 30) e capa-<estampa>-g (R$ 40).
      Aqui eles viram um card só, com a escolha do tamanho e o provador "no cliente". */
   const TAMANHOS = [["m", "M"], ["g", "G"]];
-  // estampas com foto real da capa (as outras são desenhos da Nuvella)
-  const CAPAS_COM_FOTO = ["ornamentada", "barbeiro", "oculos", "caveira"];
   function estampas() {
     const grupos = new Map();
     for (const p of produtos) {
@@ -653,8 +651,7 @@
       const abrir = () => abrirCapa(e.id);
       return h("article", { class: "capa-card" },
         h("button", { class: "foto", type: "button", onclick: abrir, "aria-label": "Ver a capa " + e.nome },
-          h("img", { src: e.foto, alt: "Capa de barbearia preta com a estampa " + e.nome, loading: "lazy", width: 800, height: 1000 }),
-          CAPAS_COM_FOTO.includes(e.id) ? h("span", { class: "selo-real" }, "Foto real") : null),
+          h("img", { src: e.foto, alt: "Capa de barbearia preta com a estampa " + e.nome, loading: "lazy", width: 1000, height: 1250 })),
         h("h3", null, e.nome),
         h("div", { class: "precos" }, TAMANHOS.filter(([t]) => e.tam[t]).map(([t, T]) => h("span", null, T + " ", h("b", null, brl(e.tam[t].preco))))),
         h("button", { class: "btn", type: "button", onclick: abrir }, "Ver no cliente e comprar"));
@@ -663,7 +660,8 @@
   const irCapas = $("#irCapas");
   if (irCapas) irCapas.addEventListener("click", () => $("#capas").scrollIntoView({ behavior: "smooth" }));
 
-  /* provador: desenho de um cliente na cadeira, com a capa e a estampa escolhida no peito */
+  /* provador: desenho de um cliente na cadeira vestindo a capa.
+     A capa é uma imagem pronta (cliente-<estampa>.webp) com o tecido, as dobras e a estampa já no pano. */
   const TONS_PELE = ["#EBC7A9", "#C9926B", "#94603F", "#5E3B28"];
   function desenhoCliente(arte, pele) {
     const sombraPele = "rgba(0,0,0,.18)";
@@ -671,12 +669,7 @@
     return sv("svg", { viewBox: "0 0 400 500", role: "img", "aria-label": "Simulação do cliente usando a capa" },
       sv("defs", null,
         sv("radialGradient", { id: id + "luz", cx: "50%", cy: "28%", r: "75%" }, sv("stop", { offset: "0", "stop-color": "#3B342D" }), sv("stop", { offset: "1", "stop-color": "#121010" })),
-        sv("linearGradient", { id: id + "tec", x1: "0", y1: "0", x2: "1", y2: "0" },
-          sv("stop", { offset: "0", "stop-color": "#050505" }), sv("stop", { offset: ".3", "stop-color": "#1E1E1E" }), sv("stop", { offset: ".55", "stop-color": "#0A0A0A" }),
-          sv("stop", { offset: ".8", "stop-color": "#1B1B1B" }), sv("stop", { offset: "1", "stop-color": "#050505" })),
-        sv("radialGradient", { id: id + "esf", cx: "50%", cy: "50%", r: "62%" }, sv("stop", { offset: ".72", "stop-color": "#fff" }), sv("stop", { offset: "1", "stop-color": "#000" })),
-        sv("mask", { id: id + "borda", maskContentUnits: "objectBoundingBox" }, sv("rect", { width: 1, height: 1, fill: "url(#" + id + "esf)" })),
-        sv("clipPath", { id: id + "capa" }, sv("path", { d: "M150 214 C175 226 225 226 250 214 L352 292 C376 360 390 430 398 500 L2 500 C10 430 24 360 48 292 Z" }))),
+      ),
       sv("rect", { width: 400, height: 500, fill: "url(#" + id + "luz)" }),
       // encosto da cadeira de barbeiro
       sv("rect", { x: 70, y: 170, width: 260, height: 360, rx: 46, fill: "#3B1E1A", stroke: "#B48A3C", "stroke-width": 4 }),
@@ -691,11 +684,8 @@
       sv("path", { d: "M174 110 q10 -6 20 0 M206 110 q10 -6 20 0", stroke: "#1D1612", "stroke-width": 4, fill: "none", "stroke-linecap": "round" }),
       sv("path", { d: "M178 124 q6 4 12 0 M210 124 q6 4 12 0", stroke: "#2B2018", "stroke-width": 3, fill: "none", "stroke-linecap": "round" }),
       sv("path", { d: "M196 132 q4 10 8 0", stroke: sombraPele, "stroke-width": 3, fill: "none", "stroke-linecap": "round" }),
-      // capa (no mesmo grupo da estampa: o fundo escuro da estampa some no tecido)
-      sv("g", { "clip-path": "url(#" + id + "capa)" },
-        sv("rect", { width: 400, height: 500, fill: "url(#" + id + "tec)" }),
-        sv("image", { href: arte, x: 112, y: 250, width: 176, height: 215, preserveAspectRatio: "xMidYMid meet", mask: "url(#" + id + "borda)", style: "mix-blend-mode:lighten" }),
-        sv("path", { d: "M120 300 L90 500 M280 300 L310 500 M200 330 L200 500", stroke: "#fff", "stroke-opacity": ".05", "stroke-width": 14, fill: "none" })),
+      // capa vestida (foto do tecido com a estampa)
+      sv("image", { href: arte, x: 0, y: 0, width: 400, height: 500, preserveAspectRatio: "none" }),
       // gola com velcro
       sv("path", { d: "M150 214 C175 232 225 232 250 214", stroke: "#2C2C2C", "stroke-width": 16, fill: "none", "stroke-linecap": "round" }),
       sv("path", { d: "M150 214 C175 232 225 232 250 214", stroke: "#111", "stroke-width": 7, fill: "none", "stroke-linecap": "round" }));
@@ -704,9 +694,8 @@
   function abrirCapa(idEstampa) {
     const e = estampas().find((x) => x.id === idEstampa); if (!e) return;
     FUNIL("produto");
-    const arte = "img/barbearia/arte-" + e.id + ".webp";
+    const arte = "img/barbearia/cliente-" + e.id + ".webp";
     const vistas = [["cliente", "No cliente"], ["capa", "A capa"]];
-    if (CAPAS_COM_FOTO.includes(e.id)) vistas.push(["foto", "Foto real"]);
     const sel = { tam: e.tam.m ? "m" : "g", qtd: 1, vista: "cliente", pele: TONS_PELE[1] };
     const prod = () => e.tam[sel.tam];
     const livre = () => Math.max(0, prod().estoque - noCarrinho(prod().codigo));
@@ -722,7 +711,7 @@
     function desenharVista() {
       tons.hidden = nota.hidden = sel.vista !== "cliente";
       if (sel.vista === "cliente") vista.replaceChildren(desenhoCliente(arte, sel.pele));
-      else vista.replaceChildren(h("img", { src: sel.vista === "foto" ? "img/barbearia/foto-" + e.id + ".webp" : e.foto, alt: (sel.vista === "foto" ? "Foto real da capa " : "Capa ") + e.nome }));
+      else vista.replaceChildren(h("img", { src: e.foto, alt: "Capa de barbearia com a estampa " + e.nome }));
     }
 
     const m = $("#modalProduto"); m.replaceChildren(); m.classList.add("capa-modal");

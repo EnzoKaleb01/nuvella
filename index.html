@@ -623,21 +623,27 @@ body.tema-barb .menu a:hover,body.tema-barb .menu a[aria-current]{background:#24
 body.tema-barb .topo .icone-btn{color:var(--barb-texto)}
 body.tema-barb .topo .icone-btn:hover{background:#24201C}
 body.tema-barb .rodape{background:#000}
-.barb-abre{position:relative;overflow:clip;background:var(--barb-fundo);min-height:min(calc(100svh - 114px),760px);display:grid;align-items:center}
-.barb-abre .barb-fundo{position:absolute;right:0;top:0;height:100%;width:min(52%,620px);object-fit:cover;object-position:30% 40%}
-.barb-abre::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--barb-fundo) 42%,rgba(14,13,12,.55) 62%,rgba(14,13,12,0) 85%);pointer-events:none}
-.barb-abre-txt{position:relative;z-index:1;padding-block:48px 64px;max-width:1240px}
-.barb-abre-txt>*{max-width:34rem}
-.barb-eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--barb-ouro);font-weight:700;letter-spacing:.24em;text-transform:uppercase;font-size:.8rem;margin-top:32px}
-.barb-eyebrow::before{content:"";width:36px;height:2px;background:var(--barb-ouro)}
-.barb-abre h1{font-size:clamp(2.4rem,6vw,4.6rem);font-weight:600;color:#fff;margin:16px 0 20px;letter-spacing:-.04em}
+.barb-abre{position:relative;overflow:clip;background:radial-gradient(90% 70% at 80% 20%,#221E1A 0%,var(--barb-fundo) 60%)}
+.barb-abre::before{content:"";position:absolute;inset:auto 0 0 0;height:1px;background:linear-gradient(90deg,transparent,#3A332C,transparent)}
+.barb-abre-grade{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding-block:40px 72px}
+.barb-abre-txt>*{max-width:32rem}
+.barb-eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--barb-ouro);font-weight:700;letter-spacing:.24em;text-transform:uppercase;font-size:.78rem;margin-top:32px}
+.barb-eyebrow::before{content:"";width:32px;height:2px;background:var(--barb-ouro)}
+.barb-abre h1{font-size:clamp(2.3rem,4.6vw,3.9rem);font-weight:600;color:#fff;margin:16px 0 20px;letter-spacing:-.035em;line-height:1.04}
 .barb-abre h1 em{font-style:normal;color:var(--barb-ouro)}
-.barb-abre p{color:var(--barb-texto-2);font-size:1.08rem;margin:0 0 28px}
+.barb-abre p{color:var(--barb-texto-2);font-size:1.06rem;margin:0 0 28px}
 .barb-precos{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px}
-.barb-precos span{display:inline-flex;align-items:baseline;gap:10px;padding:12px 20px;border:1px solid #3A332C;border-radius:999px;font-weight:700;font-size:1.1rem;color:#fff;font-variant-numeric:tabular-nums}
+.barb-precos span{display:inline-flex;align-items:baseline;gap:10px;padding:10px 18px;border:1px solid #3A332C;border-radius:999px;font-weight:700;font-size:1.02rem;color:#fff;font-variant-numeric:tabular-nums}
 .barb-precos b{font-family:var(--disp);color:var(--barb-ouro);font-weight:600}
+.barb-acoes{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .barb-btn{background:var(--barb-ouro);color:#14110E}
 .barb-btn:hover{background:#E3B862}
+.barb-btn2{color:var(--barb-texto);border-color:#3A332C;background:transparent}
+.barb-btn2:hover{border-color:var(--barb-ouro);color:var(--barb-ouro)}
+.barb-vitrine{position:relative;justify-self:end;width:min(100%,460px);aspect-ratio:4/5}
+.barb-vitrine .foto-poste{position:absolute;inset:0 0 0 18%;width:82%;height:100%;object-fit:cover;object-position:35% 40%;border-radius:28px;box-shadow:0 40px 80px -40px rgba(0,0,0,.9)}
+.barb-vitrine .capa-destaque{position:absolute;left:0;bottom:-28px;width:52%;aspect-ratio:4/5;object-fit:cover;border-radius:20px;border:6px solid var(--barb-fundo);box-shadow:0 30px 60px -20px rgba(0,0,0,.85)}
+.barb-vitrine .selo-preco{position:absolute;right:-8px;top:24px;background:var(--barb-ouro);color:#14110E;border-radius:999px;padding:10px 16px;font-weight:700;font-size:.88rem;box-shadow:0 12px 30px -12px rgba(0,0,0,.8)}
 .barb-abre .voltar{background:#1E1B18;color:var(--barb-texto)}
 .barb-abre .voltar i{background:var(--barb-ouro);color:#14110E}
 .barb-abre .voltar:hover{background:#2A2622}
@@ -652,7 +658,6 @@ body.tema-barb .rodape{background:#000}
 .capa-card .foto:focus-visible{outline:2px solid var(--barb-ouro);outline-offset:3px}
 .capa-card .foto img{width:100%;height:100%;object-fit:cover;transition:transform 400ms ease}
 .capa-card .foto:hover img{transform:scale(1.04)}
-.capa-card .selo-real{position:absolute;top:10px;left:10px;background:var(--barb-ouro);color:#14110E;font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:999px}
 .capa-card h3{font-family:var(--sans);font-size:1rem;font-weight:600;color:#fff}
 .capa-card .precos{display:flex;gap:14px;color:var(--barb-texto-2);font-size:.92rem;font-variant-numeric:tabular-nums}
 .capa-card .precos b{color:var(--barb-ouro)}
@@ -660,9 +665,9 @@ body.tema-barb .rodape{background:#000}
 .capa-card .btn:hover{border-color:var(--barb-ouro);color:var(--barb-ouro)}
 .barb-info{padding-top:0}
 .barb-info .itens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.barb-info .item{background:var(--barb-cartao);border:1px solid #2A2622;border-radius:var(--r-md);padding:24px}
-.barb-info .item b{display:block;font-family:var(--disp);font-weight:500;font-size:1.3rem;color:var(--barb-ouro);margin-bottom:6px}
-.barb-info .item span{color:var(--barb-texto-2);font-size:.95rem}
+.barb-item{display:flex;flex-direction:column;gap:8px;background:var(--barb-cartao);border:1px solid #2A2622;border-radius:var(--r-md);padding:24px 26px}
+.barb-item b{font-family:var(--disp);font-weight:500;font-size:1.15rem;line-height:1.25;color:var(--barb-ouro)}
+.barb-item span{color:var(--barb-texto-2);font-size:.95rem;line-height:1.55}
 /* modal da capa: provador */
 .modal.capa-modal .galeria{background:#141210}
 .provador{position:relative;width:100%;height:100%;min-height:440px;display:flex;flex-direction:column}
@@ -681,15 +686,14 @@ body.tema-barb .rodape{background:#000}
 .tamanhos .chip{min-width:96px;justify-content:center;flex-direction:column;gap:0;line-height:1.2;padding:8px 18px}
 .tamanhos .chip b{font-size:1.05rem}
 .tamanhos .chip small{font-size:.8rem;color:var(--tinta-2)}
+.tamanhos .chip[aria-pressed="true"] small{color:#F3D58A}
 .capa-modal .eyebrow{color:#A87A2C}
 .capa-modal .btn-pri{background:#14110E;color:#F3D58A}
 .capa-modal .btn-pri:hover{background:#2A2420}
-@media (max-width:1000px){.barb-grade{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1000px){.barb-grade{grid-template-columns:repeat(3,minmax(0,1fr))}.barb-abre-grade{gap:32px}}
 @media (max-width:760px){
-  .barb-abre{align-items:end;min-height:auto}
-  .barb-abre .barb-fundo{width:100%;opacity:.5;object-position:50% 30%}
-  .barb-abre::after{background:linear-gradient(0deg,var(--barb-fundo) 30%,rgba(14,13,12,.4) 80%)}
-  .barb-abre-txt{padding-block:24px 40px}
+  .barb-abre-grade{grid-template-columns:1fr;gap:40px;padding-block:24px 64px}
+  .barb-vitrine{justify-self:center;width:min(100%,360px)}
   .barb-grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
   .barb-info .itens{grid-template-columns:1fr}
   .provador{min-height:0}
@@ -953,14 +957,23 @@ body.tema-barb .rodape{background:#000}
 <!-- =================== BARBEARIA (#barbearia): capas de corte =================== -->
 <div id="paginaBarbearia" hidden>
   <section class="barb-abre" aria-labelledby="tBarb">
-    <img class="barb-fundo" src="img/barbearia/abertura-barbearia.webp" alt="Poste listrado de barbearia aceso na parede" width="736" height="1104" loading="lazy">
-    <div class="wrap barb-abre-txt">
-      <a class="voltar" href="#inicio"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></i>Voltar para a Nuvella</a>
-      <div><span class="barb-eyebrow">Nuvella Barbearia</span></div>
-      <h1 id="tBarb">Capas de corte <em>com estampa</em></h1>
-      <p>Capas para barbearia com desenho, nos tamanhos M e G. Escolha a estampa e veja como fica no cliente antes de comprar.</p>
-      <div class="barb-precos"><span><b>M</b> R$ 30</span><span><b>G</b> R$ 40</span></div>
-      <button class="btn barb-btn" type="button" id="irCapas">Ver as capas</button>
+    <div class="wrap barb-abre-grade">
+      <div class="barb-abre-txt">
+        <a class="voltar" href="#inicio"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></i>Voltar para a Nuvella</a>
+        <div><span class="barb-eyebrow">Nuvella Barbearia</span></div>
+        <h1 id="tBarb">Capas de corte com <em>estampa</em></h1>
+        <p>Capas pretas para barbearia, com estampas exclusivas. Escolha o desenho, veja como fica no cliente e receba em qualquer cidade do Ceará.</p>
+        <div class="barb-precos"><span><b>M</b> R$ 30</span><span><b>G</b> R$ 40</span></div>
+        <div class="barb-acoes">
+          <button class="btn barb-btn" type="button" id="irCapas">Ver as capas</button>
+          <a class="btn barb-btn2" href="#inicio">Toucas Nuvella</a>
+        </div>
+      </div>
+      <div class="barb-vitrine" aria-hidden="true">
+        <img class="foto-poste" src="img/barbearia/abertura-barbearia.webp" alt="" width="736" height="1104" loading="lazy">
+        <img class="capa-destaque" src="img/barbearia/capa-oculos.webp" alt="" width="1000" height="1250" loading="lazy">
+        <span class="selo-preco">10 estampas</span>
+      </div>
     </div>
   </section>
   <section class="barb-secao" id="capas" aria-labelledby="tCapas">
@@ -971,9 +984,9 @@ body.tema-barb .rodape{background:#000}
   </section>
   <section class="barb-secao barb-info" aria-label="Como comprar">
     <div class="wrap itens">
-      <div class="item"><b>Tamanho M · R$ 30</b><span>Cada capa tem a sua estampa.</span></div>
-      <div class="item"><b>Tamanho G · R$ 40</b><span>Mesma estampa, capa maior.</span></div>
-      <div class="item"><b>Entrega no Ceará</b><span>Pagamento no site por Pix ou boleto. O pedido é confirmado quando o pagamento entra.</span></div>
+      <div class="barb-item"><b>Tamanho M · R$ 30</b><span>Todas as estampas existem no tamanho M.</span></div>
+      <div class="barb-item"><b>Tamanho G · R$ 40</b><span>A mesma estampa, numa capa maior.</span></div>
+      <div class="barb-item"><b>Entrega no Ceará</b><span>Pague no site por Pix ou boleto. O pedido é confirmado quando o pagamento entra.</span></div>
     </div>
   </section>
 </div>
