@@ -662,21 +662,23 @@ body.tema-barb .rodape{background:#000}
 .barb-item span{color:var(--barb-texto-2);font-size:.95rem;line-height:1.55}
 /* modal da capa: provador */
 .modal.capa-modal .galeria{background:#141210}
-.provador{position:relative;width:100%;height:100%;min-height:440px;display:flex;flex-direction:column}
-.provador .vista{flex:1;display:grid;place-items:center;padding:16px 16px 0}
-.provador .vista svg,.provador .vista img{width:100%;max-height:calc(100dvh - 330px);height:auto;object-fit:contain;border-radius:var(--r-md)}
-.cliente-foto{position:relative;width:min(100%,calc((100dvh - 330px)*.8));aspect-ratio:4/5;border-radius:var(--r-md);overflow:hidden}
-.provador .cliente-foto img{display:block;width:100%;max-height:none;border-radius:0}
+/* a foto cobre o painel inteiro; os botões ficam por cima dela, embaixo */
+.provador{position:relative;width:100%;height:100%;min-height:440px;overflow:hidden}
+.provador .vista{position:absolute;inset:0;container-type:size}
+.provador .vista>img{display:block;width:100%;height:100%;object-fit:cover}
+.cliente-foto{position:absolute;top:0;left:50%;transform:translateX(-50%);width:max(100cqw,80cqh);aspect-ratio:4/5}
+.provador .cliente-foto img{display:block;width:100%;height:100%}
 .provador .cliente-foto .tom{position:absolute;inset:0 0 auto;height:auto}
-.provador .controles{display:flex;flex-direction:column;gap:12px;padding:16px}
-.provador .abas-vista{display:flex;gap:6px;background:#221F1C;border-radius:999px;padding:4px;align-self:center}
+.provador .controles{position:absolute;inset:auto 0 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px;padding:40px 16px 18px;background:linear-gradient(0deg,rgba(14,13,12,.78),transparent)}
+.provador .abas-vista{display:flex;gap:6px;background:rgba(20,18,16,.82);border-radius:999px;padding:4px;align-self:center}
 .provador .abas-vista button{all:unset;cursor:pointer;padding:8px 16px;border-radius:999px;color:#CFC5B9;font-weight:600;font-size:.86rem}
 .provador .abas-vista button[aria-pressed=true]{background:var(--barb-ouro,#D2A24C);color:#14110E}
 .provador .abas-vista button:focus-visible{outline:2px solid #D2A24C;outline-offset:2px}
-.provador .tons{display:flex;gap:10px;justify-content:center;align-items:center;color:#B7AC9F;font-size:.82rem}
+.provador .tons{display:flex;gap:10px;justify-content:center;align-items:center;color:#F1E9DF;font-size:.82rem}
+.provador .tons[hidden]{display:none}
 .provador .tons button{all:unset;cursor:pointer;width:26px;height:26px;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px #3A332C}
 .provador .tons button[aria-pressed=true]{border-color:#D2A24C}
-.provador .nota{text-align:center;color:#8D8378;font-size:.78rem;margin:0}
+.capa-modal .nota{color:var(--tinta-2);font-size:.8rem;margin:0}
 .tamanhos{display:flex;gap:10px;margin-top:8px}
 .tamanhos .chip{min-width:96px;justify-content:center;flex-direction:column;gap:0;line-height:1.2;padding:8px 18px}
 .tamanhos .chip b{font-size:1.05rem}
@@ -692,9 +694,9 @@ body.tema-barb .rodape{background:#000}
   .barb-abre-txt{padding-block:24px 40px}
   .barb-grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
   .barb-info .itens{grid-template-columns:1fr}
-  .provador{min-height:0}
-  .cliente-foto{width:100%}
-  .provador .vista>img{max-height:none}
+  .provador{min-height:0;height:auto;aspect-ratio:4/5}
+  .provador .controles{padding:32px 10px 12px;gap:8px 12px}
+  .provador .tons>span{display:none}
   .capa-card .btn{padding-inline:8px;font-size:.84rem}
   .capa-card .precos{gap:10px;font-size:.8rem;white-space:nowrap}
 }
@@ -962,7 +964,7 @@ body.tema-barb .rodape{background:#000}
       <a class="voltar" href="#inicio"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></i>Voltar para a Nuvella</a>
       <div><span class="barb-eyebrow">Nuvella Barbearia</span></div>
       <h1 id="tBarb">Capas de corte <em>com estampa</em></h1>
-      <p>Capas para barbearia com desenho, nos tamanhos M e G. Escolha a estampa e veja como fica no cliente antes de comprar.</p>
+      <p>Capas para barbearia com desenho, nos tamanhos M (1,40 × 1,50 m) e G (1,50 × 1,50 m). Escolha a estampa e veja como fica no cliente antes de comprar.</p>
       <button class="btn barb-btn" type="button" id="irCapas">Ver as capas</button>
     </div>
   </section>
@@ -974,8 +976,8 @@ body.tema-barb .rodape{background:#000}
   </section>
   <section class="barb-secao barb-info" aria-label="Como comprar">
     <div class="wrap itens">
-      <div class="barb-item"><b>Tamanho M · R$ 30</b><span>Todas as estampas existem no tamanho M.</span></div>
-      <div class="barb-item"><b>Tamanho G · R$ 40</b><span>A mesma estampa, numa capa maior.</span></div>
+      <div class="barb-item"><b>Tamanho M · R$ 30</b><span>1,40 m de comprimento por 1,50 m de largura.</span></div>
+      <div class="barb-item"><b>Tamanho G · R$ 40</b><span>1,50 m de comprimento por 1,50 m de largura.</span></div>
       <div class="barb-item"><b>Entrega no Ceará</b><span>Pague no site por Pix ou boleto. O pedido é confirmado quando o pagamento entra.</span></div>
     </div>
   </section>
