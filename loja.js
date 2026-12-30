@@ -48,7 +48,7 @@
     x: ["M18 6 6 18", "m6 6 12 12"],
     sino: ["M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9", "M10.3 21a1.94 1.94 0 0 0 3.4 0"],
     seta: ["M5 12h14", "m12 5 7 7-7 7"],
-    zap: ["M7.9 20A9 9 0 1 0 4 16.1L2 22z"],
+    zap: ["M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"],  // logo oficial do WhatsApp (preenchido)
     cadeado: ["M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z", "M7 11V7a5 5 0 0 1 10 0v4"],
     pix: ["M3 3h7v7H3z", "M14 3h7v7h-7z", "M3 14h7v7H3z", "M14 14h3v3h-3z", "M20 14v7h-3", "M14 20h1"],
     sacola: ["M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z", "M3 6h18", "M16 10a4 4 0 0 1-8 0"],
@@ -63,7 +63,7 @@
   function icone(nome, cls = "ic") {
     const s = document.createElementNS(SVG, "svg");
     s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", cls); s.setAttribute("aria-hidden", "true");
-    for (const d of ICONES[nome]) { const p = document.createElementNS(SVG, "path"); p.setAttribute("d", d); s.append(p); }
+    for (const d of ICONES[nome]) { const p = document.createElementNS(SVG, "path"); p.setAttribute("d", d); if (nome === "zap") { p.setAttribute("fill", "currentColor"); p.setAttribute("stroke", "none"); } s.append(p); }
     return s;
   }
   function estrela() {
@@ -242,7 +242,7 @@
 
   /* vitrine da página inicial: abas + trilho que desliza.
      Cada arte abre o produto já com as cores da foto escolhidas. */
-  const ABAS = [["mais", "Mais vendidos"], ["dia", "Dia a dia"], ["premium", "Premium"], ["xux", "Xuxinhas"], ["monte", "Monte a sua"]];
+  const ABAS = [["mais", "Mais vendidos"], ["dia", "Dia a dia"], ["premium", "Premium"], ["xux", "Xuxinhas"], ["monte", "Monte a sua"], ["barb", "Barbearia"]];
   const V = "img/vitrine/";
   const look = (codigo, n, legenda, cor, cor2) => ({ codigo, foto: V + n + ".webp", legenda, cor, cor2 });
   const LOOKS = {
@@ -276,7 +276,7 @@
   function renderMais() {
     const abas = $("#abasVitrine"); abas.replaceChildren();
     for (const [id, nome] of ABAS) abas.append(h("button", { type: "button", role: "tab", "aria-selected": String(id === abaAtual), "aria-controls": "gradeMais",
-      onclick: () => { abaAtual = id; renderMais(); abas.querySelector("[aria-selected=true]").focus({ preventScroll: true }); } }, nome));
+      onclick: () => { if (id === "barb") { location.hash = "#barbearia"; return; } abaAtual = id; renderMais(); abas.querySelector("[aria-selected=true]").focus({ preventScroll: true }); } }, nome));
     const eMonte = abaAtual === "monte";
     $(".trilho-caixa").hidden = eMonte; $("#monte").hidden = !eMonte;
     if (eMonte) { renderMonte(); return; }
@@ -319,6 +319,10 @@
         h("span", { class: "info" }, h("span", null, h("b", null, c.nome), h("small", null, c.texto + " · " + qtd + (qtd === 1 ? " produto" : " produtos"))), seta())));
       rod.append(h("li", null, h("a", { href: "#loja", onclick: () => { filtro.cat = c.id; } }, c.nome)));
     }
+    if (produtos.some((p) => p.categoria === "barbearia"))
+      g.append(h("a", { class: "colecao", href: "#barbearia" },
+        h("span", { class: "capa" }, h("img", { src: "img/barbearia/capa-ornamentada.webp", alt: "", loading: "lazy", width: 800, height: 1000 })),
+        h("span", { class: "info" }, h("span", null, h("b", null, "Capas de barbearia"), h("small", null, "Tamanho M R$ 30 · G R$ 40")), seta())));
     // último card leva para o "Monte a sua"
     g.append(h("a", { class: "colecao monte-card", href: "#monte" },
       h("span", { class: "capa" }, desenhoPeca("faixa", corHex("Roxo"), corHex("Lilás")), h("em", null, "Do seu jeito")),
@@ -575,11 +579,20 @@
   /* ---------- duas páginas: início e loja completa (#loja) ---------- */
   function rota() {
     const naLoja = location.hash === "#loja";
-    $("#paginaInicio").hidden = naLoja;
+    const naBarb = location.hash === "#barbearia";
+    $("#paginaInicio").hidden = naLoja || naBarb;
     $("#paginaLoja").hidden = !naLoja;
+    $("#paginaBarbearia").hidden = !naBarb;
+    // a página das capas troca o cenário do site todo (preto e dourado)
+    document.body.classList.toggle("tema-barb", naBarb);
+    const fx = $(".faixa");
+    if (fx) { if (!fx.dataset.normal) fx.dataset.normal = fx.innerHTML;
+      if (naBarb) fx.replaceChildren(h("b", null, "Capas de barbearia"), " · M R$ 30 · G R$ 40 · Pix ou boleto · Entrega em todo o Ceará");
+      else fx.innerHTML = fx.dataset.normal; }
     corDoTopo();
-    document.querySelectorAll(".menu a").forEach((a) => a.toggleAttribute("aria-current", naLoja && a.getAttribute("href") === "#loja"));
+    document.querySelectorAll(".menu a").forEach((a) => a.toggleAttribute("aria-current", (naLoja && a.getAttribute("href") === "#loja") || (naBarb && a.getAttribute("href") === "#barbearia")));
     if (naLoja) { renderChips(); renderLoja(); window.scrollTo(0, 0); }
+    else if (naBarb) { renderBarbearia(); window.scrollTo(0, 0); }
     else if (location.hash === "#inicio") window.scrollTo(0, 0);
     else if (location.hash && location.hash.length > 1) {
       const alvo = document.getElementById(location.hash.slice(1));
@@ -595,7 +608,7 @@
     const g = $("#gradeLoja"); g.replaceChildren();
     const termo = "";
     // "monte" = produtos com escolha de cor, usados só no Monte a sua e nas artes da vitrine
-    let lista = produtos.filter((p) => p.categoria !== "monte" && (filtro.cat === "todos" || p.categoria === filtro.cat) &&
+    let lista = produtos.filter((p) => p.categoria !== "monte" && p.categoria !== "barbearia" && (filtro.cat === "todos" || p.categoria === filtro.cat) &&
       (!termo || semAcento(p.nome + " " + p.descricao + " " + p.cores.join(" ")).includes(termo)));
     const ord = {
       destaque: (a, b) => (b.destaque - a.destaque) || (a.ordem - b.ordem),
@@ -614,10 +627,153 @@
     lista.forEach((p) => g.append(card(p)));
   }
 
+
+  /* ---------- BARBEARIA: capas de corte (30/12) ----------
+     No banco cada estampa tem 2 produtos: capa-<estampa>-m (R$ 30) e capa-<estampa>-g (R$ 40).
+     Aqui eles viram um card só, com a escolha do tamanho e o provador "no cliente". */
+  const TAMANHOS = [["m", "M"], ["g", "G"]];
+  // estampas com foto real da capa (as outras são desenhos da Nuvella)
+  const CAPAS_COM_FOTO = ["ornamentada", "barbeiro", "oculos", "caveira"];
+  function estampas() {
+    const grupos = new Map();
+    for (const p of produtos) {
+      if (p.categoria !== "barbearia") continue;
+      const m = /^capa-([a-z0-9-]+)-(m|g)$/.exec(p.codigo); if (!m) continue;
+      const e = grupos.get(m[1]) || { id: m[1], nome: p.nome.replace(/\s*[—-]\s*Tamanho\s+[MG]$/i, "").replace(/^Capa de barbearia\s+/i, ""), foto: p.foto_url, descricao: p.descricao, ordem: p.ordem, tam: {} };
+      e.tam[m[2]] = p; e.ordem = Math.min(e.ordem, p.ordem);
+      grupos.set(m[1], e);
+    }
+    return [...grupos.values()].sort((a, b) => a.ordem - b.ordem);
+  }
+  function renderBarbearia() {
+    const g = $("#gradeCapas"); if (!g) return;
+    const lista = estampas();
+    if (!lista.length) { g.replaceChildren(h("div", { class: "vazio" }, h("b", null, "As capas voltam em breve"), "Fale com a gente no WhatsApp.")); return; }
+    g.replaceChildren(...lista.map((e) => {
+      const abrir = () => abrirCapa(e.id);
+      return h("article", { class: "capa-card" },
+        h("button", { class: "foto", type: "button", onclick: abrir, "aria-label": "Ver a capa " + e.nome },
+          h("img", { src: e.foto, alt: "Capa de barbearia preta com a estampa " + e.nome, loading: "lazy", width: 800, height: 1000 }),
+          CAPAS_COM_FOTO.includes(e.id) ? h("span", { class: "selo-real" }, "Foto real") : null),
+        h("h3", null, e.nome),
+        h("div", { class: "precos" }, TAMANHOS.filter(([t]) => e.tam[t]).map(([t, T]) => h("span", null, T + " ", h("b", null, brl(e.tam[t].preco))))),
+        h("button", { class: "btn", type: "button", onclick: abrir }, "Ver no cliente e comprar"));
+    }));
+  }
+  const irCapas = $("#irCapas");
+  if (irCapas) irCapas.addEventListener("click", () => $("#capas").scrollIntoView({ behavior: "smooth" }));
+
+  /* provador: desenho de um cliente na cadeira, com a capa e a estampa escolhida no peito */
+  const TONS_PELE = ["#EBC7A9", "#C9926B", "#94603F", "#5E3B28"];
+  function desenhoCliente(arte, pele) {
+    const sombraPele = "rgba(0,0,0,.18)";
+    const id = "c" + Math.random().toString(36).slice(2, 7);
+    return sv("svg", { viewBox: "0 0 400 500", role: "img", "aria-label": "Simulação do cliente usando a capa" },
+      sv("defs", null,
+        sv("radialGradient", { id: id + "luz", cx: "50%", cy: "28%", r: "75%" }, sv("stop", { offset: "0", "stop-color": "#3B342D" }), sv("stop", { offset: "1", "stop-color": "#121010" })),
+        sv("linearGradient", { id: id + "tec", x1: "0", y1: "0", x2: "1", y2: "0" },
+          sv("stop", { offset: "0", "stop-color": "#050505" }), sv("stop", { offset: ".3", "stop-color": "#1E1E1E" }), sv("stop", { offset: ".55", "stop-color": "#0A0A0A" }),
+          sv("stop", { offset: ".8", "stop-color": "#1B1B1B" }), sv("stop", { offset: "1", "stop-color": "#050505" })),
+        sv("radialGradient", { id: id + "esf", cx: "50%", cy: "50%", r: "62%" }, sv("stop", { offset: ".72", "stop-color": "#fff" }), sv("stop", { offset: "1", "stop-color": "#000" })),
+        sv("mask", { id: id + "borda", maskContentUnits: "objectBoundingBox" }, sv("rect", { width: 1, height: 1, fill: "url(#" + id + "esf)" })),
+        sv("clipPath", { id: id + "capa" }, sv("path", { d: "M150 214 C175 226 225 226 250 214 L352 292 C376 360 390 430 398 500 L2 500 C10 430 24 360 48 292 Z" }))),
+      sv("rect", { width: 400, height: 500, fill: "url(#" + id + "luz)" }),
+      // encosto da cadeira de barbeiro
+      sv("rect", { x: 70, y: 170, width: 260, height: 360, rx: 46, fill: "#3B1E1A", stroke: "#B48A3C", "stroke-width": 4 }),
+      sv("rect", { x: 92, y: 192, width: 216, height: 330, rx: 34, fill: "none", stroke: "#2A1411", "stroke-width": 6 }),
+      // pescoço, orelhas, rosto e cabelo
+      sv("rect", { x: 176, y: 160, width: 48, height: 64, rx: 18, fill: pele }),
+      sv("rect", { x: 176, y: 186, width: 48, height: 22, fill: sombraPele }),
+      sv("ellipse", { cx: 146, cy: 122, rx: 11, ry: 17, fill: pele }), sv("ellipse", { cx: 254, cy: 122, rx: 11, ry: 17, fill: pele }),
+      sv("ellipse", { cx: 200, cy: 118, rx: 52, ry: 64, fill: pele }),
+      sv("path", { d: "M150 112 C144 64 170 40 204 40 C238 40 258 62 252 112 C246 92 236 80 226 76 C206 84 176 84 160 80 C154 88 151 98 150 112 Z", fill: "#1D1612" }),
+      sv("path", { d: "M152 128 C156 166 176 184 200 184 C224 184 244 166 248 128 C240 150 226 160 200 160 C174 160 160 150 152 128 Z", fill: "#1D1612", opacity: ".9" }),
+      sv("path", { d: "M174 110 q10 -6 20 0 M206 110 q10 -6 20 0", stroke: "#1D1612", "stroke-width": 4, fill: "none", "stroke-linecap": "round" }),
+      sv("path", { d: "M178 124 q6 4 12 0 M210 124 q6 4 12 0", stroke: "#2B2018", "stroke-width": 3, fill: "none", "stroke-linecap": "round" }),
+      sv("path", { d: "M196 132 q4 10 8 0", stroke: sombraPele, "stroke-width": 3, fill: "none", "stroke-linecap": "round" }),
+      // capa (no mesmo grupo da estampa: o fundo escuro da estampa some no tecido)
+      sv("g", { "clip-path": "url(#" + id + "capa)" },
+        sv("rect", { width: 400, height: 500, fill: "url(#" + id + "tec)" }),
+        sv("image", { href: arte, x: 112, y: 250, width: 176, height: 215, preserveAspectRatio: "xMidYMid meet", mask: "url(#" + id + "borda)", style: "mix-blend-mode:lighten" }),
+        sv("path", { d: "M120 300 L90 500 M280 300 L310 500 M200 330 L200 500", stroke: "#fff", "stroke-opacity": ".05", "stroke-width": 14, fill: "none" })),
+      // gola com velcro
+      sv("path", { d: "M150 214 C175 232 225 232 250 214", stroke: "#2C2C2C", "stroke-width": 16, fill: "none", "stroke-linecap": "round" }),
+      sv("path", { d: "M150 214 C175 232 225 232 250 214", stroke: "#111", "stroke-width": 7, fill: "none", "stroke-linecap": "round" }));
+  }
+
+  function abrirCapa(idEstampa) {
+    const e = estampas().find((x) => x.id === idEstampa); if (!e) return;
+    FUNIL("produto");
+    const arte = "img/barbearia/arte-" + e.id + ".webp";
+    const vistas = [["cliente", "No cliente"], ["capa", "A capa"]];
+    if (CAPAS_COM_FOTO.includes(e.id)) vistas.push(["foto", "Foto real"]);
+    const sel = { tam: e.tam.m ? "m" : "g", qtd: 1, vista: "cliente", pele: TONS_PELE[1] };
+    const prod = () => e.tam[sel.tam];
+    const livre = () => Math.max(0, prod().estoque - noCarrinho(prod().codigo));
+
+    const vista = h("div", { class: "vista" });
+    const tons = h("div", { class: "tons", role: "group", "aria-label": "Tom de pele do cliente" }, h("span", null, "Cliente:"),
+      ...TONS_PELE.map((c, i) => h("button", { type: "button", style: { background: c }, "aria-label": "Tom de pele " + (i + 1), "aria-pressed": String(c === sel.pele),
+        onclick: (ev) => { sel.pele = c; tons.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === ev.currentTarget))); desenharVista(); } })));
+    const nota = h("p", { class: "nota" }, "Simulação ilustrativa. A estampa real pode variar um pouco de tamanho.");
+    const abas = h("div", { class: "abas-vista", role: "group", "aria-label": "Como ver a capa" },
+      ...vistas.map(([v, nome]) => h("button", { type: "button", "aria-pressed": String(v === sel.vista),
+        onclick: (ev) => { sel.vista = v; abas.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === ev.currentTarget))); desenharVista(); } }, nome)));
+    function desenharVista() {
+      tons.hidden = nota.hidden = sel.vista !== "cliente";
+      if (sel.vista === "cliente") vista.replaceChildren(desenhoCliente(arte, sel.pele));
+      else vista.replaceChildren(h("img", { src: sel.vista === "foto" ? "img/barbearia/foto-" + e.id + ".webp" : e.foto, alt: (sel.vista === "foto" ? "Foto real da capa " : "Capa ") + e.nome }));
+    }
+
+    const m = $("#modalProduto"); m.replaceChildren(); m.classList.add("capa-modal");
+    const out = campoQtd(1, livre(), (n) => { sel.qtd = n; atualizar(); }, prod());
+    const precoEl = h("p", { class: "preco" });
+    const txtEstoque = h("p", { class: "estoque" });
+    const btnAdd = h("button", { class: "btn btn-pri btn-cheio", type: "button" });
+    const chips = TAMANHOS.filter(([t]) => e.tam[t]).map(([t, T]) => h("button", { class: "chip", type: "button", "aria-pressed": String(t === sel.tam),
+      onclick: (ev) => { sel.tam = t; chips.forEach((c) => c.setAttribute("aria-pressed", String(c === ev.currentTarget))); atualizar(); } },
+      h("b", null, "Tamanho " + T), h("small", null, brl(e.tam[t].preco))));
+    function atualizar() {
+      const lv = livre();
+      if (sel.qtd > lv) sel.qtd = Math.max(1, lv);
+      out.value = String(sel.qtd); out.max = String(Math.max(1, lv));
+      precoEl.textContent = brl(prod().preco);
+      txtEstoque.textContent = lv <= 0 ? "Esgotado neste tamanho." : lv + (lv === 1 ? " disponível" : " disponíveis");
+      txtEstoque.className = "estoque" + (lv <= 3 ? " pouco" : "");
+      btnAdd.replaceChildren(icone("sacola"), lv <= 0 ? "Indisponível" : "Adicionar ao carrinho · " + brl(prod().preco * sel.qtd));
+      btnAdd.disabled = lv <= 0;
+    }
+    m.append(
+      h("button", { class: "icone-btn fechar", type: "button", "aria-label": "Fechar", onclick: () => dlgP.close() }, icone("x")),
+      h("div", { class: "galeria" }, h("div", { class: "provador" }, vista, h("div", { class: "controles" }, abas, tons, nota))),
+      h("div", { class: "lado" },
+        h("span", { class: "eyebrow" }, "Capa de barbearia"),
+        h("h2", { id: "pNome" }, e.nome),
+        precoEl,
+        h("p", { class: "desc" }, e.descricao),
+        h("div", null, h("p", { class: "opcao-tit" }, "Tamanho"), h("div", { class: "tamanhos" }, chips)),
+        h("div", null, h("p", { class: "opcao-tit" }, "Quantidade"),
+          h("div", { style: { display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap", marginTop: "8px" } },
+            h("div", { class: "qtd" },
+              h("button", { type: "button", "aria-label": "Diminuir", onclick: () => { sel.qtd = Math.max(1, sel.qtd - 1); atualizar(); } }, "−"),
+              out,
+              h("button", { type: "button", "aria-label": "Aumentar", onclick: () => { if (sel.qtd < livre()) { sel.qtd++; atualizar(); } else avisar(faltaMsg(livre(), prod())); } }, "+")),
+            txtEstoque)),
+        h("div", { class: "acoes" }, btnAdd)));
+    btnAdd.addEventListener("click", () => {
+      if (livre() <= 0) return;
+      adicionar(prod(), { cor: null, cor2: null, modelo: null, qtd: sel.qtd });
+      dlgP.close();
+      avisar(sel.qtd + "× " + prod().nome + " no carrinho");
+    });
+    desenharVista(); atualizar();
+    dlgP.showModal();
+  }
+
   function renderTudo() {
     const tf = produtos.find((p) => p.codigo === ($("#fichaTouca") || {}).dataset?.produto);
     if (tf) $("#precoMinimo").textContent = brl(tf.preco);
-    renderMais(); renderCats(); renderMonte(); renderChips(); renderLoja();
+    renderMais(); renderCats(); renderMonte(); renderChips(); renderLoja(); renderBarbearia();
     document.dispatchEvent(new Event("produtos-prontos"));
   }
 
@@ -900,7 +1056,7 @@
     const fotoGrande = h("img", { class: "principal" + (look ? " arte" : ""), src: fotos[0], alt: p.nome });
     const livre = () => Math.max(0, p.estoque - noCarrinho(p.codigo));
 
-    const m = $("#modalProduto"); m.replaceChildren();
+    const m = $("#modalProduto"); m.replaceChildren(); m.classList.remove("capa-modal");
     const out = campoQtd(1, livre(), (n) => { sel.qtd = n; atualizar(); }, p);
     const txtEstoque = h("p", { class: "estoque" });
     const dica = h("p", { class: "dica" });
@@ -1077,7 +1233,7 @@
       h("div", { class: "totais" },
         h("div", { class: "l" }, h("span", null, "Subtotal (" + n + (n === 1 ? " peça)" : " peças)")), h("span", null, brl(totalCarrinho()))),
         h("div", { class: "l" }, h("span", null, "Total"), h("span", { class: "total" }, brl(totalCarrinho()))),
-        h("small", null, "Entrega só em Fortaleza. A taxa de entrega é combinada pelo WhatsApp.")),
+        h("small", null, "Entregamos em todo o Ceará. A taxa de entrega é combinada pelo WhatsApp.")),
       h("button", { class: "btn btn-pri btn-cheio", type: "button", onclick: () => { passo = "dados"; renderGaveta(); } }, "Continuar para os dados")));
   }
 
@@ -1096,7 +1252,7 @@
     const inp = (name, attrs = {}) => h("input", Object.assign({ type: "text", name, id: "f-" + name, value: salvo[name] || en[name] || null }, attrs));
     const erro = h("p", { class: "erro-msg", role: "alert", hidden: true });
     const blocoEnd = h("div", { class: "campos" },
-      h("p", { class: "grupo-tit" }, "Endereço de entrega em Fortaleza"),
+      h("p", { class: "grupo-tit" }, "Endereço de entrega (Ceará)"),
       h("div", { class: "duplo" },
         campo("CEP", inp("cep", { inputmode: "numeric", autocomplete: "postal-code", maxlength: 9, placeholder: "60000-000", required: true })),
         campo("Número", inp("numero", { type: "text", maxlength: 12, autocomplete: "address-line2", required: true }))),
@@ -1104,7 +1260,7 @@
       campo("Complemento", inp("complemento", { type: "text", maxlength: 80 }), true),
       campo("Bairro", inp("bairro", { type: "text", maxlength: 80, required: true })),
       h("div", { class: "triplo", style: { gridTemplateColumns: "1fr 90px" } },
-        campo("Cidade", h("input", { type: "text", name: "cidade", value: "Fortaleza", readonly: true, tabindex: "-1" })),
+        campo("Cidade", inp("cidade", { type: "text", maxlength: 80, autocomplete: "address-level2", required: true, value: salvo.cidade || en.cidade || "Fortaleza" })),
         campo("UF", h("input", { type: "text", name: "uf", value: "CE", readonly: true, tabindex: "-1" }))));
 
     const form = h("form", { novalidate: true, id: "formPedido" },
@@ -1113,7 +1269,7 @@
         campo("Nome completo", inp("nome", { type: "text", required: true, minlength: 2, maxlength: 80, autocomplete: "name" })),
         campo("WhatsApp", inp("whatsapp", { type: "tel", required: true, inputmode: "tel", autocomplete: "tel-national", placeholder: "(85) 99999-9999", maxlength: 16 })),
         campo("E-mail", inp("email", { type: "email", maxlength: 120, autocomplete: "email", required: true })),
-        h("p", { class: "nota-entrega" }, icone("caminhao"), h("span", null, h("b", null, "Entregamos só em Fortaleza."), " A taxa de entrega é combinada pelo WhatsApp.")),
+        h("p", { class: "nota-entrega" }, icone("caminhao"), h("span", null, h("b", null, "Entregamos em todo o Ceará."), " A taxa de entrega é combinada pelo WhatsApp.")),
         h("input", { type: "hidden", name: "entrega_tipo", value: "entrega_local" }),
         blocoEnd,
         h("p", { class: "grupo-tit" }, "Forma de pagamento"),
@@ -1147,7 +1303,7 @@
       nome: v("nome"), whatsapp: v("whatsapp"), email: v("email"), entrega_tipo: "entrega_local",
       endereco: {
         cep: v("cep"), logradouro: v("logradouro"), numero: v("numero"), complemento: v("complemento"),
-        bairro: v("bairro"), cidade: "Fortaleza", uf: "CE"
+        bairro: v("bairro"), cidade: v("cidade"), uf: "CE"
       },
       pagamento: v("pagamento"), observacoes: v("observacoes"), site: v("site"),
       itens: carrinho.map((i) => ({ codigo: i.codigo, qtd: i.qtd, cor: i.cor, cor2: i.cor2, modelo: i.modelo }))
@@ -1162,7 +1318,9 @@
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return ["email", "Escreva um e-mail válido: o comprovante chega nele."];
     const e = d.endereco;
     if (e.cep.replace(/\D/g, "").length !== 8) return ["cep", "CEP com 8 números."];
-    if (!/^6/.test(e.cep.replace(/\D/g, ""))) return ["cep", "Esse CEP não é de Fortaleza. No momento entregamos só em Fortaleza."];
+    // CEPs do Ceará vão de 60000-000 a 63999-999
+    if (!/^6[0-3]/.test(e.cep.replace(/\D/g, ""))) return ["cep", "Esse CEP não é do Ceará. No momento entregamos só no Ceará."];
+    if (!e.cidade || e.cidade.length < 2) return ["cidade", "Escreva a cidade."];
     if (!e.logradouro) return ["logradouro", "Escreva a rua."];
     if (!e.numero) return ["numero", "Escreva o número (ou s/n)."];
     if (!e.bairro) return ["bairro", "Escreva o bairro."];
