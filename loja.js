@@ -587,7 +587,7 @@
     document.body.classList.toggle("tema-barb", naBarb);
     const fx = $(".faixa");
     if (fx) { if (!fx.dataset.normal) fx.dataset.normal = fx.innerHTML;
-      if (naBarb) fx.replaceChildren(h("b", null, "Capas de barbearia"), " · M R$ 30 · G R$ 40 · Pix ou boleto · Entrega em todo o Ceará");
+      if (naBarb) fx.replaceChildren(h("b", null, "Capas de barbearia"), " · Pix ou boleto · Entrega em todo o Ceará");
       else fx.innerHTML = fx.dataset.normal; }
     corDoTopo();
     document.querySelectorAll(".menu a").forEach((a) => a.toggleAttribute("aria-current", (naLoja && a.getAttribute("href") === "#loja") || (naBarb && a.getAttribute("href") === "#barbearia")));
@@ -651,7 +651,7 @@
       const abrir = () => abrirCapa(e.id);
       return h("article", { class: "capa-card" },
         h("button", { class: "foto", type: "button", onclick: abrir, "aria-label": "Ver a capa " + e.nome },
-          h("img", { src: e.foto, alt: "Capa de barbearia preta com a estampa " + e.nome, loading: "lazy", width: 1000, height: 1250 })),
+          h("img", { src: e.foto, alt: "Capa de barbearia preta com a estampa " + e.nome, loading: "lazy", width: 900, height: 1125 })),
         h("h3", null, e.nome),
         h("div", { class: "precos" }, TAMANHOS.filter(([t]) => e.tam[t]).map(([t, T]) => h("span", null, T + " ", h("b", null, brl(e.tam[t].preco))))),
         h("button", { class: "btn", type: "button", onclick: abrir }, "Ver no cliente e comprar"));
@@ -660,57 +660,35 @@
   const irCapas = $("#irCapas");
   if (irCapas) irCapas.addEventListener("click", () => $("#capas").scrollIntoView({ behavior: "smooth" }));
 
-  /* provador: desenho de um cliente na cadeira vestindo a capa.
-     A capa é uma imagem pronta (cliente-<estampa>.webp) com o tecido, as dobras e a estampa já no pano. */
-  const TONS_PELE = ["#EBC7A9", "#C9926B", "#94603F", "#5E3B28"];
-  function desenhoCliente(arte, pele) {
-    const sombraPele = "rgba(0,0,0,.18)";
-    const id = "c" + Math.random().toString(36).slice(2, 7);
-    return sv("svg", { viewBox: "0 0 400 500", role: "img", "aria-label": "Simulação do cliente usando a capa" },
-      sv("defs", null,
-        sv("radialGradient", { id: id + "luz", cx: "50%", cy: "28%", r: "75%" }, sv("stop", { offset: "0", "stop-color": "#3B342D" }), sv("stop", { offset: "1", "stop-color": "#121010" })),
-      ),
-      sv("rect", { width: 400, height: 500, fill: "url(#" + id + "luz)" }),
-      // encosto da cadeira de barbeiro
-      sv("rect", { x: 70, y: 170, width: 260, height: 360, rx: 46, fill: "#3B1E1A", stroke: "#B48A3C", "stroke-width": 4 }),
-      sv("rect", { x: 92, y: 192, width: 216, height: 330, rx: 34, fill: "none", stroke: "#2A1411", "stroke-width": 6 }),
-      // pescoço, orelhas, rosto e cabelo
-      sv("rect", { x: 176, y: 160, width: 48, height: 64, rx: 18, fill: pele }),
-      sv("rect", { x: 176, y: 186, width: 48, height: 22, fill: sombraPele }),
-      sv("ellipse", { cx: 146, cy: 122, rx: 11, ry: 17, fill: pele }), sv("ellipse", { cx: 254, cy: 122, rx: 11, ry: 17, fill: pele }),
-      sv("ellipse", { cx: 200, cy: 118, rx: 52, ry: 64, fill: pele }),
-      sv("path", { d: "M150 112 C144 64 170 40 204 40 C238 40 258 62 252 112 C246 92 236 80 226 76 C206 84 176 84 160 80 C154 88 151 98 150 112 Z", fill: "#1D1612" }),
-      sv("path", { d: "M152 128 C156 166 176 184 200 184 C224 184 244 166 248 128 C240 150 226 160 200 160 C174 160 160 150 152 128 Z", fill: "#1D1612", opacity: ".9" }),
-      sv("path", { d: "M174 110 q10 -6 20 0 M206 110 q10 -6 20 0", stroke: "#1D1612", "stroke-width": 4, fill: "none", "stroke-linecap": "round" }),
-      sv("path", { d: "M178 124 q6 4 12 0 M210 124 q6 4 12 0", stroke: "#2B2018", "stroke-width": 3, fill: "none", "stroke-linecap": "round" }),
-      sv("path", { d: "M196 132 q4 10 8 0", stroke: sombraPele, "stroke-width": 3, fill: "none", "stroke-linecap": "round" }),
-      // capa vestida (foto do tecido com a estampa)
-      sv("image", { href: arte, x: 0, y: 0, width: 400, height: 500, preserveAspectRatio: "none" }),
-      // gola com velcro
-      sv("path", { d: "M150 214 C175 232 225 232 250 214", stroke: "#2C2C2C", "stroke-width": 16, fill: "none", "stroke-linecap": "round" }),
-      sv("path", { d: "M150 214 C175 232 225 232 250 214", stroke: "#111", "stroke-width": 7, fill: "none", "stroke-linecap": "round" }));
+  /* provador: foto da capa no cliente (cliente-<estampa>.webp). A troca do tom de pele põe por cima
+     só a faixa do rosto (tom-0..3.webp), que tem exatamente o mesmo enquadramento. */
+  const TONS_PELE = ["#E8BE9C", "#C08A62", "#8A5A3C", "#4E3324"];
+  function fotoCliente(foto, nome, tom) {
+    return h("div", { class: "cliente-foto" },
+      h("img", { src: foto, alt: "Cliente na cadeira da barbearia usando a capa " + nome, width: 900, height: 1125 }),
+      tom === 1 ? null : h("img", { class: "tom", src: "img/barbearia/tom-" + tom + ".webp", alt: "", width: 900, height: 163 }));
   }
 
   function abrirCapa(idEstampa) {
     const e = estampas().find((x) => x.id === idEstampa); if (!e) return;
     FUNIL("produto");
-    const arte = "img/barbearia/cliente-" + e.id + ".webp";
+    const foto = "img/barbearia/cliente-" + e.id + ".webp";
     const vistas = [["cliente", "No cliente"], ["capa", "A capa"]];
-    const sel = { tam: e.tam.m ? "m" : "g", qtd: 1, vista: "cliente", pele: TONS_PELE[1] };
+    const sel = { tam: e.tam.m ? "m" : "g", qtd: 1, vista: "cliente", tom: 1 };
     const prod = () => e.tam[sel.tam];
     const livre = () => Math.max(0, prod().estoque - noCarrinho(prod().codigo));
 
     const vista = h("div", { class: "vista" });
     const tons = h("div", { class: "tons", role: "group", "aria-label": "Tom de pele do cliente" }, h("span", null, "Cliente:"),
-      ...TONS_PELE.map((c, i) => h("button", { type: "button", style: { background: c }, "aria-label": "Tom de pele " + (i + 1), "aria-pressed": String(c === sel.pele),
-        onclick: (ev) => { sel.pele = c; tons.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === ev.currentTarget))); desenharVista(); } })));
-    const nota = h("p", { class: "nota" }, "Simulação ilustrativa. A estampa real pode variar um pouco de tamanho.");
+      ...TONS_PELE.map((c, i) => h("button", { type: "button", style: { background: c }, "aria-label": "Tom de pele " + (i + 1), "aria-pressed": String(i === sel.tom),
+        onclick: (ev) => { sel.tom = i; tons.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === ev.currentTarget))); desenharVista(); } })));
+    const nota = h("p", { class: "nota" }, "Imagem ilustrativa. A estampa real pode variar um pouco de tamanho.");
     const abas = h("div", { class: "abas-vista", role: "group", "aria-label": "Como ver a capa" },
       ...vistas.map(([v, nome]) => h("button", { type: "button", "aria-pressed": String(v === sel.vista),
         onclick: (ev) => { sel.vista = v; abas.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === ev.currentTarget))); desenharVista(); } }, nome)));
     function desenharVista() {
       tons.hidden = nota.hidden = sel.vista !== "cliente";
-      if (sel.vista === "cliente") vista.replaceChildren(desenhoCliente(arte, sel.pele));
+      if (sel.vista === "cliente") vista.replaceChildren(fotoCliente(foto, e.nome, sel.tom));
       else vista.replaceChildren(h("img", { src: e.foto, alt: "Capa de barbearia com a estampa " + e.nome }));
     }
 

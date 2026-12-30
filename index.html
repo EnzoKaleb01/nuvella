@@ -623,27 +623,19 @@ body.tema-barb .menu a:hover,body.tema-barb .menu a[aria-current]{background:#24
 body.tema-barb .topo .icone-btn{color:var(--barb-texto)}
 body.tema-barb .topo .icone-btn:hover{background:#24201C}
 body.tema-barb .rodape{background:#000}
-.barb-abre{position:relative;overflow:clip;background:radial-gradient(90% 70% at 80% 20%,#221E1A 0%,var(--barb-fundo) 60%)}
-.barb-abre::before{content:"";position:absolute;inset:auto 0 0 0;height:1px;background:linear-gradient(90deg,transparent,#3A332C,transparent)}
-.barb-abre-grade{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding-block:40px 72px}
-.barb-abre-txt>*{max-width:32rem}
-.barb-eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--barb-ouro);font-weight:700;letter-spacing:.24em;text-transform:uppercase;font-size:.78rem;margin-top:32px}
-.barb-eyebrow::before{content:"";width:32px;height:2px;background:var(--barb-ouro)}
-.barb-abre h1{font-size:clamp(2.3rem,4.6vw,3.9rem);font-weight:600;color:#fff;margin:16px 0 20px;letter-spacing:-.035em;line-height:1.04}
+.barb-abre{position:relative;overflow:clip;background:var(--barb-fundo);min-height:min(calc(100svh - 114px),780px);display:grid;align-items:center}
+.barb-abre .barb-fundo{position:absolute;right:0;top:0;height:100%;width:56%;object-fit:cover;object-position:50% 34%;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.45) 16%,#000 36%);mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.45) 16%,#000 36%)}
+.barb-abre::after{content:"";position:absolute;inset:auto 0 0;height:140px;background:linear-gradient(0deg,var(--barb-fundo),transparent);pointer-events:none}
+.barb-abre-txt{position:relative;z-index:1;width:100%;padding-block:48px 72px}
+.barb-abre-txt>*{max-width:34rem}
+.barb-eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--barb-ouro);font-weight:700;letter-spacing:.24em;text-transform:uppercase;font-size:.8rem;margin-top:32px}
+.barb-eyebrow::before{content:"";width:36px;height:2px;background:var(--barb-ouro)}
+.barb-abre h1{font-size:clamp(2.4rem,5.4vw,4.6rem);font-weight:600;color:#fff;margin:16px 0 20px;letter-spacing:-.04em;line-height:1.02}
 .barb-abre h1 em{font-style:normal;color:var(--barb-ouro)}
-.barb-abre p{color:var(--barb-texto-2);font-size:1.06rem;margin:0 0 28px}
-.barb-precos{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px}
-.barb-precos span{display:inline-flex;align-items:baseline;gap:10px;padding:10px 18px;border:1px solid #3A332C;border-radius:999px;font-weight:700;font-size:1.02rem;color:#fff;font-variant-numeric:tabular-nums}
-.barb-precos b{font-family:var(--disp);color:var(--barb-ouro);font-weight:600}
-.barb-acoes{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.barb-abre p{color:#D3C9BD;font-size:1.08rem;margin:0 0 32px;max-width:29rem}
 .barb-btn{background:var(--barb-ouro);color:#14110E}
 .barb-btn:hover{background:#E3B862}
-.barb-btn2{color:var(--barb-texto);border-color:#3A332C;background:transparent}
-.barb-btn2:hover{border-color:var(--barb-ouro);color:var(--barb-ouro)}
-.barb-vitrine{position:relative;justify-self:end;width:min(100%,460px);aspect-ratio:4/5}
-.barb-vitrine .foto-poste{position:absolute;inset:0 0 0 18%;width:82%;height:100%;object-fit:cover;object-position:35% 40%;border-radius:28px;box-shadow:0 40px 80px -40px rgba(0,0,0,.9)}
-.barb-vitrine .capa-destaque{position:absolute;left:0;bottom:-28px;width:52%;aspect-ratio:4/5;object-fit:cover;border-radius:20px;border:6px solid var(--barb-fundo);box-shadow:0 30px 60px -20px rgba(0,0,0,.85)}
-.barb-vitrine .selo-preco{position:absolute;right:-8px;top:24px;background:var(--barb-ouro);color:#14110E;border-radius:999px;padding:10px 16px;font-weight:700;font-size:.88rem;box-shadow:0 12px 30px -12px rgba(0,0,0,.8)}
 .barb-abre .voltar{background:#1E1B18;color:var(--barb-texto)}
 .barb-abre .voltar i{background:var(--barb-ouro);color:#14110E}
 .barb-abre .voltar:hover{background:#2A2622}
@@ -672,7 +664,10 @@ body.tema-barb .rodape{background:#000}
 .modal.capa-modal .galeria{background:#141210}
 .provador{position:relative;width:100%;height:100%;min-height:440px;display:flex;flex-direction:column}
 .provador .vista{flex:1;display:grid;place-items:center;padding:16px 16px 0}
-.provador .vista svg,.provador .vista img{width:100%;max-height:calc(100dvh - 270px);height:auto;object-fit:contain;border-radius:var(--r-md)}
+.provador .vista svg,.provador .vista img{width:100%;max-height:calc(100dvh - 330px);height:auto;object-fit:contain;border-radius:var(--r-md)}
+.cliente-foto{position:relative;width:min(100%,calc((100dvh - 330px)*.8));aspect-ratio:4/5;border-radius:var(--r-md);overflow:hidden}
+.provador .cliente-foto img{display:block;width:100%;max-height:none;border-radius:0}
+.provador .cliente-foto .tom{position:absolute;inset:0 0 auto;height:auto}
 .provador .controles{display:flex;flex-direction:column;gap:12px;padding:16px}
 .provador .abas-vista{display:flex;gap:6px;background:#221F1C;border-radius:999px;padding:4px;align-self:center}
 .provador .abas-vista button{all:unset;cursor:pointer;padding:8px 16px;border-radius:999px;color:#CFC5B9;font-weight:600;font-size:.86rem}
@@ -690,13 +685,18 @@ body.tema-barb .rodape{background:#000}
 .capa-modal .eyebrow{color:#A87A2C}
 .capa-modal .btn-pri{background:#14110E;color:#F3D58A}
 .capa-modal .btn-pri:hover{background:#2A2420}
-@media (max-width:1000px){.barb-grade{grid-template-columns:repeat(3,minmax(0,1fr))}.barb-abre-grade{gap:32px}}
+@media (max-width:1000px){.barb-grade{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:760px){
-  .barb-abre-grade{grid-template-columns:1fr;gap:40px;padding-block:24px 64px}
-  .barb-vitrine{justify-self:center;width:min(100%,360px)}
+  .barb-abre{align-items:end;min-height:min(calc(100svh - 90px),780px)}
+  .barb-abre .barb-fundo{width:100%;height:62%;object-position:50% 12%;-webkit-mask-image:linear-gradient(180deg,#000 45%,transparent 96%);mask-image:linear-gradient(180deg,#000 45%,transparent 96%)}
+  .barb-abre-txt{padding-block:24px 40px}
   .barb-grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
   .barb-info .itens{grid-template-columns:1fr}
   .provador{min-height:0}
+  .cliente-foto{width:100%}
+  .provador .vista>img{max-height:none}
+  .capa-card .btn{padding-inline:8px;font-size:.84rem}
+  .capa-card .precos{gap:10px;font-size:.8rem;white-space:nowrap}
 }
 @media (prefers-reduced-motion:reduce){.capa-card .foto img{transition:none}}
 </style>
@@ -957,23 +957,13 @@ body.tema-barb .rodape{background:#000}
 <!-- =================== BARBEARIA (#barbearia): capas de corte =================== -->
 <div id="paginaBarbearia" hidden>
   <section class="barb-abre" aria-labelledby="tBarb">
-    <div class="wrap barb-abre-grade">
-      <div class="barb-abre-txt">
-        <a class="voltar" href="#inicio"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></i>Voltar para a Nuvella</a>
-        <div><span class="barb-eyebrow">Nuvella Barbearia</span></div>
-        <h1 id="tBarb">Capas de corte com <em>estampa</em></h1>
-        <p>Capas pretas para barbearia, com estampas exclusivas. Escolha o desenho, veja como fica no cliente e receba em qualquer cidade do Ceará.</p>
-        <div class="barb-precos"><span><b>M</b> R$ 30</span><span><b>G</b> R$ 40</span></div>
-        <div class="barb-acoes">
-          <button class="btn barb-btn" type="button" id="irCapas">Ver as capas</button>
-          <a class="btn barb-btn2" href="#inicio">Toucas Nuvella</a>
-        </div>
-      </div>
-      <div class="barb-vitrine" aria-hidden="true">
-        <img class="foto-poste" src="img/barbearia/abertura-barbearia.webp" alt="" width="736" height="1104" loading="lazy">
-        <img class="capa-destaque" src="img/barbearia/capa-oculos.webp" alt="" width="1000" height="1250" loading="lazy">
-        <span class="selo-preco">10 estampas</span>
-      </div>
+    <img class="barb-fundo" src="img/barbearia/abertura-barbearia.webp" alt="Poste listrado de barbearia aceso na parede" width="736" height="1104" loading="lazy">
+    <div class="wrap barb-abre-txt">
+      <a class="voltar" href="#inicio"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></i>Voltar para a Nuvella</a>
+      <div><span class="barb-eyebrow">Nuvella Barbearia</span></div>
+      <h1 id="tBarb">Capas de corte <em>com estampa</em></h1>
+      <p>Capas para barbearia com desenho, nos tamanhos M e G. Escolha a estampa e veja como fica no cliente antes de comprar.</p>
+      <button class="btn barb-btn" type="button" id="irCapas">Ver as capas</button>
     </div>
   </section>
   <section class="barb-secao" id="capas" aria-labelledby="tCapas">
