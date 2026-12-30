@@ -249,17 +249,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "simples-chocolate-champanhe",
-  "nome": "Touca simples Chocolate ou Champanhe",
+  "nome": "Touca simples Chocolate ou Dourado",
   "preco": 5,
   "preco_atacado": 2,
   "atacado_min": 10,
   "categoria": "simples",
-  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Chocolate ou Champanhe.",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Chocolate ou Dourado.",
   "estoque": 500,
   "foto_url": "img/criativos/c-simples-chocolate-e-champanhe.webp",
   "cores": [
    "Chocolate",
-   "Champanhe"
+   "Dourado"
   ],
   "modelos": [
    "Padrão",
@@ -273,16 +273,16 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "simples-esmeralda-preto",
-  "nome": "Touca simples Esmeralda ou Preto",
+  "nome": "Touca simples Verde ou Preto",
   "preco": 5,
   "preco_atacado": 2,
   "atacado_min": 10,
   "categoria": "simples",
-  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Esmeralda ou Preto.",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Verde ou Preto.",
   "estoque": 500,
   "foto_url": "img/criativos/c-simples-esmeralda-e-preto.webp",
   "cores": [
-   "Esmeralda",
+   "Verde",
    "Preto"
   ],
   "modelos": [
@@ -297,17 +297,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "simples-marinho-azul-ceu",
-  "nome": "Touca simples Marinho ou Azul céu",
+  "nome": "Touca simples Azul petróleo ou Rosa bebê",
   "preco": 5,
   "preco_atacado": 2,
   "atacado_min": 10,
   "categoria": "simples",
-  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Marinho ou Azul céu.",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Azul petróleo ou Rosa bebê.",
   "estoque": 500,
   "foto_url": "img/criativos/c-simples-marinho-e-azul-ceu.webp",
   "cores": [
-   "Marinho",
-   "Azul céu"
+   "Azul petróleo",
+   "Rosa bebê"
   ],
   "modelos": [
    "Padrão",
@@ -321,17 +321,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "simples-vinho-rosa",
-  "nome": "Touca simples Vinho ou Rosa",
+  "nome": "Touca simples Vinho ou Rosa bebê",
   "preco": 5,
   "preco_atacado": 2,
   "atacado_min": 10,
   "categoria": "simples",
-  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Vinho ou Rosa.",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Vinho ou Rosa bebê.",
   "estoque": 500,
   "foto_url": "img/criativos/c-simples-vinho-e-rosa.webp",
   "cores": [
    "Vinho",
-   "Rosa"
+   "Rosa bebê"
   ],
   "modelos": [
    "Padrão",
@@ -345,17 +345,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "simples-pink-perola",
-  "nome": "Touca simples Pink ou Pérola",
+  "nome": "Touca simples Rosa chiclete ou Bege",
   "preco": 5,
   "preco_atacado": 2,
   "atacado_min": 10,
   "categoria": "simples",
-  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Pink ou Pérola.",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Rosa chiclete ou Bege.",
   "estoque": 500,
   "foto_url": "img/vitrine/simples-1.webp",
   "cores": [
-   "Pink",
-   "Pérola"
+   "Rosa chiclete",
+   "Bege"
   ],
   "modelos": [
    "Padrão",
@@ -369,17 +369,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "simples-chocolate-caramelo",
-  "nome": "Touca simples Chocolate ou Caramelo",
+  "nome": "Touca simples Chocolate ou Marrom",
   "preco": 5,
   "preco_atacado": 2,
   "atacado_min": 10,
   "categoria": "simples",
-  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Chocolate ou Caramelo.",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Chocolate ou Marrom.",
   "estoque": 500,
   "foto_url": "img/vitrine/simples-2.webp",
   "cores": [
    "Chocolate",
-   "Caramelo"
+   "Marrom"
   ],
   "modelos": [
    "Padrão",
@@ -393,17 +393,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "simples-turquesa-pessego",
-  "nome": "Touca simples Turquesa ou Pêssego",
+  "nome": "Touca simples Verde petróleo ou Goiaba",
   "preco": 5,
   "preco_atacado": 2,
   "atacado_min": 10,
   "categoria": "simples",
-  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Turquesa ou Pêssego.",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Verde petróleo ou Goiaba.",
   "estoque": 500,
   "foto_url": "img/vitrine/simples-3.webp",
   "cores": [
-   "Turquesa",
-   "Pêssego"
+   "Verde petróleo",
+   "Goiaba"
   ],
   "modelos": [
    "Padrão",
@@ -417,17 +417,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "simples-preto-prata",
-  "nome": "Touca simples Preto ou Prata",
+  "nome": "Touca simples Preto ou Bege",
   "preco": 5,
   "preco_atacado": 2,
   "atacado_min": 10,
   "categoria": "simples",
-  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Preto ou Prata.",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Preto ou Bege.",
   "estoque": 500,
   "foto_url": "img/vitrine/simples-4.webp",
   "cores": [
    "Preto",
-   "Prata"
+   "Bege"
   ],
   "modelos": [
    "Padrão",
@@ -441,17 +441,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "simples-marinho-azul-ceu-2",
-  "nome": "Touca simples Marinho ou Azul céu",
+  "nome": "Touca simples Roxo ou Rosa chiclete",
   "preco": 5,
   "preco_atacado": 2,
   "atacado_min": 10,
   "categoria": "simples",
-  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Marinho ou Azul céu.",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Roxo ou Rosa chiclete.",
   "estoque": 500,
   "foto_url": "img/vitrine/simples-5.webp",
   "cores": [
-   "Marinho",
-   "Azul céu"
+   "Roxo",
+   "Rosa chiclete"
   ],
   "modelos": [
    "Padrão",
@@ -465,17 +465,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "simples-esmeralda-champanhe",
-  "nome": "Touca simples Esmeralda ou Champanhe",
+  "nome": "Touca simples Verde ou Dourado",
   "preco": 5,
   "preco_atacado": 2,
   "atacado_min": 10,
   "categoria": "simples",
-  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Esmeralda ou Champanhe.",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Verde ou Dourado.",
   "estoque": 500,
   "foto_url": "img/vitrine/simples-6.webp",
   "cores": [
-   "Esmeralda",
-   "Champanhe"
+   "Verde",
+   "Dourado"
   ],
   "modelos": [
    "Padrão",
@@ -489,17 +489,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "simples-lilas-rosa",
-  "nome": "Touca simples Lilás ou Rosa",
+  "nome": "Touca simples Lilás ou Rosa bebê",
   "preco": 5,
   "preco_atacado": 2,
   "atacado_min": 10,
   "categoria": "simples",
-  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Lilás ou Rosa.",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Lilás ou Rosa bebê.",
   "estoque": 500,
   "foto_url": "img/vitrine/simples-7.webp",
   "cores": [
    "Lilás",
-   "Rosa"
+   "Rosa bebê"
   ],
   "modelos": [
    "Padrão",
@@ -513,17 +513,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "simples-vinho-nude",
-  "nome": "Touca simples Vinho ou Nude",
+  "nome": "Touca simples Vinho ou Bege",
   "preco": 5,
   "preco_atacado": 2,
   "atacado_min": 10,
   "categoria": "simples",
-  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Vinho ou Nude.",
+  "descricao": "Touca simples de cetim, costurada à mão, com elástico macio que não marca a testa. Protege os fios durante a noite e evita o frizz. Escolha a cor: Vinho ou Bege.",
   "estoque": 500,
   "foto_url": "img/vitrine/simples-8.webp",
   "cores": [
    "Vinho",
-   "Nude"
+   "Bege"
   ],
   "modelos": [
    "Padrão",
@@ -537,12 +537,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "kit-simples-champanhe",
-  "nome": "Kit Touca Simples + 2 Xuxinhas Champanhe",
+  "nome": "Kit Touca Simples + 2 Xuxinhas Dourado",
   "preco": 20,
   "preco_atacado": 8,
   "atacado_min": 10,
   "categoria": "premium",
-  "descricao": "Kit com touca simples de cetim e 2 xuxinhas na cor champanhe. Protege os fios à noite e prende o cabelo sem marcar durante o dia.",
+  "descricao": "Kit com touca simples de cetim e 2 xuxinhas na cor dourado. Protege os fios à noite e prende o cabelo sem marcar durante o dia.",
   "estoque": 500,
   "foto_url": "img/criativos/c-kit-simples-champanhe.webp",
   "cores": [],
@@ -558,12 +558,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "kit-simples-esmeralda",
-  "nome": "Kit Touca Simples + 2 Xuxinhas Esmeralda",
+  "nome": "Kit Touca Simples + 2 Xuxinhas Verde",
   "preco": 20,
   "preco_atacado": 8,
   "atacado_min": 10,
   "categoria": "premium",
-  "descricao": "Kit com touca simples de cetim e 2 xuxinhas na cor esmeralda. Protege os fios à noite e prende o cabelo sem marcar durante o dia.",
+  "descricao": "Kit com touca simples de cetim e 2 xuxinhas na cor verde. Protege os fios à noite e prende o cabelo sem marcar durante o dia.",
   "estoque": 500,
   "foto_url": "img/criativos/c-kit-simples-esmeralda.webp",
   "cores": [],
@@ -663,12 +663,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "kit-simples-azul-ceu",
-  "nome": "Kit Touca Simples + 2 Xuxinhas Azul céu",
+  "nome": "Kit Touca Simples + 2 Xuxinhas Goiaba",
   "preco": 20,
   "preco_atacado": 8,
   "atacado_min": 10,
   "categoria": "premium",
-  "descricao": "Kit com touca simples de cetim e 2 xuxinhas na cor azul céu. Protege os fios à noite e prende o cabelo sem marcar durante o dia.",
+  "descricao": "Kit com touca simples de cetim e 2 xuxinhas na cor goiaba. Protege os fios à noite e prende o cabelo sem marcar durante o dia.",
   "estoque": 500,
   "foto_url": "img/criativos/c-kit-simples-azul-ceu.webp",
   "cores": [],
@@ -684,12 +684,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "kit-simples-rosa",
-  "nome": "Kit Touca Simples + 2 Xuxinhas Rosa",
+  "nome": "Kit Touca Simples + 2 Xuxinhas Rosa bebê",
   "preco": 20,
   "preco_atacado": 8,
   "atacado_min": 10,
   "categoria": "premium",
-  "descricao": "Kit com touca simples de cetim e 2 xuxinhas na cor rosa. Protege os fios à noite e prende o cabelo sem marcar durante o dia.",
+  "descricao": "Kit com touca simples de cetim e 2 xuxinhas na cor rosa bebê. Protege os fios à noite e prende o cabelo sem marcar durante o dia.",
   "estoque": 500,
   "foto_url": "img/criativos/c-kit-simples-rosa.webp",
   "cores": [],
@@ -705,12 +705,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "kit-reg-petroleo-prata",
-  "nome": "Kit Dupla com Reguladora + 2 Xuxinhas Petróleo e Prata",
+  "nome": "Kit Dupla com Reguladora + 2 Xuxinhas Azul petróleo e Bege",
   "preco": 25,
   "preco_atacado": 10,
   "atacado_min": 10,
   "categoria": "premium",
-  "descricao": "Kit com touca dupla face com cordão regulador (petróleo e prata) e 2 xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.",
+  "descricao": "Kit com touca dupla face com cordão regulador (azul petróleo e bege) e 2 xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.",
   "estoque": 500,
   "foto_url": "img/criativos/c-kit-reguladora-petroleo-e-prata.webp",
   "cores": [],
@@ -726,12 +726,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "kit-reg-chocolate-nude",
-  "nome": "Kit Dupla com Reguladora + 2 Xuxinhas Chocolate e Nude",
+  "nome": "Kit Dupla com Reguladora + 2 Xuxinhas Chocolate e Bege",
   "preco": 25,
   "preco_atacado": 10,
   "atacado_min": 10,
   "categoria": "premium",
-  "descricao": "Kit com touca dupla face com cordão regulador (chocolate e nude) e 2 xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.",
+  "descricao": "Kit com touca dupla face com cordão regulador (chocolate e bege) e 2 xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.",
   "estoque": 500,
   "foto_url": "img/criativos/c-kit-reguladora-chocolate-e-nude.webp",
   "cores": [],
@@ -747,12 +747,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "kit-reg-pink-perola",
-  "nome": "Kit Dupla com Reguladora + 2 Xuxinhas Pink e Pérola",
+  "nome": "Kit Dupla com Reguladora + 2 Xuxinhas Rosa chiclete e Bege",
   "preco": 25,
   "preco_atacado": 10,
   "atacado_min": 10,
   "categoria": "premium",
-  "descricao": "Kit com touca dupla face com cordão regulador (pink e pérola) e 2 xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.",
+  "descricao": "Kit com touca dupla face com cordão regulador (rosa chiclete e bege) e 2 xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.",
   "estoque": 500,
   "foto_url": "img/criativos/c-kit-reguladora-pink-e-perola.webp",
   "cores": [],
@@ -789,12 +789,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "kit-reg-esmeralda-pessego",
-  "nome": "Kit Dupla com Reguladora + 2 Xuxinhas Esmeralda e Pêssego",
+  "nome": "Kit Dupla com Reguladora + 2 Xuxinhas Verde e Goiaba",
   "preco": 25,
   "preco_atacado": 10,
   "atacado_min": 10,
   "categoria": "premium",
-  "descricao": "Kit com touca dupla face com cordão regulador (esmeralda e pêssego) e 2 xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.",
+  "descricao": "Kit com touca dupla face com cordão regulador (verde e goiaba) e 2 xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.",
   "estoque": 500,
   "foto_url": "img/criativos/c-kit-reguladora-esmeralda-e-pessego.webp",
   "cores": [],
@@ -810,12 +810,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "kit-reg-preto-champanhe",
-  "nome": "Kit Dupla com Reguladora + 2 Xuxinhas Preto e Champanhe",
+  "nome": "Kit Dupla com Reguladora + 2 Xuxinhas Preto e Dourado",
   "preco": 25,
   "preco_atacado": 10,
   "atacado_min": 10,
   "categoria": "premium",
-  "descricao": "Kit com touca dupla face com cordão regulador (preto e champanhe) e 2 xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.",
+  "descricao": "Kit com touca dupla face com cordão regulador (preto e dourado) e 2 xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.",
   "estoque": 500,
   "foto_url": "img/criativos/c-kit-reguladora-preto-e-champanhe.webp",
   "cores": [],
@@ -831,12 +831,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "kit-reg-vinho-nude",
-  "nome": "Kit Dupla com Reguladora + 2 Xuxinhas Vinho e Nude",
+  "nome": "Kit Dupla com Reguladora + 2 Xuxinhas Vinho e Bege",
   "preco": 25,
   "preco_atacado": 10,
   "atacado_min": 10,
   "categoria": "premium",
-  "descricao": "Kit com touca dupla face com cordão regulador (vinho e nude) e 2 xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.",
+  "descricao": "Kit com touca dupla face com cordão regulador (vinho e bege) e 2 xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.",
   "estoque": 500,
   "foto_url": "img/criativos/c-kit-reguladora-vinho-e-nude.webp",
   "cores": [],
@@ -852,12 +852,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "kit-reg-marinho-azul-ceu",
-  "nome": "Kit Dupla com Reguladora + 2 Xuxinhas Marinho e Azul céu",
+  "nome": "Kit Dupla com Reguladora + 2 Xuxinhas Azul petróleo e Rosa bebê",
   "preco": 25,
   "preco_atacado": 10,
   "atacado_min": 10,
   "categoria": "premium",
-  "descricao": "Kit com touca dupla face com cordão regulador (marinho e azul céu) e 2 xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.",
+  "descricao": "Kit com touca dupla face com cordão regulador (azul petróleo e rosa bebê) e 2 xuxinhas nas duas cores. Ajuste na medida certa e cetim macio.",
   "estoque": 500,
   "foto_url": "img/criativos/c-kit-reguladora-marinho-e-azul-ceu.webp",
   "cores": [],
@@ -873,16 +873,16 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "faixa-petroleo-preto",
-  "nome": "Touca com faixa Petróleo ou Preto",
+  "nome": "Touca com faixa Azul petróleo ou Preto",
   "preco": 10,
   "preco_atacado": 5,
   "atacado_min": 10,
   "categoria": "faixa",
-  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Petróleo ou Preto.",
+  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Azul petróleo ou Preto.",
   "estoque": 500,
   "foto_url": "img/criativos/c-faixa-petroleo-e-preto.webp",
   "cores": [
-   "Petróleo",
+   "Azul petróleo",
    "Preto"
   ],
   "modelos": [
@@ -897,17 +897,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "faixa-chocolate-nude",
-  "nome": "Touca com faixa Chocolate ou Nude",
+  "nome": "Touca com faixa Chocolate ou Bege",
   "preco": 10,
   "preco_atacado": 5,
   "atacado_min": 10,
   "categoria": "faixa",
-  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Chocolate ou Nude.",
+  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Chocolate ou Bege.",
   "estoque": 500,
   "foto_url": "img/criativos/c-faixa-chocolate-e-nude.webp",
   "cores": [
    "Chocolate",
-   "Nude"
+   "Bege"
   ],
   "modelos": [
    "Padrão",
@@ -945,17 +945,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "faixa-vinho-rosa",
-  "nome": "Touca com faixa Vinho ou Rosa",
+  "nome": "Touca com faixa Vinho ou Rosa bebê",
   "preco": 10,
   "preco_atacado": 5,
   "atacado_min": 10,
   "categoria": "faixa",
-  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Vinho ou Rosa.",
+  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Vinho ou Rosa bebê.",
   "estoque": 500,
   "foto_url": "img/criativos/c-faixa-vinho-e-rosa.webp",
   "cores": [
    "Vinho",
-   "Rosa"
+   "Rosa bebê"
   ],
   "modelos": [
    "Padrão",
@@ -969,17 +969,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "faixa-esmeralda-champanhe",
-  "nome": "Touca com faixa Esmeralda ou Champanhe",
+  "nome": "Touca com faixa Verde ou Dourado",
   "preco": 10,
   "preco_atacado": 5,
   "atacado_min": 10,
   "categoria": "faixa",
-  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Esmeralda ou Champanhe.",
+  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Verde ou Dourado.",
   "estoque": 500,
   "foto_url": "img/criativos/c-faixa-esmeralda-e-champanhe.webp",
   "cores": [
-   "Esmeralda",
-   "Champanhe"
+   "Verde",
+   "Dourado"
   ],
   "modelos": [
    "Padrão",
@@ -993,17 +993,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "faixa-marinho-azul-ceu",
-  "nome": "Touca com faixa Marinho ou Azul céu",
+  "nome": "Touca com faixa Azul petróleo ou Rosa bebê",
   "preco": 10,
   "preco_atacado": 5,
   "atacado_min": 10,
   "categoria": "faixa",
-  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Marinho ou Azul céu.",
+  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Azul petróleo ou Rosa bebê.",
   "estoque": 500,
   "foto_url": "img/criativos/c-faixa-marinho-e-azul-ceu.webp",
   "cores": [
-   "Marinho",
-   "Azul céu"
+   "Azul petróleo",
+   "Rosa bebê"
   ],
   "modelos": [
    "Padrão",
@@ -1017,17 +1017,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "faixa-pink-perola",
-  "nome": "Touca com faixa Pink ou Pérola",
+  "nome": "Touca com faixa Rosa chiclete ou Bege",
   "preco": 10,
   "preco_atacado": 5,
   "atacado_min": 10,
   "categoria": "faixa",
-  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Pink ou Pérola.",
+  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Rosa chiclete ou Bege.",
   "estoque": 500,
   "foto_url": "img/criativos/c-faixa-pink-e-perola.webp",
   "cores": [
-   "Pink",
-   "Pérola"
+   "Rosa chiclete",
+   "Bege"
   ],
   "modelos": [
    "Padrão",
@@ -1041,17 +1041,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "faixa-preto-prata",
-  "nome": "Touca com faixa Preto ou Prata",
+  "nome": "Touca com faixa Preto ou Bege",
   "preco": 10,
   "preco_atacado": 5,
   "atacado_min": 10,
   "categoria": "faixa",
-  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Preto ou Prata.",
+  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Preto ou Bege.",
   "estoque": 500,
   "foto_url": "img/criativos/c-faixa-preto-e-prata.webp",
   "cores": [
    "Preto",
-   "Prata"
+   "Bege"
   ],
   "modelos": [
    "Padrão",
@@ -1065,17 +1065,17 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "faixa-caramelo-pessego",
-  "nome": "Touca com faixa Caramelo ou Pêssego",
+  "nome": "Touca com faixa Marrom ou Goiaba",
   "preco": 10,
   "preco_atacado": 5,
   "atacado_min": 10,
   "categoria": "faixa",
-  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Caramelo ou Pêssego.",
+  "descricao": "Touca de cetim com faixa larga da mesma cor, que segura melhor e não aperta. Protege os fios a noite inteira. Escolha a cor: Marrom ou Goiaba.",
   "estoque": 500,
   "foto_url": "img/criativos/c-faixa-caramelo-e-pessego.webp",
   "cores": [
-   "Caramelo",
-   "Pêssego"
+   "Marrom",
+   "Goiaba"
   ],
   "modelos": [
    "Padrão",
@@ -1089,12 +1089,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "dupla-faixa-pink-perola",
-  "nome": "Touca dupla com faixa Pink e Pérola",
+  "nome": "Touca dupla com faixa Rosa chiclete e Bege",
   "preco": 20,
   "preco_atacado": 10,
   "atacado_min": 10,
   "categoria": "duplas",
-  "descricao": "Touca dupla face com faixa larga: um lado pink e o outro pérola, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
+  "descricao": "Touca dupla face com faixa larga: um lado rosa chiclete e o outro bege, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
   "estoque": 500,
   "foto_url": "img/criativos/c-dupla-faixa-pink-e-perola.webp",
   "cores": [],
@@ -1110,12 +1110,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "dupla-faixa-marinho-prata",
-  "nome": "Touca dupla com faixa Marinho e Prata",
+  "nome": "Touca dupla com faixa Azul petróleo e Bege",
   "preco": 20,
   "preco_atacado": 10,
   "atacado_min": 10,
   "categoria": "duplas",
-  "descricao": "Touca dupla face com faixa larga: um lado marinho e o outro prata, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
+  "descricao": "Touca dupla face com faixa larga: um lado azul petróleo e o outro bege, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
   "estoque": 500,
   "foto_url": "img/criativos/c-dupla-faixa-marinho-e-prata.webp",
   "cores": [],
@@ -1131,12 +1131,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "dupla-faixa-esmeralda-perola",
-  "nome": "Touca dupla com faixa Esmeralda e Pérola",
+  "nome": "Touca dupla com faixa Verde e Bege",
   "preco": 20,
   "preco_atacado": 10,
   "atacado_min": 10,
   "categoria": "duplas",
-  "descricao": "Touca dupla face com faixa larga: um lado esmeralda e o outro pérola, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
+  "descricao": "Touca dupla face com faixa larga: um lado verde e o outro bege, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
   "estoque": 500,
   "foto_url": "img/criativos/c-dupla-faixa-esmeralda-e-perola.webp",
   "cores": [],
@@ -1152,12 +1152,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "dupla-faixa-vinho-nude",
-  "nome": "Touca dupla com faixa Vinho e Nude",
+  "nome": "Touca dupla com faixa Vinho e Bege",
   "preco": 20,
   "preco_atacado": 10,
   "atacado_min": 10,
   "categoria": "duplas",
-  "descricao": "Touca dupla face com faixa larga: um lado vinho e o outro nude, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
+  "descricao": "Touca dupla face com faixa larga: um lado vinho e o outro bege, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
   "estoque": 500,
   "foto_url": "img/criativos/c-dupla-faixa-vinho-e-nude.webp",
   "cores": [],
@@ -1173,12 +1173,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "dupla-faixa-chocolate-pessego",
-  "nome": "Touca dupla com faixa Chocolate e Pêssego",
+  "nome": "Touca dupla com faixa Chocolate e Goiaba",
   "preco": 20,
   "preco_atacado": 10,
   "atacado_min": 10,
   "categoria": "duplas",
-  "descricao": "Touca dupla face com faixa larga: um lado chocolate e o outro pêssego, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
+  "descricao": "Touca dupla face com faixa larga: um lado chocolate e o outro goiaba, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
   "estoque": 500,
   "foto_url": "img/criativos/c-dupla-faixa-chocolate-e-pessego.webp",
   "cores": [],
@@ -1194,12 +1194,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "dupla-faixa-vinho-rosa",
-  "nome": "Touca dupla com faixa Vinho e Rosa",
+  "nome": "Touca dupla com faixa Vinho e Rosa bebê",
   "preco": 20,
   "preco_atacado": 10,
   "atacado_min": 10,
   "categoria": "duplas",
-  "descricao": "Touca dupla face com faixa larga: um lado vinho e o outro rosa, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
+  "descricao": "Touca dupla face com faixa larga: um lado vinho e o outro rosa bebê, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
   "estoque": 500,
   "foto_url": "img/criativos/c-dupla-faixa-vinho-e-rosa.webp",
   "cores": [],
@@ -1236,12 +1236,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "dupla-faixa-preto-champanhe",
-  "nome": "Touca dupla com faixa Preto e Champanhe",
+  "nome": "Touca dupla com faixa Preto e Dourado",
   "preco": 20,
   "preco_atacado": 10,
   "atacado_min": 10,
   "categoria": "duplas",
-  "descricao": "Touca dupla face com faixa larga: um lado preto e o outro champanhe, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
+  "descricao": "Touca dupla face com faixa larga: um lado preto e o outro dourado, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
   "estoque": 500,
   "foto_url": "img/criativos/c-dupla-faixa-preto-e-champanhe.webp",
   "cores": [],
@@ -1257,12 +1257,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "dupla-faixa-petroleo-azul-ceu",
-  "nome": "Touca dupla com faixa Petróleo e Azul céu",
+  "nome": "Touca dupla com faixa Azul petróleo e Rosa bebê",
   "preco": 20,
   "preco_atacado": 10,
   "atacado_min": 10,
   "categoria": "duplas",
-  "descricao": "Touca dupla face com faixa larga: um lado petróleo e o outro azul céu, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
+  "descricao": "Touca dupla face com faixa larga: um lado azul petróleo e o outro rosa bebê, com a faixa sempre da mesma cor de fora. Dá para usar dos dois lados.",
   "estoque": 500,
   "foto_url": "img/criativos/c-dupla-faixa-petroleo-e-azul-ceu.webp",
   "cores": [],
@@ -1299,12 +1299,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "reguladora-preto-champanhe",
-  "nome": "Touca dupla com reguladora Preto e Champanhe",
+  "nome": "Touca dupla com reguladora Preto e Dourado",
   "preco": 15,
   "preco_atacado": 7,
   "atacado_min": 10,
   "categoria": "reguladora",
-  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado preto e o outro champanhe. Cetim macio que protege os fios.",
+  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado preto e o outro dourado. Cetim macio que protege os fios.",
   "estoque": 500,
   "foto_url": "img/criativos/c-reguladora-preto-e-champanhe.webp",
   "cores": [],
@@ -1320,12 +1320,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "reguladora-marinho-azul-ceu",
-  "nome": "Touca dupla com reguladora Marinho e Azul céu",
+  "nome": "Touca dupla com reguladora Azul petróleo e Rosa bebê",
   "preco": 15,
   "preco_atacado": 7,
   "atacado_min": 10,
   "categoria": "reguladora",
-  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado marinho e o outro azul céu. Cetim macio que protege os fios.",
+  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado azul petróleo e o outro rosa bebê. Cetim macio que protege os fios.",
   "estoque": 500,
   "foto_url": "img/criativos/c-reguladora-marinho-e-azul-ceu.webp",
   "cores": [],
@@ -1341,12 +1341,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "reguladora-vinho-rosa",
-  "nome": "Touca dupla com reguladora Vinho e Rosa",
+  "nome": "Touca dupla com reguladora Vinho e Rosa bebê",
   "preco": 15,
   "preco_atacado": 7,
   "atacado_min": 10,
   "categoria": "reguladora",
-  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado vinho e o outro rosa. Cetim macio que protege os fios.",
+  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado vinho e o outro rosa bebê. Cetim macio que protege os fios.",
   "estoque": 500,
   "foto_url": "img/criativos/c-reguladora-vinho-e-rosa.webp",
   "cores": [],
@@ -1362,12 +1362,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "reguladora-pink-perola",
-  "nome": "Touca dupla com reguladora Pink e Pérola",
+  "nome": "Touca dupla com reguladora Rosa chiclete e Bege",
   "preco": 15,
   "preco_atacado": 7,
   "atacado_min": 10,
   "categoria": "reguladora",
-  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado pink e o outro pérola. Cetim macio que protege os fios.",
+  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado rosa chiclete e o outro bege. Cetim macio que protege os fios.",
   "estoque": 500,
   "foto_url": "img/criativos/c-reguladora-pink-e-perola.webp",
   "cores": [],
@@ -1383,12 +1383,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "reguladora-petroleo-prata",
-  "nome": "Touca dupla com reguladora Petróleo e Prata",
+  "nome": "Touca dupla com reguladora Azul petróleo e Bege",
   "preco": 15,
   "preco_atacado": 7,
   "atacado_min": 10,
   "categoria": "reguladora",
-  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado petróleo e o outro prata. Cetim macio que protege os fios.",
+  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado azul petróleo e o outro bege. Cetim macio que protege os fios.",
   "estoque": 500,
   "foto_url": "img/criativos/c-reguladora-petroleo-e-prata.webp",
   "cores": [],
@@ -1404,12 +1404,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "reguladora-esmeralda-pessego",
-  "nome": "Touca dupla com reguladora Esmeralda e Pêssego",
+  "nome": "Touca dupla com reguladora Verde e Goiaba",
   "preco": 15,
   "preco_atacado": 7,
   "atacado_min": 10,
   "categoria": "reguladora",
-  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado esmeralda e o outro pêssego. Cetim macio que protege os fios.",
+  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado verde e o outro goiaba. Cetim macio que protege os fios.",
   "estoque": 500,
   "foto_url": "img/criativos/c-reguladora-esmeralda-e-pessego.webp",
   "cores": [],
@@ -1425,12 +1425,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "reguladora-chocolate-nude",
-  "nome": "Touca dupla com reguladora Chocolate e Nude",
+  "nome": "Touca dupla com reguladora Chocolate e Bege",
   "preco": 15,
   "preco_atacado": 7,
   "atacado_min": 10,
   "categoria": "reguladora",
-  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado chocolate e o outro nude. Cetim macio que protege os fios.",
+  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado chocolate e o outro bege. Cetim macio que protege os fios.",
   "estoque": 500,
   "foto_url": "img/criativos/c-reguladora-chocolate-e-nude.webp",
   "cores": [],
@@ -1446,12 +1446,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "reguladora-caramelo-perola",
-  "nome": "Touca dupla com reguladora Caramelo e Pérola",
+  "nome": "Touca dupla com reguladora Marrom e Bege",
   "preco": 15,
   "preco_atacado": 7,
   "atacado_min": 10,
   "categoria": "reguladora",
-  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado caramelo e o outro pérola. Cetim macio que protege os fios.",
+  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado marrom e o outro bege. Cetim macio que protege os fios.",
   "estoque": 500,
   "foto_url": "img/criativos/c-reguladora-caramelo-e-perola.webp",
   "cores": [],
@@ -1467,12 +1467,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "reguladora-lilas-prata",
-  "nome": "Touca dupla com reguladora Lilás e Prata",
+  "nome": "Touca dupla com reguladora Lilás e Bege",
   "preco": 15,
   "preco_atacado": 7,
   "atacado_min": 10,
   "categoria": "reguladora",
-  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado lilás e o outro prata. Cetim macio que protege os fios.",
+  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado lilás e o outro bege. Cetim macio que protege os fios.",
   "estoque": 500,
   "foto_url": "img/criativos/c-reguladora-lilas-e-prata.webp",
   "cores": [],
@@ -1488,12 +1488,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "reguladora-preto-rosa",
-  "nome": "Touca dupla com reguladora Preto e Rosa",
+  "nome": "Touca dupla com reguladora Preto e Rosa bebê",
   "preco": 15,
   "preco_atacado": 7,
   "atacado_min": 10,
   "categoria": "reguladora",
-  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado preto e o outro rosa. Cetim macio que protege os fios.",
+  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado preto e o outro rosa bebê. Cetim macio que protege os fios.",
   "estoque": 500,
   "foto_url": "img/criativos/c-reguladora-preto-e-rosa.webp",
   "cores": [],
@@ -1509,12 +1509,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "reguladora-vinho-nude",
-  "nome": "Touca dupla com reguladora Vinho e Nude",
+  "nome": "Touca dupla com reguladora Vinho e Bege",
   "preco": 15,
   "preco_atacado": 7,
   "atacado_min": 10,
   "categoria": "reguladora",
-  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado vinho e o outro nude. Cetim macio que protege os fios.",
+  "descricao": "Touca dupla face com cordão regulador: você ajusta na medida da sua cabeça. Um lado vinho e o outro bege. Cetim macio que protege os fios.",
   "estoque": 500,
   "foto_url": "img/criativos/c-reguladora-vinho-e-nude.webp",
   "cores": [],
@@ -1584,12 +1584,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "modelador-rosa",
-  "nome": "Modelador de cachos Rosa + 2 Xuxinhas",
+  "nome": "Modelador de cachos Rosa bebê + 2 Xuxinhas",
   "preco": 10,
   "preco_atacado": 6.5,
   "atacado_min": 10,
   "categoria": "acessorios",
-  "descricao": "Modelador de cachos de cetim na cor rosa + 2 xuxinhas da mesma cor. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.",
+  "descricao": "Modelador de cachos de cetim na cor rosa bebê + 2 xuxinhas da mesma cor. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.",
   "estoque": 500,
   "foto_url": "img/criativos/c-modelador-rosa.webp",
   "cores": [],
@@ -1602,12 +1602,12 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "modelador-champanhe",
-  "nome": "Modelador de cachos Champanhe + 2 Xuxinhas",
+  "nome": "Modelador de cachos Dourado + 2 Xuxinhas",
   "preco": 10,
   "preco_atacado": 6.5,
   "atacado_min": 10,
   "categoria": "acessorios",
-  "descricao": "Modelador de cachos de cetim na cor champanhe + 2 xuxinhas da mesma cor. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.",
+  "descricao": "Modelador de cachos de cetim na cor dourado + 2 xuxinhas da mesma cor. Enrole o cabelo úmido, durma e acorde com cachos definidos, sem calor.",
   "estoque": 500,
   "foto_url": "img/criativos/c-modelador-champanhe.webp",
   "cores": [],
@@ -1620,16 +1620,16 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "xux-caramelo-preto-chocolate",
-  "nome": "Xuxinha de cetim Caramelo, Preto ou Chocolate",
+  "nome": "Xuxinha de cetim Marrom, Preto ou Chocolate",
   "preco": 5,
   "preco_atacado": 1.5,
   "atacado_min": 10,
   "categoria": "acessorios",
-  "descricao": "Xuxinha média de cetim que prende o cabelo sem marcar nem quebrar os fios. Escolha a cor: caramelo, preto ou chocolate.",
+  "descricao": "Xuxinha média de cetim que prende o cabelo sem marcar nem quebrar os fios. Escolha a cor: marrom, preto ou chocolate.",
   "estoque": 500,
   "foto_url": "img/vitrine/xuxinha-1.webp",
   "cores": [
-   "Caramelo",
+   "Marrom",
    "Preto",
    "Chocolate"
   ],
@@ -1642,18 +1642,18 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "xux-rosa-vinho-nude",
-  "nome": "Xuxinha de cetim Rosa bebê, Vinho ou Nude",
+  "nome": "Xuxinha de cetim Rosa bebê, Vinho ou Bege",
   "preco": 5,
   "preco_atacado": 1.5,
   "atacado_min": 10,
   "categoria": "acessorios",
-  "descricao": "Xuxinha média de cetim que prende o cabelo sem marcar nem quebrar os fios. Escolha a cor: rosa bebê, vinho ou nude.",
+  "descricao": "Xuxinha média de cetim que prende o cabelo sem marcar nem quebrar os fios. Escolha a cor: rosa bebê, vinho ou bege.",
   "estoque": 500,
   "foto_url": "img/vitrine/xuxinha-2.webp",
   "cores": [
    "Rosa bebê",
    "Vinho",
-   "Nude"
+   "Bege"
   ],
   "modelos": [],
   "duas_cores": false,
@@ -1664,18 +1664,18 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "xux-lilas-pink-pessego",
-  "nome": "Xuxinha de cetim Lilás, Pink ou Pêssego",
+  "nome": "Xuxinha de cetim Lilás, Rosa chiclete ou Goiaba",
   "preco": 5,
   "preco_atacado": 1.5,
   "atacado_min": 10,
   "categoria": "acessorios",
-  "descricao": "Xuxinha média de cetim que prende o cabelo sem marcar nem quebrar os fios. Escolha a cor: lilás, pink ou pêssego.",
+  "descricao": "Xuxinha média de cetim que prende o cabelo sem marcar nem quebrar os fios. Escolha a cor: lilás, rosa chiclete ou goiaba.",
   "estoque": 500,
   "foto_url": "img/vitrine/xuxinha-3.webp",
   "cores": [
    "Lilás",
-   "Pink",
-   "Pêssego"
+   "Rosa chiclete",
+   "Goiaba"
   ],
   "modelos": [],
   "duas_cores": false,
@@ -1686,18 +1686,18 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "xux-esmeralda-champanhe-perola",
-  "nome": "Xuxinha de cetim Esmeralda, Champanhe ou Pérola",
+  "nome": "Xuxinha de cetim Verde, Dourado ou Bege",
   "preco": 5,
   "preco_atacado": 1.5,
   "atacado_min": 10,
   "categoria": "acessorios",
-  "descricao": "Xuxinha média de cetim que prende o cabelo sem marcar nem quebrar os fios. Escolha a cor: esmeralda, champanhe ou pérola.",
+  "descricao": "Xuxinha média de cetim que prende o cabelo sem marcar nem quebrar os fios. Escolha a cor: verde, dourado ou bege.",
   "estoque": 500,
   "foto_url": "img/vitrine/xuxinha-4.webp",
   "cores": [
-   "Esmeralda",
-   "Champanhe",
-   "Pérola"
+   "Verde",
+   "Dourado",
+   "Bege"
   ],
   "modelos": [],
   "duas_cores": false,
@@ -1708,18 +1708,18 @@ window.CATALOGO_BASE = [
  },
  {
   "codigo": "xux-azul-ceu-marinho-prata",
-  "nome": "Xuxinha de cetim Azul céu, Marinho ou Prata",
+  "nome": "Xuxinha de cetim Rosa bebê, Azul petróleo ou Bege",
   "preco": 5,
   "preco_atacado": 1.5,
   "atacado_min": 10,
   "categoria": "acessorios",
-  "descricao": "Xuxinha média de cetim que prende o cabelo sem marcar nem quebrar os fios. Escolha a cor: azul céu, marinho ou prata.",
+  "descricao": "Xuxinha média de cetim que prende o cabelo sem marcar nem quebrar os fios. Escolha a cor: rosa bebê, azul petróleo ou bege.",
   "estoque": 500,
   "foto_url": "img/vitrine/xuxinha-5.webp",
   "cores": [
-   "Azul céu",
-   "Marinho",
-   "Prata"
+   "Rosa bebê",
+   "Azul petróleo",
+   "Bege"
   ],
   "modelos": [],
   "duas_cores": false,
