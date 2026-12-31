@@ -917,44 +917,30 @@
     try { localStorage.setItem(CHAVE_MODO, m); } catch { /* modo anônimo */ }
     try { const c = await caches.open("nuvella-avisos"); await c.put("modo-aviso", new Response(m)); } catch { /* sem cache: vale o som */ }
   }
-  /* sons de cada etapa, feitos na hora pelo navegador: [nota em Hz, início em s, duração em s] */
-  const SONS = {
-    ligado: [[784, 0, .35], [1047, .12, .6]],
-    novo: [[659, 0, .3], [880, .13, .6]],
-    em_andamento: [[523, 0, .28], [523, .17, .28], [659, .34, .65]],
-    pronto: [[659, 0, .3], [784, .13, .3], [1047, .26, .9]],
-    enviado: [[880, 0, .22], [1175, .11, .3], [880, .36, .22], [1175, .47, .75]],
-    concluido: [[523, 0, .3], [659, .12, .3], [784, .24, .3], [1047, .36, 1.1]],
-    cancelado: [[440, 0, .35], [349, .2, .7]]
-  };
-  let audio = null;
+  /* um som só para todas as etapas, do pedido recebido à entrega: a voz dizendo "Nuvella" */
+  const SOM_AVISO = "sons/nuvella.mp3";
+  let audio = null, somPronto = null;
   const prepararAudio = () => {
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
-    audio = audio || new A(); if (audio.state === "suspended") audio.resume().catch(() => {});
+    audio = audio || new A();
+    // baixa o som uma vez só, quando a cliente liga os avisos ou toca para ouvir
+    if (!somPronto) somPronto = fetch(SOM_AVISO).then((r) => { if (!r.ok) throw new Error("som"); return r.arrayBuffer(); })
+      .then((b) => new Promise((ok, no) => audio.decodeAudioData(b, ok, no))).catch(() => { somPronto = null; return null; });
+    if (audio.state === "suspended") audio.resume().catch(() => {});
     return audio;
   };
-  function tocarEtapa(etapa) {
+  async function tocarAviso() {
     const ac = prepararAudio(); if (!ac) return false;
-    const t0 = ac.currentTime + .03;
-    (SONS[etapa] || SONS.ligado).forEach(([hz, ini, dur]) => {
-      // a nota e um harmônico baixinho: som de sininho, sem arquivo para baixar
-      [[1, .22], [2.01, .06]].forEach(([mult, vol]) => {
-        const o = ac.createOscillator(), g = ac.createGain();
-        o.type = "sine"; o.frequency.value = hz * mult;
-        g.gain.setValueAtTime(0, t0 + ini); g.gain.linearRampToValueAtTime(vol, t0 + ini + .012);
-        g.gain.exponentialRampToValueAtTime(.0008, t0 + ini + dur);
-        o.connect(g).connect(ac.destination); o.start(t0 + ini); o.stop(t0 + ini + dur + .05);
-      });
-    });
+    const som = await somPronto; if (!som || ac.state !== "running") return false;
+    const f = ac.createBufferSource(); f.buffer = som; f.connect(ac.destination); f.start();
     return true;
   }
-  // com o site aberto, o service worker pede o som da etapa; a resposta diz se tocou
+  // com o site aberto, o service worker pede o som; a resposta diz se tocou
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.addEventListener("message", (e) => {
+    navigator.serviceWorker.addEventListener("message", async (e) => {
       if (!e.data || e.data.tipo !== "aviso-etapa") return;
-      const pode = lerModo() === "som" && audio && audio.state === "running";
-      if (pode) tocarEtapa(String(e.data.etapa));
-      if (e.ports[0]) e.ports[0].postMessage({ tocou: !!pode });
+      const tocou = lerModo() === "som" && audio && audio.state === "running" && await tocarAviso();
+      if (e.ports[0]) e.ports[0].postMessage({ tocou: !!tocou });
     });
     // o navegador só libera som depois de um toque na página
     if (lerJSON(CHAVE_AVISOS, []).length) document.addEventListener("pointerdown", () => { if (lerModo() === "som") prepararAudio(); }, { once: true });
@@ -980,9 +966,7 @@
     const radios = {};
     const lista = h("div", { class: "avisos-op", role: "radiogroup", "aria-label": "Avisos do pedido nº " + n },
       OPCOES.map(([v, rot]) => { radios[v] = h("input", { type: "radio", name: grupo, value: v }); return h("label", null, radios[v], h("span", null, rot)); }));
-    const sons = h("div", { class: "avisos-sons" }, h("span", null, "Ouvir os sons:"),
-      [["em_andamento", "Em produção"], ["pronto", "Pronto"], ["enviado", "A caminho"]].map(([et, rot]) =>
-        h("button", { type: "button", onclick: () => tocarEtapa(et) }, rot)));
+    const sons = h("div", { class: "avisos-sons" }, h("button", { type: "button", onclick: () => tocarAviso() }, "Ouvir o som"));
     const marcar = (texto) => {
       const atual = ligado() ? lerModo() : "off";
       radios[atual].checked = true; sons.hidden = atual !== "som";
@@ -1023,7 +1007,7 @@
         if (modo === "off") { await desligar(); marcar("Avisos desativados neste aparelho."); }
         else {
           await ligar(modo);
-          if (modo === "som") tocarEtapa("ligado");
+          if (modo === "som") tocarAviso();
           marcar(modo === "som" ? "Pronto! Você recebe a mensagem com som a cada etapa." : "Pronto! Você recebe só a mensagem, sem som.");
         }
       } catch (er) { marcar((er && er.message) || "Não deu para mudar os avisos agora."); }

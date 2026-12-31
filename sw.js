@@ -11,34 +11,27 @@ self.addEventListener("push", (e) => {
   e.waitUntil(mostrarAviso(titulo, d));
 });
 
-/* jeito de vibrar de cada etapa (Android); o som com o site fechado é o de notificação do celular */
-const VIBRA = {
-  em_andamento: [120, 80, 120],
-  pronto: [80, 60, 80, 60, 260],
-  enviado: [220, 90, 220],
-  concluido: [90, 60, 90, 60, 90, 60, 320]
-};
-const POR_TITULO = { "Em produção": "em_andamento", "Pedido pronto": "pronto", "Saiu para entrega": "enviado", "Pedido entregue": "concluido", "Pedido cancelado": "cancelado", "Pagamento confirmado": "novo" };
+/* um jeito só de vibrar em todas as etapas (Android); o som com o site fechado é o de notificação do celular */
+const VIBRA = [120, 80, 220];
 
 async function lerModo() {
   try { const r = await (await caches.open("nuvella-avisos")).match("modo-aviso"); return r && (await r.text()) === "mensagem" ? "mensagem" : "som"; } catch (_) { return "som"; }
 }
-// site aberto na frente: ele toca o som próprio da etapa e responde se conseguiu
-async function tocarNaPagina(etapa) {
+// site aberto na frente: ele toca a voz "Nuvella" e responde se conseguiu
+async function tocarNaPagina() {
   const abertas = await self.clients.matchAll({ type: "window" });
   const c = abertas.find((x) => x.visibilityState === "visible");
   if (!c) return false;
   return new Promise((ok) => {
-    const canal = new MessageChannel(), fim = setTimeout(() => ok(false), 400);
+    const canal = new MessageChannel(), fim = setTimeout(() => ok(false), 900);
     canal.port1.onmessage = (m) => { clearTimeout(fim); ok(!!(m.data && m.data.tocou)); };
-    c.postMessage({ tipo: "aviso-etapa", etapa }, [canal.port2]);
+    c.postMessage({ tipo: "aviso-etapa" }, [canal.port2]);
   });
 }
 
 async function mostrarAviso(titulo, d) {
-  const etapa = String(d.etapa || POR_TITULO[titulo] || "ligado");
   const comSom = (await lerModo()) === "som";
-  const paginaTocou = comSom && await tocarNaPagina(etapa);
+  const paginaTocou = comSom && await tocarNaPagina();
   const silencioso = !comSom || paginaTocou; // evita dois sons ao mesmo tempo
   const op = {
     body: String(d.texto || "Seu pedido foi atualizado.").slice(0, 160),
@@ -49,7 +42,7 @@ async function mostrarAviso(titulo, d) {
     silent: silencioso,
     data: { url: String(d.url || "./#acompanhar") }
   };
-  if (!silencioso && VIBRA[etapa]) op.vibrate = VIBRA[etapa]; // vibrar + silent junto dá erro
+  if (!silencioso) op.vibrate = VIBRA; // vibrar + silent junto dá erro
   return self.registration.showNotification(titulo, op);
 }
 
