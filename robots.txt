@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /painel/
-Sitemap: https://enzokaleb01.github.io/nuvella/sitemap.xml
+Sitemap: https://nuvellatoucas.com.br/sitemap.xml

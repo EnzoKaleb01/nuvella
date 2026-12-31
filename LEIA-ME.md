@@ -23,7 +23,7 @@ Loja virtual completa: catálogo com fotos, cores, modelos e estoque, carrinho, 
 1. **Banco:** no Supabase (projeto `yvzggqzxgsxvzcvhntzk`), abra *SQL Editor*, cole `supabase/loja-toque-de-mae.sql` e rode (**rode de novo agora**, agora ele traz o pagamento pelo site e a entrega só em Fortaleza). Pode rodar de novo sem perder nada: ele atualiza o banco de novembro, troca o status "atrasado" por "em andamento" e cadastra os 17 produtos sem apagar o que você já mudou.
 2. **Login do painel:** em *Authentication > Users* crie o seu usuário. Depois rode no SQL Editor:
    `update public.perfis set papel = 'admin' where id = (select id from auth.users where email = 'SEU-EMAIL');`
-3. **Publicar no GitHub Pages:** no repositório, abra *Settings > Pages*, em *Source* escolha *Deploy from a branch*, branch `main`, pasta `/ (root)` e salve. Em 1 ou 2 minutos a loja fica em `https://enzokaleb01.github.io/nuvella/` e o painel em `/painel/`.
+3. **Publicar no GitHub Pages:** no repositório, abra *Settings > Pages*, em *Source* escolha *Deploy from a branch*, branch `main`, pasta `/ (root)` e salve. Em 1 ou 2 minutos a loja fica em `https://nuvellatoucas.com.br/` e o painel em `/painel/`.
 4. **Endereço do site no Supabase:** em *Authentication > URL Configuration*, coloque o endereço acima em *Site URL* (e o domínio próprio, se tiver), para o login do painel funcionar.
 5. **Pagamento:** siga "Pagamento pelo site" mais abaixo. Sem isso, a loja não consegue cobrar e não fecha pedidos.
 
@@ -66,7 +66,7 @@ Só você consegue fazer esta parte, porque ela entra na sua conta do banco. As 
    | `INTER_WEBHOOK_SECRET` | uma senha longa e aleatória, só letras e números (mínimo 16; ex.: gere em um gerador de senhas com 40 caracteres) |
    | `INTER_CONTA` | (só se tiver mais de uma conta) o número da conta corrente, sem traço |
    | `INTER_AMBIENTE` | (opcional) `sandbox` para testar no ambiente de testes do Inter; deixe sem para usar a conta real |
-   | `PAINEL_URL` | `https://enzokaleb01.github.io` (libera o site a chamar o pagamento) |
+   | `PAINEL_URL` | `https://nuvellatoucas.com.br` (libera o site a chamar o pagamento) |
 
 4. Publique as duas funções:
    `supabase functions deploy pagamento --no-verify-jwt`
