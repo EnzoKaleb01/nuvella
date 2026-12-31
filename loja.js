@@ -908,11 +908,64 @@
   const CHAVE_AVISOS = "nuvella_avisos";
   const b64uParaBytes = (t) => { const b = atob((t + "=".repeat((4 - t.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
   async function erroFuncao(r, padrao) { try { const c = await r.error.context.json(); if (c && c.erro) return c.erro; } catch { /* sem corpo */ } return padrao; }
+  /* Escolha da cliente, por aparelho: "som" (mensagem com som), "mensagem" (só a
+     mensagem, silenciosa) ou "off". Fica também no Cache porque o service worker,
+     que mostra o aviso com o site fechado, não enxerga o localStorage. */
+  const CHAVE_MODO = "nuvella_modo_aviso";
+  const lerModo = () => { try { return localStorage.getItem(CHAVE_MODO) === "mensagem" ? "mensagem" : "som"; } catch { return "som"; } };
+  async function gravarModo(m) {
+    try { localStorage.setItem(CHAVE_MODO, m); } catch { /* modo anônimo */ }
+    try { const c = await caches.open("nuvella-avisos"); await c.put("modo-aviso", new Response(m)); } catch { /* sem cache: vale o som */ }
+  }
+  /* sons de cada etapa, feitos na hora pelo navegador: [nota em Hz, início em s, duração em s] */
+  const SONS = {
+    ligado: [[784, 0, .35], [1047, .12, .6]],
+    novo: [[659, 0, .3], [880, .13, .6]],
+    em_andamento: [[523, 0, .28], [523, .17, .28], [659, .34, .65]],
+    pronto: [[659, 0, .3], [784, .13, .3], [1047, .26, .9]],
+    enviado: [[880, 0, .22], [1175, .11, .3], [880, .36, .22], [1175, .47, .75]],
+    concluido: [[523, 0, .3], [659, .12, .3], [784, .24, .3], [1047, .36, 1.1]],
+    cancelado: [[440, 0, .35], [349, .2, .7]]
+  };
+  let audio = null;
+  const prepararAudio = () => {
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+    audio = audio || new A(); if (audio.state === "suspended") audio.resume().catch(() => {});
+    return audio;
+  };
+  function tocarEtapa(etapa) {
+    const ac = prepararAudio(); if (!ac) return false;
+    const t0 = ac.currentTime + .03;
+    (SONS[etapa] || SONS.ligado).forEach(([hz, ini, dur]) => {
+      // a nota e um harmônico baixinho: som de sininho, sem arquivo para baixar
+      [[1, .22], [2.01, .06]].forEach(([mult, vol]) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = "sine"; o.frequency.value = hz * mult;
+        g.gain.setValueAtTime(0, t0 + ini); g.gain.linearRampToValueAtTime(vol, t0 + ini + .012);
+        g.gain.exponentialRampToValueAtTime(.0008, t0 + ini + dur);
+        o.connect(g).connect(ac.destination); o.start(t0 + ini); o.stop(t0 + ini + dur + .05);
+      });
+    });
+    return true;
+  }
+  // com o site aberto, o service worker pede o som da etapa; a resposta diz se tocou
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", (e) => {
+      if (!e.data || e.data.tipo !== "aviso-etapa") return;
+      const pode = lerModo() === "som" && audio && audio.state === "running";
+      if (pode) tocarEtapa(String(e.data.etapa));
+      if (e.ports[0]) e.ports[0].postMessage({ tocou: !!pode });
+    });
+    // o navegador só libera som depois de um toque na página
+    if (lerJSON(CHAVE_AVISOS, []).length) document.addEventListener("pointerdown", () => { if (lerModo() === "som") prepararAudio(); }, { once: true });
+  }
+
   function caixaAvisos(numero, whatsapp) {
-    const ligados = lerJSON(CHAVE_AVISOS, []);
+    const n = String(numero);
+    const ligado = () => Notification.permission === "granted" && lerJSON(CHAVE_AVISOS, []).includes(n);
     const msg = h("p", { class: "avisos-msg", role: "status" });
-    const miolo = h("div", null, h("b", null, "Avisos no celular"),
-      h("small", null, "Receba uma notificação a cada etapa do pedido, sem precisar entrar no site."));
+    const miolo = h("div", null, h("b", null, "Avisos do pedido no celular"),
+      h("small", null, "A mensagem aparece no celular a cada etapa, mesmo com o site fechado."));
     const caixa = h("div", { class: "avisos" }, h("span", { class: "avisos-ic" }, icone("sino")), miolo);
     if (!pushOk()) {
       msg.textContent = ehIOS && !instalado()
@@ -920,31 +973,64 @@
         : "Este navegador não recebe avisos. Tente pelo Chrome no Android ou pelo Safari no iPhone.";
       miolo.append(msg); return caixa;
     }
-    if (Notification.permission === "granted" && ligados.includes(String(numero))) { msg.textContent = "Avisos ligados neste aparelho."; miolo.append(msg); return caixa; }
     if (Notification.permission === "denied") { msg.textContent = "As notificações estão bloqueadas para este site. Libere nas configurações do navegador e tente de novo."; miolo.append(msg); return caixa; }
-    const btn = h("button", { class: "btn btn-sec", type: "button" }, icone("sino"), "Ligar avisos");
-    btn.addEventListener("click", async () => {
-      btn.disabled = true; msg.textContent = "Ligando os avisos…";
+
+    const OPCOES = [["som", "Mensagem com som"], ["mensagem", "Só mensagem"], ["off", "Desativado"]];
+    const grupo = "avisos-" + n + "-" + Math.random().toString(36).slice(2, 7);
+    const radios = {};
+    const lista = h("div", { class: "avisos-op", role: "radiogroup", "aria-label": "Avisos do pedido nº " + n },
+      OPCOES.map(([v, rot]) => { radios[v] = h("input", { type: "radio", name: grupo, value: v }); return h("label", null, radios[v], h("span", null, rot)); }));
+    const sons = h("div", { class: "avisos-sons" }, h("span", null, "Ouvir os sons:"),
+      [["em_andamento", "Em produção"], ["pronto", "Pronto"], ["enviado", "A caminho"]].map(([et, rot]) =>
+        h("button", { type: "button", onclick: () => tocarEtapa(et) }, rot)));
+    const marcar = (texto) => {
+      const atual = ligado() ? lerModo() : "off";
+      radios[atual].checked = true; sons.hidden = atual !== "som";
+      msg.textContent = texto != null ? texto : atual === "som" ? "Ligado com som neste aparelho." : atual === "mensagem" ? "Ligado sem som neste aparelho." : "";
+    };
+    async function ligar(modo) {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") throw new Error("Para receber os avisos, toque em “Permitir” quando o celular perguntar.");
+      await gravarModo(modo);
+      if (ligado()) return; // já recebe: só mudou o jeito de avisar
+      await navigator.serviceWorker.register("sw.js");
+      const reg = await navigator.serviceWorker.ready;
+      if (DEMO) {
+        await reg.showNotification("Avisos ligados", { body: "Demonstração: é assim que chega o aviso de cada etapa do pedido nº " + n + ".", icon: "img/nuvella-icone-180.png", tag: "pedido-" + n, silent: modo !== "som" });
+      } else {
+        const k = await sb.functions.invoke("aviso-pedido", { body: { acao: "chave" } });
+        if (k.error || !k.data || !k.data.chave) throw new Error(await erroFuncao(k, "Não deu para ligar os avisos agora. Tente de novo."));
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uParaBytes(k.data.chave) });
+        const r = await sb.functions.invoke("aviso-pedido", { body: { acao: "assinar", numero: Number(numero), whatsapp: String(whatsapp || ""), assinatura: sub.toJSON() } });
+        if (r.error) throw new Error(await erroFuncao(r, "Não deu para ligar os avisos agora. Tente de novo."));
+      }
+      try { localStorage.setItem(CHAVE_AVISOS, JSON.stringify([...new Set([...lerJSON(CHAVE_AVISOS, []), n])].slice(-20))); } catch { /* modo anônimo */ }
+    }
+    // desligar cancela a assinatura do aparelho: o servidor não consegue mais avisar aqui
+    async function desligar() {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && reg.pushManager && await reg.pushManager.getSubscription();
+      if (sub && !(await sub.unsubscribe())) throw new Error("Não deu para desativar agora. Tente de novo.");
+      try { localStorage.removeItem(CHAVE_AVISOS); } catch { /* modo anônimo */ }
+    }
+    lista.addEventListener("change", async (e) => {
+      const modo = e.target.value;
+      if (modo === "som") prepararAudio(); // precisa ser dentro do toque da cliente
+      Object.values(radios).forEach((r) => { r.disabled = true; });
+      msg.textContent = modo === "off" ? "Desativando…" : "Salvando…";
       try {
-        const perm = await Notification.requestPermission();
-        if (perm !== "granted") throw new Error("Para receber os avisos, toque em “Permitir” quando o celular perguntar.");
-        await navigator.serviceWorker.register("sw.js");
-        const reg = await navigator.serviceWorker.ready;
-        if (DEMO) {
-          await reg.showNotification("Avisos ligados", { body: "Demonstração: é assim que chega o aviso de cada etapa do pedido nº " + numero + ".", icon: "img/nuvella-icone-180.png", tag: "pedido-" + numero });
-        } else {
-          const k = await sb.functions.invoke("aviso-pedido", { body: { acao: "chave" } });
-          if (k.error || !k.data || !k.data.chave) throw new Error(await erroFuncao(k, "Não deu para ligar os avisos agora. Tente de novo."));
-          let sub = await reg.pushManager.getSubscription();
-          if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uParaBytes(k.data.chave) });
-          const r = await sb.functions.invoke("aviso-pedido", { body: { acao: "assinar", numero: Number(numero), whatsapp: String(whatsapp || ""), assinatura: sub.toJSON() } });
-          if (r.error) throw new Error(await erroFuncao(r, "Não deu para ligar os avisos agora. Tente de novo."));
+        if (modo === "off") { await desligar(); marcar("Avisos desativados neste aparelho."); }
+        else {
+          await ligar(modo);
+          if (modo === "som") tocarEtapa("ligado");
+          marcar(modo === "som" ? "Pronto! Você recebe a mensagem com som a cada etapa." : "Pronto! Você recebe só a mensagem, sem som.");
         }
-        try { localStorage.setItem(CHAVE_AVISOS, JSON.stringify([...new Set([...ligados, String(numero)])].slice(-20))); } catch { /* modo anônimo */ }
-        btn.remove(); msg.textContent = "Pronto! Os avisos do pedido nº " + numero + " vão chegar neste aparelho.";
-      } catch (er) { msg.textContent = (er && er.message) || "Não deu para ligar os avisos agora."; btn.disabled = false; }
+      } catch (er) { marcar((er && er.message) || "Não deu para mudar os avisos agora."); }
+      finally { Object.values(radios).forEach((r) => { r.disabled = false; }); radios[ligado() ? lerModo() : "off"].focus({ preventScroll: true }); }
     });
-    miolo.append(btn, msg);
+    marcar();
+    miolo.append(lista, msg, sons);
     return caixa;
   }
 
