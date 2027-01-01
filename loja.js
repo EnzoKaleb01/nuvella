@@ -587,7 +587,7 @@
     document.body.classList.toggle("tema-barb", naBarb);
     const fx = $(".faixa");
     if (fx) { if (!fx.dataset.normal) fx.dataset.normal = fx.innerHTML;
-      if (naBarb) fx.replaceChildren(h("b", null, "Capas de barbearia"), " · Pix ou boleto · Entrega em todo o Ceará");
+      if (naBarb) fx.replaceChildren(h("b", null, "Capas de barbearia"), " · Pix ou boleto · Entrega em todo o estado do Ceará");
       else fx.innerHTML = fx.dataset.normal; }
     corDoTopo();
     document.querySelectorAll(".menu a").forEach((a) => a.toggleAttribute("aria-current", (naLoja && a.getAttribute("href") === "#loja") || (naBarb && a.getAttribute("href") === "#barbearia")));
