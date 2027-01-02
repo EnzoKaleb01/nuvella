@@ -9,7 +9,7 @@ window.CONFIG_PAINEL = {
   SUPABASE_KEY: "sb_publishable_82SjvoyrNdTa7PYknfE1Rw_C462WXhh",
   WHATSAPP_LOJA: "558596822257",
   // endereço do site (vai na mensagem de WhatsApp para a cliente acompanhar o pedido)
-  SITE_URL: "https://enzokaleb01.github.io/nuvella/",
+  SITE_URL: "https://nuvellatoucas.com.br/",
   // Aparecem no relatório do pedido (PDF). Deixe "" para não mostrar.
   CNPJ_LOJA: "",
   ENDERECO_LOJA: "",

@@ -4,7 +4,7 @@
 
 Painel interno da loja. O pedido feito no site é gravado no banco na hora, mas **só vale quando o Pix ou o boleto cai na conta do Inter**. Nesse momento ele aparece no painel como **Pago**, toca um aviso e a cliente já vê no acompanhamento do site.
 
-Endereço: `https://enzokaleb01.github.io/nuvella/painel/` (para conhecer sem banco, abra com `?demo` no fim).
+Endereço: `https://nuvellatoucas.com.br/painel/` (para conhecer sem banco, abra com `?demo` no fim).
 
 ## O que tem no painel
 
@@ -80,7 +80,7 @@ Cada pedido com dia de entrega (ou prazo) entra na Google Agenda e muda junto qu
 
 ## Funil de tráfego
 
-O site grava cada etapa da compra uma vez por visita, com um código aleatório (nenhum nome, telefone ou IP). A origem vem do link: use o **Link rastreado** da aba Funil (ex.: `https://enzokaleb01.github.io/nuvella/?utm_source=instagram&utm_medium=stories&utm_campaign=natal`). Sem link rastreado, o site tenta descobrir pelo endereço de onde a pessoa veio (Instagram, Google, Facebook…), senão marca “direto”. "Pagos" só conta pedido com pagamento aprovado pelo Inter. O banco aceita no máximo 3.000 registros a cada 10 minutos (trava contra robô) e apaga visitas com mais de 13 meses.
+O site grava cada etapa da compra uma vez por visita, com um código aleatório (nenhum nome, telefone ou IP). A origem vem do link: use o **Link rastreado** da aba Funil (ex.: `https://nuvellatoucas.com.br/?utm_source=instagram&utm_medium=stories&utm_campaign=natal`). Sem link rastreado, o site tenta descobrir pelo endereço de onde a pessoa veio (Instagram, Google, Facebook…), senão marca “direto”. "Pagos" só conta pedido com pagamento aprovado pelo Inter. O banco aceita no máximo 3.000 registros a cada 10 minutos (trava contra robô) e apaga visitas com mais de 13 meses.
 
 ## Segurança verificada
 

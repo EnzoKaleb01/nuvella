@@ -16,7 +16,7 @@
 // Publicar:  supabase functions deploy pagamento --no-verify-jwt
 // =====================================================================
 import QRCode from "npm:qrcode@1.5.4";
-import { admin, cors, json, ErroHttp } from "../_shared/comum.ts";
+import { admin, cors, json, servir, ErroHttp } from "../_shared/comum.ts";
 import { inter, PIX_KEY, txidDoPedido, conferirPix, conferirBoleto, cpfValido } from "../_shared/inter.ts";
 
 const texto = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -156,7 +156,7 @@ function limitar(req: Request) {
   if (lista.length > 30) throw new ErroHttp(429, "Muitas tentativas. Espere um minuto.");
 }
 
-Deno.serve(async (req) => {
+servir(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     if (req.method !== "POST") throw new ErroHttp(405, "Use POST.");

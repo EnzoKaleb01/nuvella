@@ -4,7 +4,7 @@
 //   acao "assinar" -> guarda a assinatura; confere nº do pedido + WhatsApp
 //   acao "enviar"  -> avisa se a etapa mudou (equipe logada ou webhook)
 // =====================================================================
-import { admin, cors, json, ErroHttp, usuarioDaRequisicao, iguais } from "../_shared/comum.ts";
+import { admin, cors, json, servir, ErroHttp, usuarioDaRequisicao, iguais } from "../_shared/comum.ts";
 import { chavesVapid, endpointValido, avisarCliente, enviarPush, etapaDo } from "../_shared/push.ts";
 
 const WEBHOOK_SECRET = Deno.env.get("WEBHOOK_SECRET") ?? "";
@@ -16,7 +16,7 @@ const zapNormal = (v: unknown) => {
   return /^55\d{10,11}$/.test(z) ? z : "";
 };
 
-Deno.serve(async (req) => {
+servir(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     if (req.method !== "POST") throw new ErroHttp(405, "Método não permitido.");
