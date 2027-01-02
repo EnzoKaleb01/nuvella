@@ -12,7 +12,7 @@
 //  A etapa 1 confere o login manualmente; a etapa 2 confere o "state".
 // =====================================================================
 import {
-  admin, cors, json, ErroHttp, usuarioDaRequisicao, exigirAdmin,
+  admin, cors, json, servir, ErroHttp, usuarioDaRequisicao, exigirAdmin,
   SUPABASE_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, PAINEL_URL,
 } from "../_shared/comum.ts";
 
@@ -33,7 +33,7 @@ function voltarAoPainel(resultado: "ok" | "erro" | "conta"): Response {
   return new Response(null, { status: 302, headers: { Location: destino } });
 }
 
-Deno.serve(async (req) => {
+servir(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
   const url = new URL(req.url);

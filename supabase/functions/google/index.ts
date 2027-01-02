@@ -22,7 +22,7 @@
 // (o login é conferido aqui dentro, para o webhook também funcionar)
 // =====================================================================
 import {
-  admin, cors, json, ErroHttp, usuarioDaRequisicao, exigirAdmin, iguais,
+  admin, cors, json, servir, ErroHttp, usuarioDaRequisicao, exigirAdmin, iguais,
   conexaoGoogle, tokenGoogle, google, Conexao, Usuario,
 } from "../_shared/comum.ts";
 
@@ -319,7 +319,7 @@ async function sincronizarPlanilha() {
   return { planilha: `https://docs.google.com/spreadsheets/d/${id}/edit`, pedidos: lp.length - 1, itens: li.length - 1 };
 }
 
-Deno.serve(async (req) => {
+servir(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
   try {

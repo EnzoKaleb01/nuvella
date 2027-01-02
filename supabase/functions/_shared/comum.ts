@@ -11,13 +11,14 @@ export const GOOGLE_CLIENT_ID = Deno.env.get("GOOGLE_CLIENT_ID") ?? "";
 export const GOOGLE_CLIENT_SECRET = Deno.env.get("GOOGLE_CLIENT_SECRET") ?? "";
 export const PAINEL_URL = Deno.env.get("PAINEL_URL") ?? "";
 
-// Origem liberada no CORS = endereço do painel (ex: https://enzokaleb01.github.io)
-const ORIGEM = (() => {
-  try { return PAINEL_URL ? new URL(PAINEL_URL).origin : "*"; } catch { return "*"; }
-})();
+// Endereços que podem chamar as funções pelo navegador: o domínio da loja,
+// o endereço antigo do GitHub Pages e o do PAINEL_URL.
+const LOJA = "https://nuvellatoucas.com.br";
+const ORIGENS = new Set([LOJA, "https://www.nuvellatoucas.com.br", "https://enzokaleb01.github.io"]);
+try { if (PAINEL_URL) ORIGENS.add(new URL(PAINEL_URL).origin); } catch { /* PAINEL_URL mal escrito: fica a lista fixa */ }
 
 export const cors = {
-  "Access-Control-Allow-Origin": ORIGEM,
+  "Access-Control-Allow-Origin": LOJA,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Vary": "Origin",
@@ -27,6 +28,16 @@ export function json(corpo: unknown, status = 200): Response {
   return new Response(JSON.stringify(corpo), {
     status,
     headers: { ...cors, "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
+// Deno.serve que responde com a origem de quem chamou, só se ela estiver na lista.
+export function servir(tratar: (req: Request) => Response | Promise<Response>) {
+  Deno.serve(async (req) => {
+    const r = await tratar(req);
+    const origem = req.headers.get("Origin") ?? "";
+    if (ORIGENS.has(origem)) r.headers.set("Access-Control-Allow-Origin", origem);
+    return r;
   });
 }
 
